@@ -1,0 +1,255 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\ArtisanProfile;
+use App\Models\Booking;
+use App\Models\Category;
+use App\Models\CmsContent;
+use App\Models\Dispute;
+use App\Models\Service;
+use App\Models\Subscription;
+use App\Models\Transaction;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class AdminConsoleTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected User $adminUser;
+    protected User $clientUser;
+    protected User $artisanUser;
+    protected ArtisanProfile $artisanProfile;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Category::create([
+            'name' => 'African Catering',
+            'slug' => 'african-catering',
+            'icon' => 'Utensils',
+        ]);
+
+        $this->adminUser = User::factory()->create([
+            'email' => 'admin@diasporaplug.eu',
+            'role' => 'ADMIN',
+        ]);
+
+        $this->clientUser = User::factory()->create([
+            'role' => 'CLIENT',
+        ]);
+
+        $this->artisanUser = User::factory()->create([
+            'role' => 'ARTISAN',
+        ]);
+
+        $this->artisanProfile = ArtisanProfile::create([
+            'user_id' => $this->artisanUser->id,
+            'business_name' => 'Dakar Delights Catering',
+            'slug' => 'dakar-delights-catering',
+            'city' => 'Brussels',
+            'country' => 'Belgium',
+            'hourly_rate' => 65.00,
+            'kyc_status' => 'PENDING',
+        ]);
+    }
+
+    public function test_non_admin_cannot_access_admin_dashboard(): void
+    {
+        $response = $this->actingAs($this->clientUser)->get('/admin/dashboard');
+
+        $response->assertStatus(403);
+    }
+
+    public function test_admin_can_access_dashboard_and_see_metrics(): void
+    {
+        // Add active subscriber
+        Subscription::create([
+            'user_id' => $this->clientUser->id,
+            'stripe_subscription_id' => 'sub_test_123',
+            'tier' => 'FOUNDING_MEMBER',
+            'status' => 'ACTIVE',
+            'current_period_end' => now()->addMonth(),
+        ]);
+
+        $response = $this->actingAs($this->adminUser)->get('/admin/dashboard');
+
+        $response->assertStatus(200);
+    }
+
+    public function test_admin_can_view_kyc_queue(): void
+    {
+        $response = $this->actingAs($this->adminUser)->get('/admin/kyc');
+
+        $response->assertStatus(200);
+    }
+
+    public function test_admin_can_approve_artisan_kyc(): void
+    {
+        $response = $this->actingAs($this->adminUser)->post("/admin/kyc/{$this->artisanProfile->id}/approve");
+
+        $response->assertSessionHas('status');
+
+        $this->artisanProfile->refresh();
+        $this->assertEquals('APPROVED', $this->artisanProfile->kyc_status);
+        $this->assertTrue((bool) $this->artisanProfile->is_featured);
+    }
+
+    public function test_admin_can_reject_artisan_kyc(): void
+    {
+        $response = $this->actingAs($this->adminUser)->post("/admin/kyc/{$this->artisanProfile->id}/reject", [
+            'reason' => 'Blurry passport document and unverified proof of address.',
+        ]);
+
+        $response->assertSessionHas('status');
+
+        $this->artisanProfile->refresh();
+        $this->assertEquals('REJECTED', $this->artisanProfile->kyc_status);
+    }
+
+    public function test_admin_can_arbitrate_dispute_and_refund_client(): void
+    {
+        $booking = Booking::create([
+            'booking_reference' => 'BK-DISP-REFUND',
+            'client_id' => $this->clientUser->id,
+            'artisan_profile_id' => $this->artisanProfile->id,
+            'scheduled_start_at' => now()->addDay(),
+            'service_address' => 'Avenue Louise, Brussels',
+            'currency' => 'EUR',
+            'subtotal_amount' => 200.00,
+            'platform_fee_amount' => 20.00,
+            'total_amount' => 220.00,
+            'status' => 'DISPUTED',
+        ]);
+
+        $dispute = Dispute::create([
+            'booking_id' => $booking->id,
+            'opened_by_user_id' => $this->clientUser->id,
+            'reason' => 'Artisan No-Show',
+            'description' => 'The caterer never arrived for our scheduled dinner party.',
+            'status' => 'OPEN',
+        ]);
+
+        $response = $this->actingAs($this->adminUser)->post("/admin/disputes/{$dispute->id}/resolve", [
+            'resolution' => 'REFUND_CLIENT',
+            'admin_notes' => 'Confirmed with artisan. 100% full refund approved.',
+        ]);
+
+        $response->assertSessionHas('status');
+
+        $dispute->refresh();
+        $booking->refresh();
+
+        $this->assertEquals('RESOLVED_REFUND', $dispute->status);
+        $this->assertEquals('REFUNDED', $booking->status);
+        $this->assertDatabaseHas('transactions', [
+            'booking_id' => $booking->id,
+            'type' => 'REFUND',
+            'amount' => 220.00,
+        ]);
+    }
+
+    public function test_admin_can_arbitrate_dispute_and_release_to_artisan(): void
+    {
+        $booking = Booking::create([
+            'booking_reference' => 'BK-DISP-REL',
+            'client_id' => $this->clientUser->id,
+            'artisan_profile_id' => $this->artisanProfile->id,
+            'scheduled_start_at' => now()->addDay(),
+            'service_address' => 'Grand Place, Brussels',
+            'currency' => 'EUR',
+            'subtotal_amount' => 150.00,
+            'platform_fee_amount' => 15.00,
+            'total_amount' => 165.00,
+            'status' => 'DISPUTED',
+        ]);
+
+        $dispute = Dispute::create([
+            'booking_id' => $booking->id,
+            'opened_by_user_id' => $this->clientUser->id,
+            'reason' => 'Subjective Dissatisfaction',
+            'description' => 'Food was slightly spicy.',
+            'status' => 'OPEN',
+        ]);
+
+        $response = $this->actingAs($this->adminUser)->post("/admin/disputes/{$dispute->id}/resolve", [
+            'resolution' => 'RELEASE_ARTISAN',
+            'admin_notes' => 'Authentic spice level is customary and specified in menu. Releasing escrow.',
+        ]);
+
+        $response->assertSessionHas('status');
+
+        $dispute->refresh();
+        $booking->refresh();
+
+        $this->assertEquals('RESOLVED_RELEASE', $dispute->status);
+        $this->assertEquals('COMPLETED', $booking->status);
+        $this->assertDatabaseHas('transactions', [
+            'booking_id' => $booking->id,
+            'type' => 'ESCROW_RELEASE',
+            'amount' => 150.00,
+        ]);
+    }
+
+    public function test_admin_can_toggle_user_suspension(): void
+    {
+        $this->assertFalse((bool) $this->clientUser->is_suspended);
+
+        // Suspend
+        $response = $this->actingAs($this->adminUser)->post("/admin/users/{$this->clientUser->id}/toggle-suspension");
+        $response->assertSessionHas('status');
+        $this->assertTrue((bool) $this->clientUser->fresh()->is_suspended);
+
+        // Re-activate
+        $response2 = $this->actingAs($this->adminUser)->post("/admin/users/{$this->clientUser->id}/toggle-suspension");
+        $response2->assertSessionHas('status');
+        $this->assertFalse((bool) $this->clientUser->fresh()->is_suspended);
+    }
+
+    public function test_admin_cannot_suspend_themselves(): void
+    {
+        $response = $this->actingAs($this->adminUser)->post("/admin/users/{$this->adminUser->id}/toggle-suspension");
+        $response->assertSessionHasErrors(['error']);
+        $this->assertFalse((bool) $this->adminUser->fresh()->is_suspended);
+    }
+
+    public function test_admin_can_create_update_and_delete_cms_content(): void
+    {
+        // Create
+        $responseCreate = $this->actingAs($this->adminUser)->post('/admin/cms', [
+            'type' => 'FAQ',
+            'title' => 'How does escrow protection work?',
+            'body' => 'Funds are securely deposited in Stripe escrow and released upon client confirmation.',
+            'sort_order' => 1,
+            'is_active' => true,
+        ]);
+
+        $responseCreate->assertSessionHas('status');
+        $this->assertDatabaseHas('cms_contents', [
+            'title' => 'How does escrow protection work?',
+            'type' => 'FAQ',
+        ]);
+
+        $cms = CmsContent::first();
+
+        // Update
+        $responseUpdate = $this->actingAs($this->adminUser)->post('/admin/cms', [
+            'id' => $cms->id,
+            'type' => 'FAQ',
+            'title' => 'How does escrow guarantee work on DiasporaPlug?',
+            'body' => 'Updated body text.',
+            'sort_order' => 2,
+            'is_active' => true,
+        ]);
+        $responseUpdate->assertSessionHas('status');
+        $this->assertEquals('How does escrow guarantee work on DiasporaPlug?', $cms->fresh()->title);
+
+        // Delete
+        $responseDelete = $this->actingAs($this->adminUser)->delete("/admin/cms/{$cms->id}");
+        $responseDelete->assertSessionHas('status');
+        $this->assertDatabaseMissing('cms_contents', ['id' => $cms->id]);
+    }
+}

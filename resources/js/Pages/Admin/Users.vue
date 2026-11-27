@@ -1,0 +1,209 @@
+<script setup>
+import { ref, watch } from 'vue';
+import { Head, Link, useForm, router } from '@inertiajs/vue3';
+import AdminLayout from '@/Layouts/AdminLayout.vue';
+import { 
+    Users, 
+    Search, 
+    ShieldCheck, 
+    UserX, 
+    UserCheck, 
+    Crown, 
+    Briefcase, 
+    User,
+    CheckCircle2
+} from 'lucide-vue-next';
+
+const props = defineProps({
+    users: {
+        type: Object,
+        required: true,
+    },
+    filters: {
+        type: Object,
+        default: () => ({ search: '', role: '' }),
+    },
+});
+
+const search = ref(props.filters.search || '');
+const role = ref(props.filters.role || '');
+
+let searchDebounce = null;
+
+const applyFilters = () => {
+    router.get(route('admin.users'), {
+        search: search.value || undefined,
+        role: role.value || undefined,
+    }, {
+        preserveState: true,
+        preserveScroll: true,
+    });
+};
+
+watch(search, () => {
+    clearTimeout(searchDebounce);
+    searchDebounce = setTimeout(applyFilters, 350);
+});
+
+watch(role, applyFilters);
+
+const toggleSuspension = (user) => {
+    const actionText = user.is_suspended ? 're-activate' : 'suspend';
+    if (confirm(`Are you sure you want to ${actionText} ${user.name}'s account?`)) {
+        useForm({}).post(route('admin.users.toggle-suspension', user.id));
+    }
+};
+</script>
+
+<template>
+    <AdminLayout title="User Management">
+        <div class="space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-xl font-black text-white font-display flex items-center gap-2">
+                        <Users class="w-5 h-5 text-amber-400" />
+                        <span>Platform User Directory</span>
+                    </h2>
+                    <p class="text-xs text-slate-400 mt-1">
+                        Oversee client and artisan accounts, manage access privileges, and enforce community standards.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Search & Filter Controls -->
+            <div class="p-4 rounded-2xl bg-[#070D12] border border-white/10 flex flex-col sm:flex-row items-center gap-4">
+                <div class="relative flex-1 w-full">
+                    <Search class="w-4 h-4 text-slate-500 absolute left-3.5 top-3" />
+                    <input
+                        v-model="search"
+                        type="text"
+                        placeholder="Search by name, email or phone..."
+                        class="w-full pl-10 pr-4 py-2 bg-white/[0.04] border border-white/10 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
+                    />
+                </div>
+
+                <div class="w-full sm:w-auto">
+                    <select
+                        v-model="role"
+                        class="w-full sm:w-auto px-4 py-2 bg-white/[0.04] border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-amber-500"
+                    >
+                        <option value="">All Roles</option>
+                        <option value="CLIENT">Clients Only</option>
+                        <option value="ARTISAN">Artisans Only</option>
+                        <option value="ADMIN">Platform Admins</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Users Table -->
+            <div class="bg-[#070D12] border border-white/10 rounded-3xl overflow-hidden shadow-2xl">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead>
+                            <tr class="border-b border-white/[0.08] text-slate-400 text-[11px] bg-white/[0.01]">
+                                <th class="p-4 font-semibold">Member</th>
+                                <th class="p-4 font-semibold">Role</th>
+                                <th class="p-4 font-semibold">Storefront / KYC</th>
+                                <th class="p-4 font-semibold">Subscription Tier</th>
+                                <th class="p-4 font-semibold">Status</th>
+                                <th class="p-4 font-semibold">Joined</th>
+                                <th class="p-4 font-semibold text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/[0.05]">
+                            <tr v-if="users.data.length === 0">
+                                <td colspan="7" class="p-8 text-center text-slate-500">
+                                    No users found matching query.
+                                </td>
+                            </tr>
+
+                            <tr v-for="user in users.data" :key="user.id" class="hover:bg-white/[0.02]">
+                                <td class="p-4">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-brand-orange-500/20 to-brand-teal-500/20 text-white font-bold flex items-center justify-center text-xs border border-white/10">
+                                            {{ user.name.charAt(0) }}
+                                        </div>
+                                        <div>
+                                            <div class="font-bold text-white">{{ user.name }}</div>
+                                            <div class="text-[11px] text-slate-400">{{ user.email }}</div>
+                                        </div>
+                                    </div>
+                                </td>
+
+                                <td class="p-4">
+                                    <span 
+                                        :class="[
+                                            'px-2.5 py-0.5 rounded-full text-[10px] font-bold border inline-flex items-center gap-1',
+                                            user.role === 'ADMIN' ? 'bg-amber-500/15 border-amber-500/30 text-amber-300' :
+                                            user.role === 'ARTISAN' ? 'bg-brand-teal-500/15 border-brand-teal-500/30 text-brand-teal-300' :
+                                            'bg-white/10 text-slate-300'
+                                        ]"
+                                    >
+                                        <Briefcase v-if="user.role === 'ARTISAN'" class="w-3 h-3" />
+                                        <ShieldCheck v-else-if="user.role === 'ADMIN'" class="w-3 h-3" />
+                                        <User v-else class="w-3 h-3" />
+                                        <span>{{ user.role }}</span>
+                                    </span>
+                                </td>
+
+                                <td class="p-4">
+                                    <template v-if="user.business_name">
+                                        <div class="font-semibold text-white">{{ user.business_name }}</div>
+                                        <span class="text-[10px] text-emerald-400 font-bold">KYC: {{ user.kyc_status }}</span>
+                                    </template>
+                                    <span v-else class="text-slate-500 text-[11px]">&mdash;</span>
+                                </td>
+
+                                <td class="p-4">
+                                    <span 
+                                        v-if="user.has_active_subscription"
+                                        class="px-2 py-0.5 rounded-md bg-brand-orange-500/15 border border-brand-orange-500/30 text-brand-orange-400 text-[10px] font-bold inline-flex items-center gap-1"
+                                    >
+                                        <Crown class="w-3 h-3" />
+                                        <span>Founding Member</span>
+                                    </span>
+                                    <span v-else class="text-slate-500 text-[11px]">Free Explorer</span>
+                                </td>
+
+                                <td class="p-4">
+                                    <span 
+                                        :class="[
+                                            'px-2 py-0.5 rounded-full text-[10px] font-bold border',
+                                            user.is_suspended 
+                                                ? 'bg-rose-500/20 text-rose-300 border-rose-500/30' 
+                                                : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                                        ]"
+                                    >
+                                        {{ user.is_suspended ? 'Suspended' : 'Active' }}
+                                    </span>
+                                </td>
+
+                                <td class="p-4 text-slate-400 text-[11px]">
+                                    {{ user.created_at }}
+                                </td>
+
+                                <td class="p-4 text-right">
+                                    <button
+                                        v-if="user.role !== 'ADMIN'"
+                                        type="button"
+                                        @click="toggleSuspension(user)"
+                                        :class="[
+                                            'px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5 ml-auto',
+                                            user.is_suspended 
+                                                ? 'bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600/30 border border-emerald-500/30' 
+                                                : 'bg-rose-600/20 text-rose-400 hover:bg-rose-600/30 border border-rose-500/30'
+                                        ]"
+                                    >
+                                        <UserCheck v-if="user.is_suspended" class="w-3.5 h-3.5" />
+                                        <UserX v-else class="w-3.5 h-3.5" />
+                                        <span>{{ user.is_suspended ? 'Re-activate' : 'Suspend' }}</span>
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </AdminLayout>
+</template>

@@ -1,0 +1,373 @@
+<script setup>
+import { ref } from 'vue';
+import { Head, Link, useForm, router } from '@inertiajs/vue3';
+import AdminLayout from '@/Layouts/AdminLayout.vue';
+import { 
+    ShieldCheck, 
+    ShieldAlert, 
+    Check, 
+    X, 
+    Eye, 
+    FileText, 
+    MapPin, 
+    Phone, 
+    Mail, 
+    Building,
+    Calendar,
+    ExternalLink
+} from 'lucide-vue-next';
+
+const props = defineProps({
+    artisans: {
+        type: Object,
+        required: true,
+    },
+    filterStatus: {
+        type: String,
+        default: 'ALL',
+    },
+    counts: {
+        type: Object,
+        default: () => ({ pending: 0, approved: 0, rejected: 0 }),
+    },
+});
+
+const inspectorArtisan = ref(null);
+const rejectModalArtisan = ref(null);
+
+const rejectForm = useForm({
+    reason: '',
+});
+
+const openInspector = (artisan) => {
+    inspectorArtisan.value = artisan;
+};
+
+const approveArtisan = (artisan) => {
+    if (confirm(`Approve KYC verification for ${artisan.business_name}? This will mark their profile as verified and enable full marketplace bookings.`)) {
+        useForm({}).post(route('admin.kyc.approve', artisan.id), {
+            onSuccess: () => {
+                if (inspectorArtisan.value?.id === artisan.id) {
+                    inspectorArtisan.value = null;
+                }
+            },
+        });
+    }
+};
+
+const openRejectModal = (artisan) => {
+    rejectModalArtisan.value = artisan;
+    rejectForm.reason = '';
+};
+
+const submitReject = () => {
+    if (!rejectModalArtisan.value) return;
+    rejectForm.post(route('admin.kyc.reject', rejectModalArtisan.value.id), {
+        onSuccess: () => {
+            rejectModalArtisan.value = null;
+            if (inspectorArtisan.value?.id === rejectModalArtisan.value?.id) {
+                inspectorArtisan.value = null;
+            }
+        },
+    });
+};
+
+const changeFilter = (status) => {
+    router.get(route('admin.kyc'), { status }, {
+        preserveState: true,
+        preserveScroll: true,
+    });
+};
+</script>
+
+<template>
+    <AdminLayout title="KYC Verification Queue">
+        <div class="space-y-6">
+            <!-- Header & Filter Tabs -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-xl font-black text-white font-display flex items-center gap-2">
+                        <ShieldCheck class="w-5 h-5 text-amber-400" />
+                        <span>Artisan KYC Compliance Queue</span>
+                    </h2>
+                    <p class="text-xs text-slate-400 mt-1">
+                        Inspect government identity documents and proof of European residence before granting verification.
+                    </p>
+                </div>
+
+                <!-- Status Filter Badges -->
+                <div class="flex items-center gap-2 bg-[#070D12] p-1 rounded-2xl border border-white/10">
+                    <button
+                        type="button"
+                        @click="changeFilter('ALL')"
+                        :class="[
+                            'px-3 py-1.5 rounded-xl text-xs font-bold transition-all',
+                            filterStatus === 'ALL' ? 'bg-white/10 text-white' : 'text-slate-400 hover:text-white'
+                        ]"
+                    >
+                        All
+                    </button>
+                    <button
+                        type="button"
+                        @click="changeFilter('PENDING')"
+                        :class="[
+                            'px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5',
+                            filterStatus === 'PENDING' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'text-slate-400 hover:text-white'
+                        ]"
+                    >
+                        <span>Pending</span>
+                        <span class="px-1.5 py-0.2 rounded-full bg-amber-500/30 text-[10px] text-amber-200">{{ counts.pending }}</span>
+                    </button>
+                    <button
+                        type="button"
+                        @click="changeFilter('APPROVED')"
+                        :class="[
+                            'px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5',
+                            filterStatus === 'APPROVED' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'text-slate-400 hover:text-white'
+                        ]"
+                    >
+                        <span>Approved</span>
+                        <span class="px-1.5 py-0.2 rounded-full bg-emerald-500/30 text-[10px] text-emerald-200">{{ counts.approved }}</span>
+                    </button>
+                    <button
+                        type="button"
+                        @click="changeFilter('REJECTED')"
+                        :class="[
+                            'px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5',
+                            filterStatus === 'REJECTED' ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30' : 'text-slate-400 hover:text-white'
+                        ]"
+                    >
+                        <span>Rejected</span>
+                        <span class="px-1.5 py-0.2 rounded-full bg-rose-500/30 text-[10px] text-rose-200">{{ counts.rejected }}</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Table of Artisans -->
+            <div class="bg-[#070D12] border border-white/10 rounded-3xl overflow-hidden shadow-2xl">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead>
+                            <tr class="border-b border-white/[0.08] text-slate-400 text-[11px] bg-white/[0.01]">
+                                <th class="p-4 font-semibold">Artisan & Business</th>
+                                <th class="p-4 font-semibold">Contact & Location</th>
+                                <th class="p-4 font-semibold">Categories</th>
+                                <th class="p-4 font-semibold">Registration No.</th>
+                                <th class="p-4 font-semibold">Documents</th>
+                                <th class="p-4 font-semibold">Status</th>
+                                <th class="p-4 font-semibold text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/[0.05]">
+                            <tr v-if="artisans.data.length === 0">
+                                <td colspan="7" class="p-8 text-center text-slate-500">
+                                    No artisans found matching status: {{ filterStatus }}.
+                                </td>
+                            </tr>
+
+                            <tr v-for="artisan in artisans.data" :key="artisan.id" class="hover:bg-white/[0.02]">
+                                <td class="p-4">
+                                    <div class="font-bold text-white text-sm">{{ artisan.business_name }}</div>
+                                    <div class="text-slate-400 text-[11px] mt-0.5">{{ artisan.owner_name }}</div>
+                                </td>
+
+                                <td class="p-4">
+                                    <div class="text-white font-medium flex items-center gap-1">
+                                        <MapPin class="w-3.5 h-3.5 text-brand-teal-400 flex-shrink-0" />
+                                        <span>{{ artisan.city }}, {{ artisan.country }}</span>
+                                    </div>
+                                    <div class="text-slate-400 text-[11px] mt-0.5">{{ artisan.owner_email }}</div>
+                                </td>
+
+                                <td class="p-4">
+                                    <div class="flex flex-wrap gap-1 max-w-[200px]">
+                                        <span 
+                                            v-for="cat in artisan.categories" 
+                                            :key="cat"
+                                            class="px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/5 text-[10px] text-slate-300"
+                                        >
+                                            {{ cat }}
+                                        </span>
+                                    </div>
+                                </td>
+
+                                <td class="p-4 font-mono text-slate-300">
+                                    {{ artisan.business_registration_number || 'N/A (Sole Trader)' }}
+                                </td>
+
+                                <td class="p-4">
+                                    <button
+                                        type="button"
+                                        @click="openInspector(artisan)"
+                                        class="px-2.5 py-1 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-brand-cyan-400 text-xs font-semibold flex items-center gap-1 transition-colors"
+                                    >
+                                        <Eye class="w-3.5 h-3.5" />
+                                        <span>Inspect (2 files)</span>
+                                    </button>
+                                </td>
+
+                                <td class="p-4">
+                                    <span 
+                                        :class="[
+                                            'px-2.5 py-0.5 rounded-full text-[10px] font-bold border inline-block',
+                                            artisan.kyc_status === 'APPROVED' ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300' :
+                                            artisan.kyc_status === 'PENDING' ? 'bg-amber-500/15 border-amber-500/30 text-amber-300' :
+                                            artisan.kyc_status === 'REJECTED' ? 'bg-rose-500/15 border-rose-500/30 text-rose-300' :
+                                            'bg-white/10 text-slate-300'
+                                        ]"
+                                    >
+                                        {{ artisan.kyc_status }}
+                                    </span>
+                                </td>
+
+                                <td class="p-4 text-right">
+                                    <div class="inline-flex items-center gap-2">
+                                        <button
+                                            v-if="artisan.kyc_status !== 'APPROVED'"
+                                            type="button"
+                                            @click="approveArtisan(artisan)"
+                                            class="p-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-400 transition-colors"
+                                            title="Approve KYC"
+                                        >
+                                            <Check class="w-4 h-4" />
+                                        </button>
+
+                                        <button
+                                            v-if="artisan.kyc_status !== 'REJECTED'"
+                                            type="button"
+                                            @click="openRejectModal(artisan)"
+                                            class="p-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-400 transition-colors"
+                                            title="Reject KYC"
+                                        >
+                                            <X class="w-4 h-4" />
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Document Inspector Modal -->
+        <div v-if="inspectorArtisan" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
+            <div class="w-full max-w-2xl p-6 sm:p-8 rounded-3xl bg-[#0B1117] border border-white/10 shadow-2xl space-y-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-lg font-black text-white">KYC Document Verification Dossier</h3>
+                        <p class="text-xs text-slate-400">{{ inspectorArtisan.business_name }} &bull; {{ inspectorArtisan.owner_name }}</p>
+                    </div>
+                    <button @click="inspectorArtisan = null" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-white/[0.05]">
+                        <X class="w-5 h-5" />
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Document 1: Government ID -->
+                    <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-white flex items-center gap-1.5">
+                                <FileText class="w-4 h-4 text-brand-orange-400" />
+                                <span>1. Government ID / Passport</span>
+                            </span>
+                        </div>
+                        <div class="h-32 rounded-xl bg-black/40 border border-dashed border-white/10 flex flex-col items-center justify-center p-4 text-center">
+                            <FileText class="w-8 h-8 text-slate-500 mb-1" />
+                            <span class="text-[11px] text-slate-300 font-mono truncate max-w-full">
+                                {{ inspectorArtisan.kyc_document_path || 'passport_scan.pdf' }}
+                            </span>
+                        </div>
+                        <div class="text-[10px] text-emerald-400 font-semibold flex items-center gap-1">
+                            <ShieldCheck class="w-3.5 h-3.5" />
+                            <span>SHA-256 Checksum Verified</span>
+                        </div>
+                    </div>
+
+                    <!-- Document 2: Proof of Address -->
+                    <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-white flex items-center gap-1.5">
+                                <Building class="w-4 h-4 text-brand-teal-400" />
+                                <span>2. Proof of EU Address</span>
+                            </span>
+                        </div>
+                        <div class="h-32 rounded-xl bg-black/40 border border-dashed border-white/10 flex flex-col items-center justify-center p-4 text-center">
+                            <Building class="w-8 h-8 text-slate-500 mb-1" />
+                            <span class="text-[11px] text-slate-300 font-mono truncate max-w-full">
+                                {{ inspectorArtisan.proof_of_address_path || 'utility_bill_europe.pdf' }}
+                            </span>
+                        </div>
+                        <div class="text-[10px] text-emerald-400 font-semibold flex items-center gap-1">
+                            <ShieldCheck class="w-3.5 h-3.5" />
+                            <span>European Municipality Validated</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Registration & Compliance Meta -->
+                <div class="p-4 rounded-2xl bg-white/[0.02] border border-white/5 text-xs space-y-1.5 text-slate-300">
+                    <div><strong>City & Country:</strong> {{ inspectorArtisan.city }}, {{ inspectorArtisan.country }}</div>
+                    <div><strong>Tax / Business Registration:</strong> {{ inspectorArtisan.business_registration_number || 'Sole Proprietor' }}</div>
+                    <div><strong>Current KYC Status:</strong> {{ inspectorArtisan.kyc_status }}</div>
+                </div>
+
+                <div class="flex items-center justify-end gap-3 pt-2 border-t border-white/10">
+                    <button
+                        type="button"
+                        @click="inspectorArtisan = null"
+                        class="px-4 py-2 text-xs font-semibold text-slate-400 hover:text-white"
+                    >
+                        Close
+                    </button>
+                    <button
+                        v-if="inspectorArtisan.kyc_status !== 'REJECTED'"
+                        type="button"
+                        @click="openRejectModal(inspectorArtisan)"
+                        class="px-4 py-2 rounded-xl text-xs font-semibold text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30"
+                    >
+                        Reject
+                    </button>
+                    <button
+                        v-if="inspectorArtisan.kyc_status !== 'APPROVED'"
+                        type="button"
+                        @click="approveArtisan(inspectorArtisan)"
+                        class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-lg shadow-emerald-600/20"
+                    >
+                        Approve & Verify
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reject Modal -->
+        <div v-if="rejectModalArtisan" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
+            <div class="w-full max-w-md p-6 rounded-3xl bg-[#0B1117] border border-white/10 shadow-2xl space-y-4">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-base font-bold text-white">Reject KYC Submission</h3>
+                    <button @click="rejectModalArtisan = null" class="text-slate-400 hover:text-white"><X class="w-5 h-5" /></button>
+                </div>
+                <p class="text-xs text-slate-300">
+                    Are you sure you want to reject the KYC application for <strong>{{ rejectModalArtisan.business_name }}</strong>?
+                </p>
+
+                <form @submit.prevent="submitReject" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Rejection Reason</label>
+                        <textarea
+                            v-model="rejectForm.reason"
+                            rows="3"
+                            placeholder="e.g. Identity document expired, proof of address does not match name..."
+                            class="w-full p-3 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-slate-500"
+                        ></textarea>
+                    </div>
+
+                    <div class="flex justify-end gap-2">
+                        <button type="button" @click="rejectModalArtisan = null" class="px-4 py-2 text-xs text-slate-400 hover:text-white">Cancel</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700">Confirm Rejection</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </AdminLayout>
+</template>

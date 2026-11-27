@@ -1,0 +1,517 @@
+<script setup>
+import { ref, computed } from 'vue';
+import { Head, Link, router } from '@inertiajs/vue3';
+import PublicLayout from '@/Layouts/PublicLayout.vue';
+import { 
+    Search, 
+    Filter, 
+    MapPin, 
+    Star, 
+    ShieldCheck, 
+    Grid, 
+    Map as MapIcon, 
+    ArrowRight, 
+    X,
+    SlidersHorizontal,
+    Sparkles,
+    CheckCircle2,
+    Utensils,
+    Scissors,
+    Shirt,
+    Truck,
+    Hammer,
+    Heart,
+    Music,
+    Car,
+    Home
+} from 'lucide-vue-next';
+
+const props = defineProps({
+    categories: {
+        type: Array,
+        default: () => [],
+    },
+    artisans: {
+        type: Array,
+        default: () => [],
+    },
+    currentFilter: {
+        type: Object,
+        default: () => ({ category: 'all', city: '', min_rating: 0 }),
+    },
+});
+
+const searchQuery = ref(props.currentFilter.city || '');
+const selectedCategory = ref(props.currentFilter.category || 'all');
+const minRating = ref(props.currentFilter.min_rating || 0);
+const sortBy = ref('rating_desc');
+const viewMode = ref('grid'); // 'grid' or 'map'
+const activeMapPin = ref(null);
+
+const categoryIcons = {
+    'cooks': Utensils,
+    'barbers': Scissors,
+    'braiders': Sparkles,
+    'tailors': Shirt,
+    'makeup-beauty': Heart,
+    'event-media': Music,
+    'logistics': Truck,
+    'carpenters': Hammer,
+    'drivers': Car,
+    'cleaners': Home,
+};
+
+// Filtered and sorted artisans list
+const filteredArtisans = computed(() => {
+    let list = [...props.artisans];
+
+    if (selectedCategory.value !== 'all') {
+        list = list.filter(a => a.category_slug === selectedCategory.value);
+    }
+
+    if (searchQuery.value.trim() !== '') {
+        const q = searchQuery.value.toLowerCase();
+        list = list.filter(a => 
+            a.business_name.toLowerCase().includes(q) ||
+            a.city.toLowerCase().includes(q) ||
+            a.country.toLowerCase().includes(q) ||
+            a.bio.toLowerCase().includes(q)
+        );
+    }
+
+    if (minRating.value > 0) {
+        list = list.filter(a => a.rating >= minRating.value);
+    }
+
+    if (sortBy.value === 'rating_desc') {
+        list.sort((a, b) => b.rating - a.rating);
+    } else if (sortBy.value === 'reviews_desc') {
+        list.sort((a, b) => b.total_reviews - a.total_reviews);
+    } else if (sortBy.value === 'price_asc') {
+        list.sort((a, b) => a.member_discount_rate - b.member_discount_rate);
+    } else if (sortBy.value === 'price_desc') {
+        list.sort((a, b) => b.member_discount_rate - a.member_discount_rate);
+    }
+
+    return list;
+});
+
+const selectCategory = (slug) => {
+    selectedCategory.value = slug;
+    activeMapPin.value = null;
+};
+
+const resetFilters = () => {
+    searchQuery.value = '';
+    selectedCategory.value = 'all';
+    minRating.value = 0;
+    sortBy.value = 'rating_desc';
+};
+</script>
+
+<template>
+    <Head title="Explore Vetted Diaspora Artisans | Directory" />
+
+    <PublicLayout v-slot="{ openWaitlist }">
+        <div class="min-h-screen py-10">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <!-- Header Title & Tagline -->
+                <div class="mb-8">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-teal-900/40 border border-brand-teal-700/40 text-xs font-semibold text-brand-teal-300 mb-2">
+                        <Sparkles class="w-3.5 h-3.5" />
+                        <span>KYC Verified Directory</span>
+                    </div>
+                    <h1 class="text-3xl sm:text-4xl font-extrabold text-white font-display">
+                        Explore Diaspora Artisans & Specialists
+                    </h1>
+                    <p class="text-slate-400 text-sm mt-1 max-w-2xl">
+                        Discover vetted cooks, master barbers, bespoke tailors, logistics, and skilled craftsmen across Paris, London, Berlin, Amsterdam, and beyond.
+                    </p>
+                </div>
+
+                <!-- Search & Filters Strip -->
+                <div class="p-4 rounded-3xl glass-panel mb-8 space-y-4">
+                    <div class="flex flex-col md:flex-row gap-3 items-center justify-between">
+                        <!-- Search input -->
+                        <div class="relative w-full md:w-96">
+                            <Search class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                            <input 
+                                v-model="searchQuery"
+                                type="text"
+                                placeholder="Search by name, city or specialty..."
+                                class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-slate-400 text-sm focus:ring-1 focus:ring-brand-orange-500"
+                            />
+                            <button 
+                                v-if="searchQuery" 
+                                @click="searchQuery = ''" 
+                                class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                            >
+                                <X class="w-4 h-4" />
+                            </button>
+                        </div>
+
+                        <!-- Secondary Filters (Rating, Sort, View toggle) -->
+                        <div class="flex flex-wrap items-center gap-3 w-full md:w-auto justify-between md:justify-end">
+                            <!-- Rating filter -->
+                            <select 
+                                v-model="minRating"
+                                class="py-2.5 px-3 rounded-xl bg-[#111A22] border border-white/10 text-white text-xs focus:ring-1 focus:ring-brand-orange-500"
+                            >
+                                <option :value="0">All Ratings</option>
+                                <option :value="4.5">★ 4.5+ Stars</option>
+                                <option :value="4.9">★ 4.9+ Stars</option>
+                            </select>
+
+                            <!-- Sort dropdown -->
+                            <select 
+                                v-model="sortBy"
+                                class="py-2.5 px-3 rounded-xl bg-[#111A22] border border-white/10 text-white text-xs focus:ring-1 focus:ring-brand-orange-500"
+                            >
+                                <option value="rating_desc">Highest Rated</option>
+                                <option value="reviews_desc">Most Reviews</option>
+                                <option value="price_asc">Price: Low to High</option>
+                                <option value="price_desc">Price: High to Low</option>
+                            </select>
+
+                            <!-- View Mode Toggle -->
+                            <div class="flex items-center p-1 rounded-xl bg-black/40 border border-white/10">
+                                <button
+                                    type="button"
+                                    @click="viewMode = 'grid'"
+                                    :class="[
+                                        'p-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors',
+                                        viewMode === 'grid' ? 'bg-brand-orange-500 text-white' : 'text-slate-400 hover:text-white'
+                                    ]"
+                                    title="Grid View"
+                                >
+                                    <Grid class="w-4 h-4" />
+                                </button>
+                                <button
+                                    type="button"
+                                    @click="viewMode = 'map'"
+                                    :class="[
+                                        'p-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors',
+                                        viewMode === 'map' ? 'bg-brand-teal-600 text-white' : 'text-slate-400 hover:text-white'
+                                    ]"
+                                    title="Map View"
+                                >
+                                    <MapIcon class="w-4 h-4" />
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Category Pills Scrollable -->
+                    <div class="flex items-center gap-2 overflow-x-auto pb-1 pt-1 no-scrollbar">
+                        <button
+                            type="button"
+                            @click="selectCategory('all')"
+                            :class="[
+                                'px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all',
+                                selectedCategory === 'all' 
+                                    ? 'bg-brand-orange-500 text-white shadow-md shadow-brand-orange-500/25' 
+                                    : 'bg-white/[0.04] text-slate-300 hover:bg-white/[0.08] hover:text-white border border-white/10'
+                            ]"
+                        >
+                            All Categories ({{ artisans.length }})
+                        </button>
+                        <button
+                            v-for="cat in categories"
+                            :key="cat.slug"
+                            type="button"
+                            @click="selectCategory(cat.slug)"
+                            :class="[
+                                'px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5',
+                                selectedCategory === cat.slug 
+                                    ? 'bg-brand-teal-600 text-white shadow-md shadow-brand-teal-600/25' 
+                                    : 'bg-white/[0.04] text-slate-300 hover:bg-white/[0.08] hover:text-white border border-white/10'
+                            ]"
+                        >
+                            <component :is="categoryIcons[cat.slug] || Sparkles" class="w-3.5 h-3.5" />
+                            <span>{{ cat.name }}</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Active Filter Tags & Count -->
+                <div class="flex items-center justify-between text-xs text-slate-400 mb-6">
+                    <div>
+                        Showing <strong class="text-white">{{ filteredArtisans.length }}</strong> vetted artisans
+                    </div>
+                    <button 
+                        v-if="selectedCategory !== 'all' || searchQuery || minRating > 0" 
+                        @click="resetFilters" 
+                        class="text-brand-orange-400 hover:underline"
+                    >
+                        Reset all filters
+                    </button>
+                </div>
+
+                <!-- ========================================== -->
+                <!-- VIEW 1: GRID MODE -->
+                <!-- ========================================== -->
+                <div v-if="viewMode === 'grid'">
+                    <div v-if="filteredArtisans.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div 
+                            v-for="artisan in filteredArtisans" 
+                            :key="artisan.id"
+                            class="rounded-3xl glass-panel overflow-hidden flex flex-col group hover:border-white/25 transition-all duration-300 shadow-xl"
+                        >
+                            <!-- Cover & Badges -->
+                            <div class="relative h-48 overflow-hidden">
+                                <img 
+                                    :src="artisan.cover_image" 
+                                    :alt="artisan.business_name" 
+                                    class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                />
+                                <div class="absolute inset-0 bg-gradient-to-t from-[#0B1117] via-transparent to-transparent"></div>
+
+                                <!-- Category & KYC -->
+                                <div class="absolute top-3 left-3 flex items-center gap-1.5">
+                                    <span class="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-[11px] font-semibold text-white">
+                                        {{ artisan.category_name }}
+                                    </span>
+                                </div>
+
+                                <div class="absolute top-3 right-3 px-2 py-1 rounded-lg bg-black/60 backdrop-blur-md text-xs font-bold text-amber-300 flex items-center gap-1">
+                                    <Star class="w-3 h-3 fill-current" />
+                                    <span>{{ artisan.rating }} ({{ artisan.total_reviews }})</span>
+                                </div>
+
+                                <!-- Avatar -->
+                                <div class="absolute -bottom-3 left-5 w-14 h-14 rounded-2xl overflow-hidden ring-2 ring-[#0B1117] shadow-xl">
+                                    <img :src="artisan.avatar" :alt="artisan.owner_name" class="w-full h-full object-cover" />
+                                </div>
+                            </div>
+
+                            <!-- Card Body -->
+                            <div class="p-6 pt-5 flex-1 flex flex-col justify-between">
+                                <div>
+                                    <div class="flex items-center gap-2 mb-1">
+                                        <h3 class="font-bold text-white text-lg truncate group-hover:text-brand-orange-400 transition-colors">
+                                            {{ artisan.business_name }}
+                                        </h3>
+                                        <ShieldCheck class="w-4 h-4 text-emerald-400 flex-shrink-0" title="KYC Document Verified" />
+                                    </div>
+
+                                    <p class="text-xs text-slate-400 flex items-center gap-1 mb-3">
+                                        <MapPin class="w-3.5 h-3.5 text-brand-orange-400" />
+                                        <span>{{ artisan.city }}, {{ artisan.country }}</span>
+                                        <span class="text-slate-600">•</span>
+                                        <span class="text-brand-teal-300">{{ artisan.response_time }}</span>
+                                    </p>
+
+                                    <p class="text-xs text-slate-300 line-clamp-2 leading-relaxed mb-4">
+                                        {{ artisan.bio }}
+                                    </p>
+
+                                    <!-- Spoken languages -->
+                                    <div class="flex flex-wrap gap-1.5 mb-2">
+                                        <span 
+                                            v-for="lang in artisan.languages" 
+                                            :key="lang"
+                                            class="px-2 py-0.5 rounded-md bg-white/[0.04] text-[10px] text-slate-400"
+                                        >
+                                            {{ lang }}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <!-- Price & Action -->
+                                <div class="mt-4 pt-4 border-t border-white/[0.08] flex items-center justify-between">
+                                    <div>
+                                        <span class="text-[10px] text-slate-400 block uppercase tracking-wider">Member Rate</span>
+                                        <div class="flex items-baseline gap-1">
+                                            <span class="text-base font-extrabold text-white">
+                                                {{ artisan.currency_symbol }}{{ artisan.member_discount_rate }}
+                                            </span>
+                                            <span class="text-xs text-slate-400">/hr</span>
+                                            <span class="text-[11px] text-slate-400 line-through ml-1">
+                                                {{ artisan.currency_symbol }}{{ artisan.hourly_rate }}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <Link 
+                                        :href="route('artisan.show', artisan.slug)"
+                                        class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-brand-orange-500 to-amber-500 hover:from-brand-orange-600 hover:to-orange-500 shadow-md shadow-brand-orange-500/20 transition-all flex items-center gap-1.5"
+                                    >
+                                        <span>View Storefront</span>
+                                        <ArrowRight class="w-3.5 h-3.5" />
+                                    </Link>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Empty State -->
+                    <div v-else class="text-center py-20 rounded-3xl glass-panel p-8">
+                        <div class="w-16 h-16 mx-auto rounded-2xl bg-white/[0.05] border border-white/10 flex items-center justify-center text-slate-400 mb-4">
+                            <Search class="w-8 h-8" />
+                        </div>
+                        <h3 class="text-xl font-bold text-white font-display">No artisans match your criteria</h3>
+                        <p class="text-slate-400 text-sm mt-1 max-w-md mx-auto">
+                            Try resetting your filters or expanding your search to other European and global cities.
+                        </p>
+                        <button 
+                            @click="resetFilters" 
+                            class="mt-6 px-6 py-2.5 rounded-xl font-bold text-sm text-white bg-brand-orange-500 hover:bg-brand-orange-600 transition-colors"
+                        >
+                            Reset Filters
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ========================================== -->
+                <!-- VIEW 2: INTERACTIVE MAP VIEW -->
+                <!-- ========================================== -->
+                <div v-else class="grid grid-cols-1 lg:grid-cols-12 gap-6 h-[650px]">
+                    <!-- Left list preview (Col 5) -->
+                    <div class="lg:col-span-5 overflow-y-auto space-y-4 pr-1">
+                        <div 
+                            v-for="artisan in filteredArtisans" 
+                            :key="artisan.id"
+                            @click="activeMapPin = artisan"
+                            :class="[
+                                'p-4 rounded-2xl glass-panel cursor-pointer transition-all border',
+                                activeMapPin?.id === artisan.id 
+                                    ? 'border-brand-orange-500 bg-[#16222F]' 
+                                    : 'border-white/10 hover:border-white/20'
+                            ]"
+                        >
+                            <div class="flex items-center gap-3">
+                                <img :src="artisan.avatar" :alt="artisan.owner_name" class="w-12 h-12 rounded-xl object-cover" />
+                                <div class="flex-1 min-w-0">
+                                    <div class="flex items-center justify-between">
+                                        <h4 class="text-sm font-bold text-white truncate">{{ artisan.business_name }}</h4>
+                                        <span class="text-xs font-bold text-amber-300">★ {{ artisan.rating }}</span>
+                                    </div>
+                                    <p class="text-xs text-slate-400 flex items-center gap-1 mt-0.5">
+                                        <MapPin class="w-3 h-3 text-brand-orange-400" />
+                                        <span>{{ artisan.city }}, {{ artisan.country }}</span>
+                                    </p>
+                                    <div class="mt-2 flex items-center justify-between text-xs">
+                                        <span class="text-brand-orange-400 font-semibold">{{ artisan.currency_symbol }}{{ artisan.member_discount_rate }}/hr</span>
+                                        <Link :href="route('artisan.show', artisan.slug)" class="text-white hover:underline text-[11px] font-bold">
+                                            Open Profile →
+                                        </Link>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Map Area (Col 7) -->
+                    <div class="lg:col-span-7 rounded-3xl glass-panel relative overflow-hidden flex items-center justify-center p-6 border border-white/10 bg-[#060B10]">
+                        <!-- European Map Background Graphic -->
+                        <div class="absolute inset-0 opacity-20 pointer-events-none bg-[radial-gradient(#0E6E85_1px,transparent_1px)] [background-size:16px_16px]"></div>
+
+                        <!-- Europe Map Silhouette Label -->
+                        <div class="absolute top-4 left-4 text-xs font-semibold text-slate-400 flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                            <span>Live Geolocation Simulation (Europe Hubs)</span>
+                        </div>
+
+                        <!-- Pins container -->
+                        <div class="relative w-full h-full">
+                            <!-- Pin: Paris (Chef Kofi & Emeka) -->
+                            <div 
+                                @click="activeMapPin = filteredArtisans.find(a => a.city === 'Paris')" 
+                                class="absolute top-1/2 left-[38%] -translate-x-1/2 -translate-y-1/2 cursor-pointer group"
+                            >
+                                <div class="relative flex flex-col items-center">
+                                    <span class="px-2 py-0.5 rounded-md bg-[#0B1117] border border-white/20 text-[10px] font-bold text-white mb-1 shadow-md group-hover:scale-110 transition-transform">
+                                        Paris (2)
+                                    </span>
+                                    <div class="w-6 h-6 rounded-full bg-brand-orange-500 border-2 border-white shadow-lg flex items-center justify-center animate-pulse">
+                                        <Utensils class="w-3 h-3 text-white" />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Pin: London (Ade Carpentry) -->
+                            <div 
+                                @click="activeMapPin = filteredArtisans.find(a => a.city === 'London')" 
+                                class="absolute top-[38%] left-[32%] -translate-x-1/2 -translate-y-1/2 cursor-pointer group"
+                            >
+                                <div class="relative flex flex-col items-center">
+                                    <span class="px-2 py-0.5 rounded-md bg-[#0B1117] border border-white/20 text-[10px] font-bold text-white mb-1 shadow-md group-hover:scale-110 transition-transform">
+                                        London (1)
+                                    </span>
+                                    <div class="w-6 h-6 rounded-full bg-brand-teal-500 border-2 border-white shadow-lg flex items-center justify-center">
+                                        <Hammer class="w-3 h-3 text-white" />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Pin: Berlin (Chioma Atelier) -->
+                            <div 
+                                @click="activeMapPin = filteredArtisans.find(a => a.city === 'Berlin')" 
+                                class="absolute top-[34%] left-[58%] -translate-x-1/2 -translate-y-1/2 cursor-pointer group"
+                            >
+                                <div class="relative flex flex-col items-center">
+                                    <span class="px-2 py-0.5 rounded-md bg-[#0B1117] border border-white/20 text-[10px] font-bold text-white mb-1 shadow-md group-hover:scale-110 transition-transform">
+                                        Berlin (1)
+                                    </span>
+                                    <div class="w-6 h-6 rounded-full bg-brand-orange-500 border-2 border-white shadow-lg flex items-center justify-center">
+                                        <Shirt class="w-3 h-3 text-white" />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Pin: Amsterdam (Tariq Barber) -->
+                            <div 
+                                @click="activeMapPin = filteredArtisans.find(a => a.city === 'Amsterdam')" 
+                                class="absolute top-[34%] left-[42%] -translate-x-1/2 -translate-y-1/2 cursor-pointer group"
+                            >
+                                <div class="relative flex flex-col items-center">
+                                    <span class="px-2 py-0.5 rounded-md bg-[#0B1117] border border-white/20 text-[10px] font-bold text-white mb-1 shadow-md group-hover:scale-110 transition-transform">
+                                        Amsterdam (1)
+                                    </span>
+                                    <div class="w-6 h-6 rounded-full bg-brand-cyan border-2 border-white shadow-lg flex items-center justify-center">
+                                        <Scissors class="w-3 h-3 text-black" />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Pin: Brussels (Amina Braids) -->
+                            <div 
+                                @click="activeMapPin = filteredArtisans.find(a => a.city === 'Brussels')" 
+                                class="absolute top-[44%] left-[42%] -translate-x-1/2 -translate-y-1/2 cursor-pointer group"
+                            >
+                                <div class="relative flex flex-col items-center">
+                                    <span class="px-2 py-0.5 rounded-md bg-[#0B1117] border border-white/20 text-[10px] font-bold text-white mb-1 shadow-md group-hover:scale-110 transition-transform">
+                                        Brussels (1)
+                                    </span>
+                                    <div class="w-6 h-6 rounded-full bg-purple-500 border-2 border-white shadow-lg flex items-center justify-center">
+                                        <Sparkles class="w-3 h-3 text-white" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Active Pin Detail Popover -->
+                        <div 
+                            v-if="activeMapPin" 
+                            class="absolute bottom-6 left-6 right-6 p-4 rounded-2xl bg-[#0B1117]/95 border border-brand-orange-500/50 shadow-2xl backdrop-blur-xl flex items-center justify-between animate-in slide-in-from-bottom-4 duration-300"
+                        >
+                            <div class="flex items-center gap-3">
+                                <img :src="activeMapPin.avatar" class="w-12 h-12 rounded-xl object-cover" />
+                                <div>
+                                    <h4 class="text-sm font-bold text-white">{{ activeMapPin.business_name }}</h4>
+                                    <div class="text-xs text-slate-300">{{ activeMapPin.city }}, {{ activeMapPin.country }} • ★ {{ activeMapPin.rating }}</div>
+                                </div>
+                            </div>
+                            <Link 
+                                :href="route('artisan.show', activeMapPin.slug)" 
+                                class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-brand-orange-500 hover:bg-brand-orange-600 transition-colors"
+                            >
+                                View Profile
+                            </Link>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </PublicLayout>
+</template>

@@ -1,0 +1,155 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\ArtisanProfile;
+use App\Models\Category;
+use App\Models\User;
+use App\Models\WaitlistEntry;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class AuthAndOnboardingTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_login_screen_can_be_rendered(): void
+    {
+        $response = $this->get('/login');
+        $response->assertStatus(200);
+    }
+
+    public function test_register_screen_can_be_rendered(): void
+    {
+        $response = $this->get('/register');
+        $response->assertStatus(200);
+    }
+
+    public function test_client_can_register(): void
+    {
+        $response = $this->post('/register', [
+            'role' => 'CLIENT',
+            'name' => 'Amara Diallo',
+            'email' => 'amara@example.com',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+            'preferred_currency' => 'EUR',
+        ]);
+
+        $this->assertAuthenticated();
+        $response->assertRedirect(route('dashboard', absolute: false));
+
+        $user = User::where('email', 'amara@example.com')->first();
+        $this->assertNotNull($user);
+        $this->assertEquals('CLIENT', $user->role);
+        $this->assertEquals('EUR', $user->preferred_currency);
+    }
+
+    public function test_artisan_can_register_and_profile_is_created(): void
+    {
+        $response = $this->post('/register', [
+            'role' => 'ARTISAN',
+            'name' => 'Babatunde Adeleke',
+            'email' => 'babatunde@example.com',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+            'business_name' => 'Babs Master Cut Barbers',
+            'city' => 'Paris',
+            'preferred_currency' => 'EUR',
+        ]);
+
+        $this->assertAuthenticated();
+        $response->assertRedirect(route('artisan.onboarding', absolute: false));
+
+        $user = User::where('email', 'babatunde@example.com')->first();
+        $this->assertNotNull($user);
+        $this->assertEquals('ARTISAN', $user->role);
+
+        $profile = $user->artisanProfile;
+        $this->assertNotNull($profile);
+        $this->assertEquals('Babs Master Cut Barbers', $profile->business_name);
+        $this->assertEquals('Paris', $profile->city);
+        $this->assertEquals('NOT_SUBMITTED', $profile->kyc_status);
+    }
+
+    public function test_waitlist_discount_is_auto_linked_upon_registration(): void
+    {
+        // 1. Simulate waitlist signup
+        WaitlistEntry::create([
+            'email' => 'discounted@example.com',
+            'city' => 'London',
+            'role_interest' => 'CLIENT',
+            'referral_code' => 'DP-DISCOUNT',
+        ]);
+
+        // 2. User registers with same email
+        $this->post('/register', [
+            'role' => 'CLIENT',
+            'name' => 'London Member',
+            'email' => 'discounted@example.com',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+            'preferred_currency' => 'GBP',
+        ]);
+
+        $user = User::where('email', 'discounted@example.com')->first();
+        $entry = WaitlistEntry::where('email', 'discounted@example.com')->first();
+
+        $this->assertTrue($entry->discount_redeemed);
+        $this->assertEquals($user->id, $entry->redeemed_by_user_id);
+    }
+
+    public function test_artisan_can_submit_kyc_documents(): void
+    {
+        Storage::fake('local');
+
+        $category = Category::create([
+            'name' => 'Cooks & Catering',
+            'slug' => 'cooks',
+            'starting_price' => 35,
+        ]);
+
+        $artisanUser = User::create([
+            'name' => 'Chef Pierre',
+            'email' => 'pierre@example.com',
+            'password' => 'Password123!',
+            'role' => 'ARTISAN',
+            'preferred_currency' => 'EUR',
+        ]);
+
+        $profile = ArtisanProfile::create([
+            'user_id' => $artisanUser->id,
+            'business_name' => 'Pierre Catering',
+            'slug' => 'pierre-catering',
+            'city' => 'Paris',
+            'kyc_status' => 'NOT_SUBMITTED',
+        ]);
+
+        $idFile = UploadedFile::fake()->create('passport.pdf', 500, 'application/pdf');
+        $addressFile = UploadedFile::fake()->image('utility_bill.png');
+
+        $response = $this->actingAs($artisanUser)->post('/artisan/kyc', [
+            'business_name' => 'Chef Pierre Afro-French Cuisine',
+            'category_id' => $category->id,
+            'city' => 'Paris',
+            'bio' => 'Expert chef providing West African gourmet catering in Paris.',
+            'hourly_rate' => 50,
+            'id_doc' => $idFile,
+            'address_doc' => $addressFile,
+        ]);
+
+        $response->assertRedirect(route('artisan.dashboard', absolute: false));
+
+        $profile->refresh();
+        $this->assertEquals('PENDING', $profile->kyc_status);
+        $this->assertEquals('Chef Pierre Afro-French Cuisine', $profile->business_name);
+        $this->assertEquals(50, $profile->hourly_rate);
+        $this->assertNotNull($profile->kyc_id_doc_path);
+        $this->assertNotNull($profile->kyc_address_doc_path);
+
+        Storage::disk('local')->assertExists($profile->kyc_id_doc_path);
+        Storage::disk('local')->assertExists($profile->kyc_address_doc_path);
+    }
+}

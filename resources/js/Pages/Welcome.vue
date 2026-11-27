@@ -1,0 +1,608 @@
+<script setup>
+import { ref } from 'vue';
+import { Head, Link, router } from '@inertiajs/vue3';
+import PublicLayout from '@/Layouts/PublicLayout.vue';
+import { 
+    Search, 
+    Sparkles, 
+    ShieldCheck, 
+    Lock, 
+    Star, 
+    MapPin, 
+    ArrowRight, 
+    CheckCircle2, 
+    Globe, 
+    ChevronRight,
+    Users,
+    BadgePercent,
+    Zap,
+    Clock,
+    Plus,
+    Minus,
+    Utensils,
+    Scissors,
+    Shirt,
+    Truck,
+    Hammer,
+    Heart,
+    Music,
+    Car,
+    Home
+} from 'lucide-vue-next';
+
+const props = defineProps({
+    categories: {
+        type: Array,
+        default: () => [],
+    },
+    featuredArtisans: {
+        type: Array,
+        default: () => [],
+    },
+    waitlistCount: {
+        type: Number,
+        default: 3428,
+    },
+    canLogin: {
+        type: Boolean,
+        default: true,
+    },
+    canRegister: {
+        type: Boolean,
+        default: true,
+    },
+});
+
+// Search form state
+const searchCity = ref('');
+const searchCategory = ref('all');
+
+const handleSearch = () => {
+    router.visit(route('explore', {
+        city: searchCity.value,
+        category: searchCategory.value !== 'all' ? searchCategory.value : undefined,
+    }));
+};
+
+// FAQ Accordion state
+const activeFaq = ref(0);
+const toggleFaq = (index) => {
+    activeFaq.value = activeFaq.value === index ? -1 : index;
+};
+
+const faqs = [
+    {
+        q: "How does the Escrow Payment Protection work?",
+        a: "When you book an artisan, your payment is held securely in DiasporaPlug EU’s Stripe escrow account. Funds are only transferred to the artisan once you confirm the service has been satisfactorily delivered, or 48 hours post-appointment if no dispute is opened. You are completely protected against no-shows or sub-standard work.",
+    },
+    {
+        q: "What are the benefits of the DiasporaPlug Membership?",
+        a: "Subscribing to DiasporaPlug EU (€9.99/mo or €99.99/yr) gives you 0% platform booking fees on all bookings (non-subscribers pay a 10% fee), priority weekend slots, exclusive member discounts on hourly rates (typically 15-20% off), and access to our vetted emergency artisan hotline.",
+    },
+    {
+        q: "How are artisans vetted and verified?",
+        a: "Every artisan on DiasporaPlug EU completes a rigorous KYC process: we verify their government-issued identity documents, proof of residential address in Europe or the UK, examine their historical portfolio and customer references, and confirm their right to trade.",
+    },
+    {
+        q: "Which cities and countries do you currently support?",
+        a: "We currently feature artisans across major European diaspora hubs including Paris, London, Berlin, Amsterdam, Brussels, Frankfurt, and Dublin. We also support cross-border express logistics between EU member states, and are expanding to worldwide diaspora communities.",
+    },
+    {
+        q: "How do I claim my 30% waitlist discount?",
+        a: "Simply join our waitlist with your email address. When our beta launches, registering with that same email address will automatically apply the promo code WAITLIST30 at checkout, granting you 30% off your first 3 months of subscription membership.",
+    },
+];
+
+const categoryIcons = {
+    'cooks': Utensils,
+    'barbers': Scissors,
+    'braiders': Sparkles,
+    'tailors': Shirt,
+    'makeup-beauty': Heart,
+    'event-media': Music,
+    'logistics': Truck,
+    'carpenters': Hammer,
+    'drivers': Car,
+    'cleaners': Home,
+};
+</script>
+
+<template>
+    <Head title="Trusted African & Caribbean Artisans Across Europe & Worldwide" />
+
+    <PublicLayout :can-login="canLogin" :can-register="canRegister" v-slot="{ openWaitlist }">
+        <!-- ========================================== -->
+        <!-- 1. HERO SECTION -->
+        <!-- ========================================== -->
+        <section class="relative min-h-[90vh] flex items-center pt-8 pb-20 overflow-hidden">
+            <!-- Background mesh lighting blurs -->
+            <div class="absolute top-10 left-1/2 -translate-x-1/2 w-[800px] h-[450px] bg-gradient-to-tr from-brand-teal-700/20 via-brand-orange-500/15 to-brand-cyan/10 rounded-full blur-[140px] pointer-events-none"></div>
+            <div class="absolute -top-20 -left-20 w-72 h-72 bg-brand-teal-600/15 rounded-full blur-[100px] pointer-events-none"></div>
+            <div class="absolute top-1/2 -right-20 w-80 h-80 bg-brand-orange-500/15 rounded-full blur-[120px] pointer-events-none"></div>
+
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+                    <!-- Left Hero Copy -->
+                    <div class="lg:col-span-7 text-center lg:text-left">
+                        <!-- Eyebrow capsule -->
+                        <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/[0.04] border border-white/10 text-xs text-slate-300 mb-6 backdrop-blur-md">
+                            <span class="flex h-2 w-2 relative">
+                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-orange-400 opacity-75"></span>
+                                <span class="relative inline-flex rounded-full h-2 w-2 bg-brand-orange-500"></span>
+                            </span>
+                            <span class="font-semibold text-white">The Diaspora Service Club</span>
+                            <span class="text-slate-400">•</span>
+                            <span class="text-brand-cyan font-medium">Europe, Africa & Worldwide</span>
+                        </div>
+
+                        <!-- Main Headline -->
+                        <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-[1.1] font-display">
+                            Trusted Artisans.
+                            <br class="hidden sm:inline" />
+                            <span class="gradient-text-orange">One Simple</span>
+                            <span class="gradient-text-teal"> Subscription.</span>
+                        </h1>
+
+                        <!-- Subheading -->
+                        <p class="mt-6 text-base sm:text-lg text-slate-300 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
+                            Stop taking chances on unverified WhatsApp referrals. Discover KYC-vetted African and Caribbean native cooks, master barbers, bespoke tailors, logistics, and skilled craftsmen with <strong class="text-white">100% Escrow Payment Protection</strong>.
+                        </p>
+
+                        <!-- Interactive Search Bar -->
+                        <div class="mt-8 p-2 rounded-2xl glass-panel shadow-2xl max-w-xl mx-auto lg:mx-0">
+                            <form @submit.prevent="handleSearch" class="flex flex-col sm:flex-row items-center gap-2">
+                                <!-- City input -->
+                                <div class="relative w-full sm:flex-1">
+                                    <MapPin class="w-4 h-4 text-brand-orange-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                                    <input 
+                                        v-model="searchCity"
+                                        type="text" 
+                                        placeholder="City (e.g., Paris, London, Berlin)" 
+                                        class="w-full pl-10 pr-3 py-2.5 rounded-xl bg-white/[0.04] border-0 text-white placeholder-slate-400 text-sm focus:ring-1 focus:ring-brand-orange-500"
+                                    />
+                                </div>
+
+                                <!-- Category dropdown -->
+                                <div class="relative w-full sm:w-44">
+                                    <select 
+                                        v-model="searchCategory"
+                                        class="w-full py-2.5 px-3 rounded-xl bg-[#111A22] border-0 text-white text-sm focus:ring-1 focus:ring-brand-orange-500"
+                                    >
+                                        <option value="all">All Services</option>
+                                        <option v-for="cat in categories" :key="cat.slug" :value="cat.slug">
+                                            {{ cat.name }}
+                                        </option>
+                                    </select>
+                                </div>
+
+                                <!-- Search CTA -->
+                                <button 
+                                    type="submit"
+                                    class="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 to-amber-500 hover:from-brand-orange-600 hover:to-orange-500 shadow-lg shadow-brand-orange-500/25 transition-all flex items-center justify-center gap-1.5 whitespace-nowrap"
+                                >
+                                    <Search class="w-4 h-4" />
+                                    <span>Find</span>
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Social Proof & Waitlist Counter -->
+                        <div class="mt-8 flex flex-wrap items-center justify-center lg:justify-start gap-6 text-xs text-slate-400">
+                            <div class="flex items-center gap-2">
+                                <div class="flex -space-x-2">
+                                    <img class="inline-block h-8 w-8 rounded-full ring-2 ring-[#0B1117] object-cover" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80" alt="Member" />
+                                    <img class="inline-block h-8 w-8 rounded-full ring-2 ring-[#0B1117] object-cover" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&q=80" alt="Member" />
+                                    <img class="inline-block h-8 w-8 rounded-full ring-2 ring-[#0B1117] object-cover" src="https://images.unsplash.com/photo-1583394293214-28ded15ee548?auto=format&fit=crop&w=100&q=80" alt="Member" />
+                                    <img class="inline-block h-8 w-8 rounded-full ring-2 ring-[#0B1117] object-cover" src="https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=100&q=80" alt="Member" />
+                                </div>
+                                <div>
+                                    <span class="font-bold text-white">{{ waitlistCount }}+ joined</span>
+                                    <span class="block text-[11px] text-slate-400">Founding Waitlist</span>
+                                </div>
+                            </div>
+
+                            <div class="h-6 w-px bg-white/10 hidden sm:block"></div>
+
+                            <div class="flex items-center gap-1.5">
+                                <div class="flex text-amber-400">
+                                    <Star v-for="i in 5" :key="i" class="w-3.5 h-3.5 fill-current" />
+                                </div>
+                                <span class="font-bold text-white">4.97 / 5.0</span>
+                                <span>Quality Score</span>
+                            </div>
+
+                            <div class="h-6 w-px bg-white/10 hidden sm:block"></div>
+
+                            <div class="flex items-center gap-1.5 text-brand-teal-300">
+                                <ShieldCheck class="w-4 h-4" />
+                                <span>100% ID Verified</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Hero Visual / Floating Mockups -->
+                    <div class="lg:col-span-5 relative">
+                        <!-- Main Featured Card Mockup -->
+                        <div class="relative mx-auto max-w-sm rounded-3xl p-1 bg-gradient-to-b from-brand-orange-500/40 via-brand-teal-500/30 to-white/10 shadow-2xl shadow-brand-orange-500/10">
+                            <div class="rounded-[22px] bg-[#0B1117] p-5 overflow-hidden">
+                                <div class="relative h-48 rounded-xl overflow-hidden mb-4">
+                                    <img 
+                                        src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=800&q=80" 
+                                        alt="Chef Kofi" 
+                                        class="w-full h-full object-cover transform hover:scale-105 transition-transform duration-500"
+                                    />
+                                    <div class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/20 text-xs font-semibold text-white flex items-center gap-1">
+                                        <Sparkles class="w-3 h-3 text-brand-orange-400" />
+                                        <span>Cooks & Catering</span>
+                                    </div>
+                                    <div class="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-emerald-500/90 text-xs font-bold text-white flex items-center gap-1">
+                                        <ShieldCheck class="w-3 h-3" />
+                                        <span>KYC Verified</span>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-start justify-between">
+                                    <div>
+                                        <h3 class="text-lg font-bold text-white">Chef Kofi Afro-Fusion</h3>
+                                        <p class="text-xs text-slate-400 flex items-center gap-1 mt-0.5">
+                                            <MapPin class="w-3 h-3 text-brand-orange-400" />
+                                            <span>Paris (18th Arr.), France</span>
+                                        </p>
+                                    </div>
+                                    <div class="flex items-center gap-1 px-2 py-1 rounded-lg bg-white/[0.05] border border-white/10 text-xs font-bold text-amber-300">
+                                        <Star class="w-3.5 h-3.5 fill-current" />
+                                        <span>4.98 (142)</span>
+                                    </div>
+                                </div>
+
+                                <div class="mt-3 pt-3 border-t border-white/[0.08] flex items-center justify-between text-xs">
+                                    <div>
+                                        <span class="text-slate-400 block text-[11px]">Member Price</span>
+                                        <span class="text-base font-extrabold text-white">€38<span class="text-xs font-normal text-slate-400">/hr</span></span>
+                                        <span class="text-[10px] text-slate-400 line-through ml-1">€45</span>
+                                    </div>
+                                    <Link 
+                                        :href="route('artisan.show', 'kofi-mensah-chef')"
+                                        class="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-brand-orange-500 hover:bg-brand-orange-600 transition-colors flex items-center gap-1"
+                                    >
+                                        <span>View Store</span>
+                                        <ArrowRight class="w-3.5 h-3.5" />
+                                    </Link>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Floating Badge 1 (Tailor in Berlin) -->
+                        <div class="absolute -bottom-6 -left-4 sm:-left-10 p-3.5 rounded-2xl glass-panel border border-white/15 shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-bottom-6 duration-700">
+                            <img class="w-10 h-10 rounded-xl object-cover ring-1 ring-white/20" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80" alt="Chioma" />
+                            <div>
+                                <div class="text-xs font-bold text-white flex items-center gap-1">
+                                    <span>Chioma Atelier</span>
+                                    <span class="text-[10px] px-1.5 rounded bg-brand-teal-900/60 text-brand-teal-300 font-normal">Berlin</span>
+                                </div>
+                                <div class="text-[11px] text-brand-orange-400 font-semibold mt-0.5">Bespoke Aso-Ebi & Kente</div>
+                            </div>
+                        </div>
+
+                        <!-- Floating Badge 2 (Escrow Guarantee) -->
+                        <div class="absolute -top-4 -right-2 sm:-right-6 p-3 rounded-2xl glass-panel border border-white/15 shadow-2xl flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-xl bg-brand-teal-600/30 border border-brand-teal-500/40 flex items-center justify-center">
+                                <Lock class="w-4 h-4 text-brand-cyan" />
+                            </div>
+                            <div class="text-left">
+                                <div class="text-[11px] font-bold text-white">Stripe Escrow</div>
+                                <div class="text-[10px] text-emerald-400">Funds released on approval</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 2. INFINITE ANIMATED CATEGORY MARQUEE -->
+        <!-- ========================================== -->
+        <section class="py-8 border-y border-white/[0.08] bg-[#020508]/60 overflow-hidden">
+            <div class="max-w-7xl mx-auto px-4 mb-3 text-center">
+                <span class="text-xs font-semibold uppercase tracking-widest text-slate-400">
+                    Vetted Cultural & Technical Crafts • Serving Diaspora Communities
+                </span>
+            </div>
+
+            <!-- Double-Track Marquee -->
+            <div class="relative w-full overflow-hidden flex gap-4">
+                <!-- Track 1: Scrolling Left -->
+                <div class="animate-marquee-left flex items-center gap-4 py-2">
+                    <div 
+                        v-for="cat in [...categories, ...categories]" 
+                        :key="cat.id + '-' + Math.random()"
+                        class="px-5 py-2.5 rounded-full glass-panel-hover glass-panel flex items-center gap-2.5 whitespace-nowrap cursor-pointer"
+                        @click="router.visit(route('explore', { category: cat.slug }))"
+                    >
+                        <component :is="categoryIcons[cat.slug] || Sparkles" class="w-4 h-4 text-brand-orange-400" />
+                        <span class="text-sm font-semibold text-white">{{ cat.name }}</span>
+                        <span class="text-xs px-2 py-0.5 rounded-full bg-white/[0.06] text-slate-400">From €{{ cat.starting_price }}</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 3. ASYMMETRIC BENTO GRID ("WHY DIASPORAPLUG") -->
+        <!-- ========================================== -->
+        <section class="py-24 relative overflow-hidden">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center max-w-2xl mx-auto mb-16">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-teal-900/40 border border-brand-teal-700/40 text-xs font-semibold text-brand-teal-300 mb-3">
+                        <Sparkles class="w-3.5 h-3.5" />
+                        <span>Built For Our People</span>
+                    </div>
+                    <h2 class="text-3xl sm:text-4xl font-extrabold text-white font-display tracking-tight">
+                        Why Diaspora Communities Choose Us
+                    </h2>
+                    <p class="mt-3 text-slate-400 text-sm sm:text-base">
+                        We transformed fragmented referral groups into a secure, predictable, and professional service club across Europe and worldwide.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+                    <!-- Bento 1: Subscription Value (Col 8) -->
+                    <div class="md:col-span-8 p-8 rounded-3xl glass-panel relative overflow-hidden group hover:border-brand-orange-500/30 transition-all duration-300">
+                        <div class="absolute top-0 right-0 w-80 h-80 bg-brand-orange-500/10 rounded-full blur-3xl pointer-events-none group-hover:bg-brand-orange-500/20 transition-all"></div>
+                        <div class="w-12 h-12 rounded-2xl bg-brand-orange-500/15 border border-brand-orange-500/30 flex items-center justify-center mb-6">
+                            <BadgePercent class="w-6 h-6 text-brand-orange-400" />
+                        </div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-brand-orange-400">Zero Hidden Markups</span>
+                        <h3 class="text-2xl font-bold text-white mt-1 mb-3 font-display">
+                            0% Booking Fees with Founding Membership
+                        </h3>
+                        <p class="text-slate-300 text-sm leading-relaxed max-w-xl">
+                            Non-subscribers pay 10% per booking. As a member (€9.99/mo or €99.99/yr), you pay zero platform fees, get 15-20% discounts on artisan hourly rates, and enjoy priority weekend scheduling. Frequent diaspora households save over €450 annually.
+                        </p>
+                        <div class="mt-6 flex flex-wrap gap-3">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/[0.05] text-xs font-medium text-slate-300">
+                                <CheckCircle2 class="w-3.5 h-3.5 text-emerald-400" /> €0 Platform Booking Fees
+                            </span>
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/[0.05] text-xs font-medium text-slate-300">
+                                <CheckCircle2 class="w-3.5 h-3.5 text-emerald-400" /> Priority Weekend Slots
+                            </span>
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/[0.05] text-xs font-medium text-slate-300">
+                                <CheckCircle2 class="w-3.5 h-3.5 text-emerald-400" /> 30% Off First 3 Months
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Bento 2: 100% KYC Vetted (Col 4) -->
+                    <div class="md:col-span-4 p-8 rounded-3xl glass-panel relative overflow-hidden group hover:border-brand-teal-500/30 transition-all duration-300">
+                        <div class="w-12 h-12 rounded-2xl bg-brand-teal-600/20 border border-brand-teal-500/30 flex items-center justify-center mb-6">
+                            <ShieldCheck class="w-6 h-6 text-brand-cyan" />
+                        </div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-brand-teal-300">Strict Standards</span>
+                        <h3 class="text-xl font-bold text-white mt-1 mb-2 font-display">
+                            100% KYC Document Vetting
+                        </h3>
+                        <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">
+                            Government ID verification, proof of address, reference audits, and skill validation before any artisan can take bookings.
+                        </p>
+                    </div>
+
+                    <!-- Bento 3: Escrow Payment Protection (Col 4) -->
+                    <div class="md:col-span-4 p-8 rounded-3xl glass-panel relative overflow-hidden group hover:border-emerald-500/30 transition-all duration-300">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mb-6">
+                            <Lock class="w-6 h-6 text-emerald-400" />
+                        </div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Total Safety</span>
+                        <h3 class="text-xl font-bold text-white mt-1 mb-2 font-display">
+                            Stripe Escrow Protection
+                        </h3>
+                        <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">
+                            Your payment is held safely in escrow. Artisans get paid only after you confirm the job was done properly.
+                        </p>
+                    </div>
+
+                    <!-- Bento 4: Multi-Currency & Global Coverage (Col 8) -->
+                    <div class="md:col-span-8 p-8 rounded-3xl glass-panel relative overflow-hidden group hover:border-brand-cyan/30 transition-all duration-300">
+                        <div class="absolute top-0 right-0 w-80 h-80 bg-brand-teal-500/10 rounded-full blur-3xl pointer-events-none"></div>
+                        <div class="w-12 h-12 rounded-2xl bg-brand-cyan/15 border border-brand-cyan/30 flex items-center justify-center mb-6">
+                            <Globe class="w-6 h-6 text-brand-cyan" />
+                        </div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-brand-cyan">Global Reach</span>
+                        <h3 class="text-2xl font-bold text-white mt-1 mb-3 font-display">
+                            Europe, Africa & Worldwide Coverage
+                        </h3>
+                        <p class="text-slate-300 text-sm leading-relaxed max-w-xl">
+                            Seamless payments in EUR (€), GBP (£), and USD ($) via SEPA, iDEAL, Cartes Bancaires, and Apple Pay. Whether you need a private chef in Paris, a bespoke tailor in Berlin, or logistics across London, we connect you effortlessly.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 4. FEATURED TOP-RATED ARTISANS -->
+        <!-- ========================================== -->
+        <section class="py-20 bg-[#020508]/80 border-t border-white/[0.08]">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
+                    <div>
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-orange-500/15 border border-brand-orange-500/30 text-xs font-semibold text-brand-orange-400 mb-2">
+                            <Star class="w-3.5 h-3.5 fill-current" />
+                            <span>Top Community Rated</span>
+                        </div>
+                        <h2 class="text-3xl font-extrabold text-white font-display">
+                            Meet Our Vetted Artisans
+                        </h2>
+                        <p class="text-sm text-slate-400 mt-1">Verified professionals ready to deliver in your city.</p>
+                    </div>
+
+                    <Link 
+                        :href="route('explore')" 
+                        class="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-orange-400 hover:text-brand-orange-300 transition-colors"
+                    >
+                        <span>Browse All Directory</span>
+                        <ArrowRight class="w-4 h-4" />
+                    </Link>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div 
+                        v-for="artisan in featuredArtisans" 
+                        :key="artisan.id"
+                        class="rounded-3xl glass-panel overflow-hidden flex flex-col group hover:border-white/20 transition-all duration-300"
+                    >
+                        <!-- Cover Image -->
+                        <div class="relative h-44 overflow-hidden">
+                            <img 
+                                :src="artisan.cover_image" 
+                                :alt="artisan.business_name" 
+                                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                            />
+                            <div class="absolute inset-0 bg-gradient-to-t from-[#0B1117] via-transparent to-transparent"></div>
+                            
+                            <!-- Category Pill -->
+                            <div class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-[11px] font-semibold text-white">
+                                {{ artisan.category_name }}
+                            </div>
+
+                            <!-- Rating -->
+                            <div class="absolute top-3 right-3 px-2 py-1 rounded-lg bg-black/60 backdrop-blur-md text-xs font-bold text-amber-300 flex items-center gap-1">
+                                <Star class="w-3 h-3 fill-current" />
+                                <span>{{ artisan.rating }}</span>
+                            </div>
+
+                            <!-- Avatar -->
+                            <div class="absolute -bottom-3 left-4 w-12 h-12 rounded-2xl overflow-hidden ring-2 ring-[#0B1117] shadow-lg">
+                                <img :src="artisan.avatar" :alt="artisan.owner_name" class="w-full h-full object-cover" />
+                            </div>
+                        </div>
+
+                        <!-- Card Body -->
+                        <div class="p-5 pt-5 flex-1 flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center gap-1.5 mb-1">
+                                    <h3 class="font-bold text-white text-base truncate group-hover:text-brand-orange-400 transition-colors">
+                                        {{ artisan.business_name }}
+                                    </h3>
+                                    <ShieldCheck class="w-4 h-4 text-emerald-400 flex-shrink-0" title="KYC Verified" />
+                                </div>
+                                <p class="text-xs text-slate-400 flex items-center gap-1 mb-3">
+                                    <MapPin class="w-3 h-3 text-brand-orange-400" />
+                                    <span>{{ artisan.city }}, {{ artisan.country }}</span>
+                                </p>
+                                <p class="text-xs text-slate-300 line-clamp-2 leading-relaxed">
+                                    {{ artisan.bio }}
+                                </p>
+                            </div>
+
+                            <div class="mt-4 pt-3 border-t border-white/[0.08] flex items-center justify-between">
+                                <div>
+                                    <span class="text-[10px] text-slate-400 block uppercase tracking-wider">Member Rate</span>
+                                    <span class="text-sm font-extrabold text-white">
+                                        {{ artisan.currency_symbol }}{{ artisan.member_discount_rate }}
+                                        <span class="text-[11px] font-normal text-slate-400">/hr</span>
+                                    </span>
+                                </div>
+                                <Link 
+                                    :href="route('artisan.show', artisan.slug)"
+                                    class="px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-white/[0.08] hover:bg-brand-orange-500 transition-colors"
+                                >
+                                    View Store
+                                </Link>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 5. HOW IT WORKS (3 SIMPLE STEPS) -->
+        <!-- ========================================== -->
+        <section class="py-24 relative overflow-hidden">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center max-w-xl mx-auto mb-16">
+                    <span class="text-xs font-bold uppercase tracking-wider text-brand-cyan">Effortless & Protected</span>
+                    <h2 class="text-3xl sm:text-4xl font-extrabold text-white font-display mt-2">
+                        How DiasporaPlug EU Works
+                    </h2>
+                    <p class="text-slate-400 text-sm mt-2">
+                        Three simple steps to connect with vetted craftsmen anywhere.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8 relative">
+                    <!-- Step 1 -->
+                    <div class="p-8 rounded-3xl glass-panel relative group hover:border-brand-teal-500/40 transition-all">
+                        <div class="w-12 h-12 rounded-2xl bg-brand-teal-600/30 border border-brand-teal-500/40 flex items-center justify-center text-xl font-extrabold text-brand-cyan mb-6">
+                            1
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-2 font-display">Discover & Choose</h3>
+                        <p class="text-slate-300 text-sm leading-relaxed">
+                            Search your city or postcode. Filter by category, client reviews, portfolio photos, and transparent member rates.
+                        </p>
+                    </div>
+
+                    <!-- Step 2 -->
+                    <div class="p-8 rounded-3xl glass-panel relative group hover:border-brand-orange-500/40 transition-all">
+                        <div class="w-12 h-12 rounded-2xl bg-brand-orange-500/20 border border-brand-orange-500/40 flex items-center justify-center text-xl font-extrabold text-brand-orange-400 mb-6">
+                            2
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-2 font-display">Book with Escrow</h3>
+                        <p class="text-slate-300 text-sm leading-relaxed">
+                            Select available calendar slots. Your payment is held securely in Stripe Escrow. Funds are never released early.
+                        </p>
+                    </div>
+
+                    <!-- Step 3 -->
+                    <div class="p-8 rounded-3xl glass-panel relative group hover:border-emerald-500/40 transition-all">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-xl font-extrabold text-emerald-400 mb-6">
+                            3
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-2 font-display">Confirm & Review</h3>
+                        <p class="text-slate-300 text-sm leading-relaxed">
+                            Once your meal is cooked, fade is sculpted, or dress is fitted, confirm completion with one click to release funds.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 6. FAQ ACCORDION -->
+        <!-- ========================================== -->
+        <section id="faq" class="py-20 bg-[#020508]/60 border-t border-white/[0.08]">
+            <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-12">
+                    <span class="text-xs font-bold uppercase tracking-wider text-brand-orange-400">Got Questions?</span>
+                    <h2 class="text-3xl font-extrabold text-white font-display mt-2">
+                        Frequently Asked Questions
+                    </h2>
+                </div>
+
+                <div class="space-y-3">
+                    <div 
+                        v-for="(faq, idx) in faqs" 
+                        :key="idx"
+                        class="rounded-2xl glass-panel border border-white/[0.08] overflow-hidden transition-all duration-200"
+                    >
+                        <button
+                            type="button"
+                            @click="toggleFaq(idx)"
+                            class="w-full p-5 text-left flex items-center justify-between text-white font-semibold text-base hover:text-brand-orange-400 transition-colors"
+                        >
+                            <span>{{ faq.q }}</span>
+                            <Plus v-if="activeFaq !== idx" class="w-5 h-5 text-slate-400 flex-shrink-0" />
+                            <Minus v-else class="w-5 h-5 text-brand-orange-400 flex-shrink-0" />
+                        </button>
+                        <div 
+                            v-if="activeFaq === idx" 
+                            class="px-5 pb-5 text-sm text-slate-300 leading-relaxed border-t border-white/[0.05] pt-4"
+                        >
+                            {{ faq.a }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </PublicLayout>
+</template>

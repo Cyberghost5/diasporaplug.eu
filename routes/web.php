@@ -1,0 +1,88 @@
+<?php
+
+use App\Http\Controllers\AdminController;
+use App\Http\Controllers\ArtisanController;
+use App\Http\Controllers\BookingController;
+use App\Http\Controllers\ChatController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PublicPageController;
+use App\Http\Controllers\ReviewController;
+use App\Http\Controllers\SubscriptionController;
+use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
+
+// Public Showcase & Marketplace Routes
+Route::get('/', [PublicPageController::class, 'home'])->name('home');
+Route::post('/waitlist', [PublicPageController::class, 'submitWaitlist'])->name('waitlist.submit');
+Route::get('/explore', [PublicPageController::class, 'explore'])->name('explore');
+Route::get('/artisans/{slug}', [PublicPageController::class, 'artisan'])->name('artisan.show');
+Route::get('/membership', [PublicPageController::class, 'pricing'])->name('pricing');
+Route::get('/pricing', [PublicPageController::class, 'pricing']);
+Route::get('/how-it-works', [PublicPageController::class, 'howItWorks'])->name('how-it-works');
+
+// Legal & Compliance
+Route::get('/privacy', [PublicPageController::class, 'privacy'])->name('privacy');
+Route::get('/terms', [PublicPageController::class, 'terms'])->name('terms');
+Route::get('/cookies', [PublicPageController::class, 'cookies'])->name('cookies');
+
+// Authenticated Client & Provider Routes
+Route::middleware('auth')->group(function () {
+    Route::get('/dashboard', function () {
+        return Inertia::render('Dashboard');
+    })->name('dashboard');
+
+    // Client Bookings & Escrow
+    Route::get('/bookings/checkout/{service}', [BookingController::class, 'checkout'])->name('bookings.checkout');
+    Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
+    Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');
+    Route::get('/bookings/{reference}', [BookingController::class, 'show'])->name('bookings.show');
+    Route::post('/bookings/{reference}/complete', [BookingController::class, 'complete'])->name('bookings.complete');
+    Route::post('/bookings/{reference}/dispute', [BookingController::class, 'dispute'])->name('bookings.dispute');
+
+    // Client Subscriptions
+    Route::get('/subscription', [SubscriptionController::class, 'show'])->name('subscription.show');
+    Route::post('/subscription', [SubscriptionController::class, 'subscribe'])->name('subscription.subscribe');
+    Route::post('/subscription/cancel', [SubscriptionController::class, 'cancel'])->name('subscription.cancel');
+
+    // In-App Messaging
+    Route::get('/messages', [ChatController::class, 'index'])->name('messages.index');
+    Route::post('/messages/start', [ChatController::class, 'start'])->name('messages.start');
+    Route::post('/messages/{conversation}', [ChatController::class, 'store'])->name('messages.store');
+
+    // Reviews & Ratings
+    Route::post('/bookings/{reference}/reviews', [ReviewController::class, 'store'])->name('reviews.store');
+    Route::post('/reviews/{review}/reply', [ReviewController::class, 'reply'])->name('reviews.reply');
+
+    // Artisan Portal Routes
+    Route::get('/artisan/onboarding', [ArtisanController::class, 'onboarding'])->name('artisan.onboarding');
+    Route::post('/artisan/kyc', [ArtisanController::class, 'submitKyc'])->name('artisan.kyc.submit');
+    Route::get('/artisan/dashboard', [ArtisanController::class, 'dashboard'])->name('artisan.dashboard');
+    Route::get('/artisan/orders', [ArtisanController::class, 'orders'])->name('artisan.orders');
+    Route::post('/artisan/orders/{reference}/respond', [ArtisanController::class, 'respondToOrder'])->name('artisan.orders.respond');
+    Route::get('/artisan/earnings', [ArtisanController::class, 'earnings'])->name('artisan.earnings');
+    Route::post('/artisan/payout', [ArtisanController::class, 'requestPayout'])->name('artisan.payout.request');
+
+    // User Profile
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+});
+
+// Super Admin Console (Restricted to platform administrators)
+Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
+    Route::get('/kyc', [AdminController::class, 'kyc'])->name('kyc');
+    Route::post('/kyc/{artisan}/approve', [AdminController::class, 'approveKyc'])->name('kyc.approve');
+    Route::post('/kyc/{artisan}/reject', [AdminController::class, 'rejectKyc'])->name('kyc.reject');
+    Route::get('/disputes', [AdminController::class, 'disputes'])->name('disputes');
+    Route::post('/disputes/{dispute}/resolve', [AdminController::class, 'resolveDispute'])->name('disputes.resolve');
+    Route::get('/users', [AdminController::class, 'users'])->name('users');
+    Route::post('/users/{user}/toggle-suspension', [AdminController::class, 'toggleUserSuspension'])->name('users.toggle-suspension');
+    Route::get('/cms', [AdminController::class, 'cms'])->name('cms');
+    Route::post('/cms', [AdminController::class, 'saveCms'])->name('cms.save');
+    Route::delete('/cms/{cms}', [AdminController::class, 'deleteCms'])->name('cms.delete');
+    Route::get('/settings', [AdminController::class, 'settings'])->name('settings');
+    Route::post('/settings/gateways', [AdminController::class, 'updateGatewaySettings'])->name('settings.gateways');
+});
+
+require __DIR__.'/auth.php';

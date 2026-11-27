@@ -1,0 +1,496 @@
+<script setup>
+import { ref } from 'vue';
+import { Head, Link, router } from '@inertiajs/vue3';
+import PublicLayout from '@/Layouts/PublicLayout.vue';
+import { 
+    Star, 
+    ShieldCheck, 
+    MapPin, 
+    Clock, 
+    Globe, 
+    CheckCircle2, 
+    Lock, 
+    Sparkles, 
+    Calendar, 
+    MessageSquare, 
+    Share2, 
+    ArrowRight,
+    ArrowLeft,
+    Check
+} from 'lucide-vue-next';
+
+const props = defineProps({
+    artisan: {
+        type: Object,
+        required: true,
+    },
+    reviews: {
+        type: Array,
+        default: () => [],
+    },
+    relatedArtisans: {
+        type: Array,
+        default: () => [],
+    },
+});
+
+const selectedService = ref(props.artisan.services?.[0] || null);
+const activeTab = ref('services'); // 'services', 'portfolio', 'reviews', 'about'
+const activeLightbox = ref(null);
+const bookingModalOpen = ref(false);
+const bookingStep = ref(1); // 1: Slot selection, 2: Confirmation
+
+const selectService = (service) => {
+    selectedService.value = service;
+};
+
+const openBooking = (service) => {
+    selectedService.value = service;
+    bookingModalOpen.value = true;
+    bookingStep.value = 1;
+};
+
+const contactArtisan = () => {
+    router.post(route('messages.start'), {
+        artisan_profile_id: props.artisan.id,
+    });
+};
+</script>
+
+<template>
+    <Head :title="`${artisan.business_name} - ${artisan.category_name} in ${artisan.city}`" />
+
+    <PublicLayout v-slot="{ openWaitlist }">
+        <div class="min-h-screen pb-20">
+            <!-- Breadcrumb Navigation -->
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-4">
+                <Link 
+                    :href="route('explore')" 
+                    class="inline-flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-white transition-colors"
+                >
+                    <ArrowLeft class="w-4 h-4" />
+                    <span>Back to Explore Directory</span>
+                </Link>
+            </div>
+
+            <!-- Header Cover Banner -->
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="relative h-64 sm:h-80 lg:h-96 rounded-3xl overflow-hidden glass-panel border border-white/10 shadow-2xl">
+                    <img 
+                        :src="artisan.cover_image" 
+                        :alt="artisan.business_name" 
+                        class="w-full h-full object-cover"
+                    />
+                    <div class="absolute inset-0 bg-gradient-to-t from-[#04080C] via-[#04080C]/40 to-transparent"></div>
+
+                    <!-- Category & Status Badge -->
+                    <div class="absolute top-6 left-6 flex items-center gap-2">
+                        <span class="px-3 py-1.5 rounded-full bg-black/60 backdrop-blur-md border border-white/20 text-xs font-bold text-white">
+                            {{ artisan.category_name }}
+                        </span>
+                        <span class="px-3 py-1.5 rounded-full bg-emerald-500/90 text-xs font-bold text-white flex items-center gap-1.5 shadow-lg">
+                            <ShieldCheck class="w-4 h-4" />
+                            <span>KYC Document Verified</span>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Profile Info Header Bar (Overlapping banner) -->
+                <div class="relative -mt-20 sm:-mt-24 px-4 sm:px-8 pb-6">
+                    <div class="p-6 sm:p-8 rounded-3xl glass-panel shadow-2xl border border-white/10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+                        <!-- Left: Avatar & Details -->
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-5">
+                            <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl overflow-hidden ring-4 ring-[#0B1117] shadow-2xl flex-shrink-0">
+                                <img :src="artisan.avatar" :alt="artisan.owner_name" class="w-full h-full object-cover" />
+                            </div>
+
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h1 class="text-2xl sm:text-3xl font-extrabold text-white font-display">
+                                        {{ artisan.business_name }}
+                                    </h1>
+                                </div>
+                                <p class="text-sm text-slate-300 font-medium mt-0.5">By {{ artisan.owner_name }}</p>
+
+                                <div class="mt-2 flex flex-wrap items-center gap-4 text-xs text-slate-400">
+                                    <div class="flex items-center gap-1.5 text-amber-300 font-bold">
+                                        <Star class="w-4 h-4 fill-current" />
+                                        <span>{{ artisan.rating }} ({{ artisan.total_reviews }} reviews)</span>
+                                    </div>
+                                    <div class="flex items-center gap-1">
+                                        <MapPin class="w-4 h-4 text-brand-orange-400" />
+                                        <span>{{ artisan.city }}, {{ artisan.country }}</span>
+                                    </div>
+                                    <div class="flex items-center gap-1 text-brand-teal-300">
+                                        <Clock class="w-4 h-4" />
+                                        <span>Responds {{ artisan.response_time }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right: Action Trigger -->
+                        <div class="flex items-center gap-3 w-full md:w-auto">
+                            <button
+                                type="button"
+                                @click="openBooking(selectedService)"
+                                class="flex-1 md:flex-initial px-6 py-3.5 rounded-2xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 via-orange-500 to-amber-500 hover:from-brand-orange-600 hover:to-orange-500 shadow-xl shadow-brand-orange-500/30 transition-all flex items-center justify-center gap-2"
+                            >
+                                <Calendar class="w-4 h-4" />
+                                <span>Book Service</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Content Grid -->
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    <!-- Left Column: Tabs & Sections (Col 8) -->
+                    <div class="lg:col-span-8 space-y-8">
+                        <!-- Navigation Tabs -->
+                        <div class="flex items-center gap-2 border-b border-white/[0.08] pb-3 overflow-x-auto no-scrollbar">
+                            <button
+                                v-for="tab in [
+                                    { id: 'services', label: 'Services & Pricing' },
+                                    { id: 'portfolio', label: `Portfolio Gallery (${artisan.portfolio?.length || 0})` },
+                                    { id: 'about', label: 'About & Story' },
+                                    { id: 'reviews', label: `Reviews (${reviews.length})` },
+                                ]"
+                                :key="tab.id"
+                                @click="activeTab = tab.id"
+                                :class="[
+                                    'px-4 py-2 rounded-xl text-sm font-semibold transition-all whitespace-nowrap',
+                                    activeTab === tab.id 
+                                        ? 'bg-brand-orange-500 text-white shadow-md shadow-brand-orange-500/20' 
+                                        : 'text-slate-400 hover:text-white hover:bg-white/[0.05]'
+                                ]"
+                            >
+                                {{ tab.label }}
+                            </button>
+                        </div>
+
+                        <!-- TAB 1: SERVICES & PRICING -->
+                        <div v-if="activeTab === 'services'" class="space-y-4">
+                            <h2 class="text-xl font-bold text-white font-display mb-4">Available Packages & Services</h2>
+
+                            <div 
+                                v-for="service in artisan.services" 
+                                :key="service.id"
+                                :class="[
+                                    'p-6 rounded-3xl glass-panel border transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 cursor-pointer',
+                                    selectedService?.id === service.id 
+                                        ? 'border-brand-orange-500 bg-[#16222F]' 
+                                        : 'border-white/10 hover:border-white/20'
+                                ]"
+                                @click="selectService(service)"
+                            >
+                                <div class="flex-1">
+                                    <div class="flex items-center gap-2 mb-1">
+                                        <h3 class="text-base font-bold text-white">{{ service.title }}</h3>
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-white/[0.06] text-slate-300">
+                                            {{ service.duration }}
+                                        </span>
+                                    </div>
+                                    <p class="text-xs text-slate-400 leading-relaxed max-w-lg">
+                                        Customized to your requirements. Includes all preparation, equipment, and delivery. Backed by our 100% Escrow Guarantee.
+                                    </p>
+                                </div>
+
+                                <div class="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto gap-4">
+                                    <div class="text-left sm:text-right">
+                                        <div class="text-xs text-slate-400">Total Price</div>
+                                        <div class="text-xl font-extrabold text-white">
+                                            {{ artisan.currency_symbol }}{{ service.price }}
+                                        </div>
+                                        <div class="text-[11px] text-brand-orange-400 font-semibold">
+                                            {{ artisan.currency_symbol }}{{ Math.round(service.price * 0.85) }} for Members (0% fees)
+                                        </div>
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        @click.stop="openBooking(service)"
+                                        class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-brand-orange-500 hover:bg-brand-orange-600 transition-colors flex items-center gap-1.5"
+                                    >
+                                        <span>Select</span>
+                                        <ArrowRight class="w-3.5 h-3.5" />
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB 2: PORTFOLIO GALLERY -->
+                        <div v-if="activeTab === 'portfolio'" class="space-y-4">
+                            <h2 class="text-xl font-bold text-white font-display mb-4">Past Work & Craftsmanship</h2>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div 
+                                    v-for="(imgUrl, idx) in artisan.portfolio" 
+                                    :key="idx"
+                                    @click="activeLightbox = imgUrl"
+                                    class="relative h-64 rounded-2xl overflow-hidden glass-panel cursor-pointer group border border-white/10"
+                                >
+                                    <img :src="imgUrl" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                                    <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                        <span class="px-3 py-1.5 rounded-xl bg-black/70 text-xs font-semibold text-white">View Full Photo</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB 3: ABOUT & STORY -->
+                        <div v-if="activeTab === 'about'" class="space-y-6">
+                            <div class="p-8 rounded-3xl glass-panel border border-white/10">
+                                <h2 class="text-xl font-bold text-white font-display mb-4">About {{ artisan.business_name }}</h2>
+                                <p class="text-slate-300 text-sm leading-relaxed whitespace-pre-line mb-6">
+                                    {{ artisan.bio }}
+                                </p>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-6 border-t border-white/[0.08]">
+                                    <div>
+                                        <span class="text-xs text-slate-400 block">Experience</span>
+                                        <span class="text-sm font-bold text-white">{{ artisan.years_active }} Years In Trade</span>
+                                    </div>
+                                    <div>
+                                        <span class="text-xs text-slate-400 block">Languages Spoken</span>
+                                        <span class="text-sm font-bold text-white">{{ artisan.languages.join(', ') }}</span>
+                                    </div>
+                                    <div>
+                                        <span class="text-xs text-slate-400 block">Typical Response Time</span>
+                                        <span class="text-sm font-bold text-brand-teal-300">{{ artisan.response_time }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB 4: REVIEWS & TESTIMONIALS -->
+                        <div v-if="activeTab === 'reviews'" class="space-y-6">
+                            <div class="flex items-center justify-between">
+                                <h2 class="text-xl font-bold text-white font-display">Client Reviews & Ratings</h2>
+                                <div class="flex items-center gap-1.5 text-amber-300 font-extrabold text-lg">
+                                    <Star class="w-5 h-5 fill-current" />
+                                    <span>{{ artisan.rating }} / 5.0</span>
+                                </div>
+                            </div>
+
+                            <div class="space-y-4">
+                                <div 
+                                    v-for="rev in reviews" 
+                                    :key="rev.id"
+                                    class="p-6 rounded-3xl glass-panel border border-white/10 space-y-3"
+                                >
+                                    <div class="flex items-center justify-between">
+                                        <div>
+                                            <h4 class="text-sm font-bold text-white">{{ rev.client_name }}</h4>
+                                            <p class="text-xs text-slate-400">{{ rev.client_city }} • {{ rev.date }}</p>
+                                        </div>
+                                        <div class="flex text-amber-300">
+                                            <Star v-for="i in rev.rating" :key="i" class="w-3.5 h-3.5 fill-current" />
+                                        </div>
+                                    </div>
+
+                                    <div class="text-xs font-semibold text-brand-orange-400">
+                                        Service: {{ rev.service_title }}
+                                    </div>
+
+                                    <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                                        “{{ rev.comment }}”
+                                    </p>
+
+                                    <!-- Artisan Reply -->
+                                    <div 
+                                        v-if="rev.artisan_reply" 
+                                        class="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.06] text-xs text-slate-300 mt-2"
+                                    >
+                                        <span class="font-bold text-brand-teal-300 block mb-0.5">{{ artisan.owner_name }} (Artisan Reply):</span>
+                                        <span>{{ rev.artisan_reply }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Sticky Booking Widget (Col 4) -->
+                    <div class="lg:col-span-4">
+                        <div class="sticky top-28 p-6 sm:p-8 rounded-3xl glass-panel border border-white/10 shadow-2xl space-y-6">
+                            <!-- Pricing Summary Header -->
+                            <div>
+                                <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold block mb-1">Standard Rate</span>
+                                <div class="flex items-baseline gap-2">
+                                    <span class="text-3xl font-extrabold text-white">
+                                        {{ artisan.currency_symbol }}{{ artisan.member_discount_rate }}
+                                    </span>
+                                    <span class="text-sm text-slate-400 font-medium">/hr with membership</span>
+                                    <span class="text-xs text-slate-400 line-through">
+                                        {{ artisan.currency_symbol }}{{ artisan.hourly_rate }}
+                                    </span>
+                                </div>
+                                <div class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-orange-500/15 border border-brand-orange-500/30 text-[11px] font-bold text-brand-orange-400">
+                                    <Sparkles class="w-3 h-3" />
+                                    <span>Members Save 15-20% + 0% Booking Fee</span>
+                                </div>
+                            </div>
+
+                            <!-- Selected Service Preview -->
+                            <div v-if="selectedService" class="p-4 rounded-2xl bg-[#111A22] border border-white/10">
+                                <span class="text-[10px] uppercase font-bold text-slate-400">Selected Offering</span>
+                                <div class="text-sm font-bold text-white mt-0.5 truncate">{{ selectedService.title }}</div>
+                                <div class="mt-1 flex items-center justify-between text-xs">
+                                    <span class="text-slate-400">{{ selectedService.duration }}</span>
+                                    <span class="font-extrabold text-white">{{ artisan.currency_symbol }}{{ selectedService.price }}</span>
+                                </div>
+                            </div>
+
+                            <!-- CTA Buttons -->
+                            <div class="space-y-3">
+                                <button
+                                    type="button"
+                                    @click="openBooking(selectedService)"
+                                    class="w-full py-3.5 rounded-2xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 via-orange-500 to-amber-500 hover:from-brand-orange-600 hover:to-orange-500 shadow-xl shadow-brand-orange-500/30 transition-all flex items-center justify-center gap-2"
+                                >
+                                    <Calendar class="w-4 h-4" />
+                                    <span>Book with Escrow Protection</span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    @click="contactArtisan"
+                                    class="w-full py-3 rounded-2xl font-semibold text-xs text-brand-teal-300 hover:text-white bg-brand-teal-950/40 hover:bg-brand-teal-900/60 border border-brand-teal-700/50 transition-colors flex items-center justify-center gap-2"
+                                >
+                                    <MessageSquare class="w-4 h-4 text-brand-teal-400" />
+                                    <span>Direct Message {{ artisan.business_name }}</span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    @click="openWaitlist"
+                                    class="w-full py-3 rounded-2xl font-semibold text-xs text-slate-300 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition-colors flex items-center justify-center gap-1.5"
+                                >
+                                    <span>Unlock 30% Off Waitlist Code</span>
+                                </button>
+                            </div>
+
+                            <!-- Escrow Trust Badges -->
+                            <div class="pt-4 border-t border-white/[0.08] space-y-2.5 text-xs text-slate-400">
+                                <div class="flex items-center gap-2 text-slate-300">
+                                    <Lock class="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                                    <span>Stripe Escrow: Funds released on your confirmation</span>
+                                </div>
+                                <div class="flex items-center gap-2 text-slate-300">
+                                    <ShieldCheck class="w-4 h-4 text-brand-teal-400 flex-shrink-0" />
+                                    <span>KYC Government ID & Address Verified</span>
+                                </div>
+                                <div class="flex items-center gap-2 text-slate-300">
+                                    <CheckCircle2 class="w-4 h-4 text-brand-orange-400 flex-shrink-0" />
+                                    <span>24-Hour Free Cancellation Window</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Image Lightbox Modal -->
+        <div 
+            v-if="activeLightbox" 
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-xl animate-in fade-in"
+            @click="activeLightbox = null"
+        >
+            <div class="relative max-w-4xl max-h-[85vh] rounded-2xl overflow-hidden">
+                <img :src="activeLightbox" class="w-full h-full object-contain" />
+            </div>
+        </div>
+
+        <!-- Interactive Booking Flow Modal -->
+        <div 
+            v-if="bookingModalOpen"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto animate-in fade-in"
+        >
+            <div class="fixed inset-0 bg-black/80 backdrop-blur-md" @click="bookingModalOpen = false"></div>
+            <div class="relative w-full max-w-lg rounded-3xl bg-[#0B1117] border border-white/10 shadow-2xl p-6 sm:p-8 z-10">
+                <div v-if="bookingStep === 1">
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="text-xs uppercase font-bold text-brand-orange-400">Escrow Protected Booking</span>
+                        <span class="text-xs text-slate-400">Step 1 of 2</span>
+                    </div>
+
+                    <h3 class="text-xl font-bold text-white font-display mb-1">
+                        Book {{ selectedService?.title }}
+                    </h3>
+                    <p class="text-xs text-slate-400 mb-6">With {{ artisan.business_name }} ({{ artisan.city }})</p>
+
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Select Preferred Date</label>
+                            <input 
+                                type="date" 
+                                class="w-full py-2.5 px-4 rounded-xl bg-white/[0.05] border border-white/10 text-white text-sm" 
+                            />
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Select Time Slot</label>
+                            <div class="grid grid-cols-3 gap-2">
+                                <button type="button" class="py-2 rounded-xl text-xs font-semibold bg-brand-orange-500 text-white">10:00 AM</button>
+                                <button type="button" class="py-2 rounded-xl text-xs font-semibold bg-white/[0.05] text-slate-300 hover:text-white">02:00 PM</button>
+                                <button type="button" class="py-2 rounded-xl text-xs font-semibold bg-white/[0.05] text-slate-300 hover:text-white">05:30 PM</button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Service Address / Location Notes</label>
+                            <textarea 
+                                rows="2" 
+                                placeholder="Your address or event location details..." 
+                                class="w-full py-2 px-3 rounded-xl bg-white/[0.05] border border-white/10 text-white text-sm placeholder-slate-400"
+                            ></textarea>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-[#111A22] border border-white/10 space-y-1.5 text-xs">
+                            <div class="flex justify-between text-slate-400">
+                                <span>Service Subtotal:</span>
+                                <span class="text-white">{{ artisan.currency_symbol }}{{ selectedService?.price }}</span>
+                            </div>
+                            <div class="flex justify-between text-slate-400">
+                                <span>Platform Booking Fee (Founding Member):</span>
+                                <span class="text-emerald-400 font-bold">€0.00 (0% Fee)</span>
+                            </div>
+                            <div class="flex justify-between text-sm font-extrabold text-white pt-2 border-t border-white/[0.08]">
+                                <span>Total Escrow Hold:</span>
+                                <span>{{ artisan.currency_symbol }}{{ selectedService?.price }}</span>
+                            </div>
+                        </div>
+
+                        <button
+                            type="button"
+                            @click="bookingStep = 2"
+                            class="w-full py-3.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 to-amber-500 hover:from-brand-orange-600 transition-all flex items-center justify-center gap-2"
+                        >
+                            <span>Continue to Stripe Escrow</span>
+                            <ArrowRight class="w-4 h-4" />
+                        </button>
+                    </div>
+                </div>
+
+                <div v-else class="text-center py-4">
+                    <div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mb-4">
+                        <Check class="w-7 h-7" />
+                    </div>
+                    <h3 class="text-xl font-bold text-white font-display">Booking Slot Reserved!</h3>
+                    <p class="text-xs text-slate-300 mt-2 max-w-sm mx-auto leading-relaxed">
+                        In the full release, your payment is placed in Stripe Connect escrow and {{ artisan.owner_name }} is notified instantly to accept the request.
+                    </p>
+                    <button
+                        type="button"
+                        @click="bookingModalOpen = false"
+                        class="mt-6 w-full py-2.5 rounded-xl text-sm font-semibold bg-white/[0.08] hover:bg-white/[0.12] text-white transition-colors"
+                    >
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </PublicLayout>
+</template>
