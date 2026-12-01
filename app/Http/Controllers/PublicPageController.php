@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ArtisanProfile;
 use App\Models\Category;
+use App\Models\Subscription;
 use App\Models\WaitlistEntry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -84,7 +85,11 @@ class PublicPageController extends Controller
             $query->where('average_rating', '>=', $minRating);
         }
 
-        $artisans = $query->get()->map(fn($p) => $this->formatArtisanProfile($p));
+        // Pro Business featured placement at top of category searches
+        $artisans = $query->orderByDesc('is_featured')
+            ->orderByDesc('average_rating')
+            ->get()
+            ->map(fn($p) => $this->formatArtisanProfile($p));
 
         $categories = Category::where('is_active', true)
             ->orderBy('sort_order')
@@ -178,7 +183,9 @@ class PublicPageController extends Controller
 
     public function pricing(): Response
     {
-        return Inertia::render('Pricing');
+        return Inertia::render('Pricing', [
+            'plans' => Subscription::PLANS,
+        ]);
     }
 
     public function howItWorks(): Response
@@ -230,11 +237,12 @@ class PublicPageController extends Controller
             'cover_image' => $p->cover_image ?? 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80',
             'hourly_rate' => $p->hourly_rate,
             'member_discount_rate' => $p->member_discount_rate,
-            'currency' => $p->currency,
-            'currency_symbol' => $p->currency === 'GBP' ? '£' : ($p->currency === 'USD' ? '$' : '€'),
+            'currency' => 'EUR',
+            'currency_symbol' => '€',
             'bio' => $p->bio,
             'languages' => $p->languages ?? ['English'],
             'featured' => $p->is_featured,
+            'is_pro' => (bool) ($p->user?->hasProSubscription() || $p->is_featured),
         ];
 
         if ($includeDetails || $p->relationLoaded('services')) {

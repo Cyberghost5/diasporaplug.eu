@@ -175,7 +175,7 @@ const submitKyc = () => {
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Standard Hourly Rate (€ / £ / $)</label>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Standard Hourly Rate (€ EUR)</label>
                             <div class="flex items-center gap-3">
                                 <input 
                                     v-model.number="form.hourly_rate" 

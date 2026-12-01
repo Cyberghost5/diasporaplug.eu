@@ -37,6 +37,7 @@ class BookingAndEscrowTest extends TestCase
             'password' => 'password123',
             'role' => 'CLIENT',
             'preferred_currency' => 'EUR',
+            'email_verified_at' => now(),
         ]);
 
         // 2. Artisan user & profile
@@ -46,6 +47,7 @@ class BookingAndEscrowTest extends TestCase
             'password' => 'password123',
             'role' => 'ARTISAN',
             'preferred_currency' => 'EUR',
+            'email_verified_at' => now(),
         ]);
 
         $this->artisanProfile = ArtisanProfile::create([

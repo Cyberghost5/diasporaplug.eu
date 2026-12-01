@@ -169,7 +169,7 @@ class ChatController extends Controller
             return redirect()->back()->withErrors(['error' => 'You cannot start a conversation with your own artisan profile.']);
         }
 
-        // Find or create conversation
+        // Find or create conversation (Free Access allows clients to connect directly)
         $conversation = Conversation::firstOrCreate(
             [
                 'client_id' => $user->id,

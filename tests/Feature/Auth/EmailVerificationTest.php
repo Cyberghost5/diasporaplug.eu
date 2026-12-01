@@ -55,4 +55,20 @@ class EmailVerificationTest extends TestCase
 
         $this->assertFalse($user->fresh()->hasVerifiedEmail());
     }
+
+    public function test_email_verification_notification_renders_with_diasporaplug_branding(): void
+    {
+        $user = User::factory()->create(['name' => 'Kofi Mensah', 'email' => 'kofi@example.com']);
+        $notification = new \Illuminate\Auth\Notifications\VerifyEmail();
+        $mail = $notification->toMail($user);
+        $rendered = $mail->render();
+
+        $this->assertStringContainsString('DIASPORA', $rendered);
+        $this->assertStringContainsString('PLUG', $rendered);
+        $this->assertStringContainsString('THE DIASPORA SERVICE CLUB', $rendered);
+        $this->assertStringContainsString('Hello Kofi Mensah!', $rendered);
+        $this->assertStringContainsString('Verify Email Address', $rendered);
+        $this->assertStringContainsString('DiasporaPlug EU Team', $rendered);
+        $this->assertStringNotContainsString('Laravel Logo', $rendered);
+    }
 }

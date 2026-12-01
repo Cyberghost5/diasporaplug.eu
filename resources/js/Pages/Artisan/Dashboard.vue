@@ -21,6 +21,10 @@ defineProps({
         type: Object,
         required: true,
     },
+    subscription: {
+        type: Object,
+        default: null,
+    },
     pendingBookingsCount: {
         type: Number,
         default: 0,
@@ -112,9 +116,22 @@ defineProps({
                     </p>
                 </div>
 
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <Link
+                        :href="route('subscription.show')"
+                        :class="[
+                            'px-3 py-1 rounded-full text-xs font-bold border transition-colors',
+                            subscription?.is_pro
+                                ? 'bg-brand-orange-500/20 border-brand-orange-500/40 text-brand-orange-300 hover:bg-brand-orange-500/30'
+                                : subscription
+                                    ? 'bg-brand-teal-500/20 border-brand-teal-500/40 text-brand-teal-300 hover:bg-brand-teal-500/30'
+                                    : 'bg-white/[0.05] border-white/15 text-slate-300 hover:text-white'
+                        ]"
+                    >
+                        Plan: {{ subscription ? (subscription.is_pro ? 'Pro Business' : 'Standard Vendor') : 'Choose Vendor Plan' }}
+                    </Link>
                     <span class="px-3 py-1 rounded-full text-xs font-bold bg-white/[0.05] border border-white/10 text-slate-300">
-                        Rate: {{ profile.currency === 'GBP' ? '£' : '€' }}{{ profile.hourly_rate }}/hr
+                        Rate: €{{ profile.hourly_rate }}/hr
                     </span>
                     <span 
                         :class="[
@@ -135,7 +152,7 @@ defineProps({
                 <div class="p-6 rounded-3xl glass-panel border border-white/10">
                     <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">Available For Payout</span>
                     <div class="text-3xl font-extrabold text-white font-display">
-                        {{ profile.currency === 'GBP' ? '£' : '€' }}{{ availableBalance }}.00
+                        €{{ availableBalance }}.00
                     </div>
                     <span class="text-[11px] text-emerald-400 mt-2 block font-medium">Stripe Connect Ready</span>
                 </div>
@@ -144,7 +161,7 @@ defineProps({
                 <div class="p-6 rounded-3xl glass-panel border border-white/10">
                     <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">Pending In Escrow</span>
                     <div class="text-3xl font-extrabold text-brand-orange-400 font-display">
-                        {{ profile.currency === 'GBP' ? '£' : '€' }}{{ escrowPendingAmount }}.00
+                        €{{ escrowPendingAmount }}.00
                     </div>
                     <span class="text-[11px] text-slate-400 mt-2 block">Released on job completion</span>
                 </div>

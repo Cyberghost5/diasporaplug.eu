@@ -42,28 +42,28 @@ import {
         <div class="py-8">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
                 <!-- Membership Perk Card -->
-                <div class="p-6 sm:p-8 rounded-3xl glass-panel border border-brand-orange-500/40 relative overflow-hidden shadow-2xl">
-                    <div class="absolute top-0 right-0 w-80 h-80 bg-brand-orange-500/10 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="p-6 sm:p-8 rounded-3xl glass-panel border border-brand-teal-500/40 relative overflow-hidden shadow-2xl">
+                    <div class="absolute top-0 right-0 w-80 h-80 bg-brand-teal-500/10 rounded-full blur-3xl pointer-events-none"></div>
 
                     <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
                         <div>
-                            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-orange-500/15 border border-brand-orange-500/30 text-xs font-bold text-brand-orange-400 mb-2">
+                            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-teal-500/15 border border-brand-teal-500/30 text-xs font-bold text-brand-teal-300 mb-2">
                                 <Sparkles class="w-3.5 h-3.5" />
-                                <span>Founding Member Benefits Active</span>
+                                <span>Free Access Plan Active • Free Forever</span>
                             </div>
                             <h3 class="text-xl font-bold text-white font-display">
-                                0% Platform Booking Fees & Member Discount Rates
+                                Browse All 30 Specialist Categories & Connect Directly
                             </h3>
                             <p class="text-xs text-slate-300 mt-1 max-w-xl">
-                                You are saving 10% on every service fee, plus unlocking 15–20% discounts on artisan hourly rates across Europe.
+                                Your client account includes completely free access to view verified vendor profiles, read reviews, and send booking inquiries with 100% Escrow Protection.
                             </p>
                         </div>
 
                         <Link
-                            :href="route('pricing')"
+                            :href="route('subscription.show')"
                             class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-white/10 hover:bg-white/20 border border-white/10 transition-colors whitespace-nowrap text-center"
                         >
-                            Manage Membership
+                            View Plans
                         </Link>
                     </div>
                 </div>

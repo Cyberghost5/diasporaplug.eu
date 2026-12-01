@@ -23,7 +23,7 @@ defineProps({
     },
 });
 
-const emit = defineEmits(['openWaitlist']);
+const emit = defineEmits([]);
 
 const isScrolled = ref(false);
 const mobileMenuOpen = ref(false);
@@ -115,28 +115,28 @@ onUnmounted(() => {
                         Sign In
                     </Link>
 
-                    <button
-                        type="button"
-                        @click="$emit('openWaitlist')"
+                    <Link
+                        v-if="canRegister"
+                        :href="route('register')"
                         class="relative group px-4 py-2.5 text-xs font-black text-white rounded-xl bg-gradient-to-r from-brand-orange-500 via-orange-500 to-amber-500 hover:from-brand-orange-600 hover:to-orange-500 shadow-lg shadow-brand-orange-500/25 hover:shadow-brand-orange-500/40 transition-all duration-300 hover:-translate-y-0.5 flex items-center gap-2 overflow-hidden"
                     >
                         <span class="absolute inset-0 w-full h-full bg-white/20 transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-700"></span>
                         <Sparkles class="w-3.5 h-3.5 text-amber-200" />
-                        <span>Join Waitlist (30% Off)</span>
-                    </button>
+                        <span>Get Started</span>
+                    </Link>
                 </template>
             </div>
 
             <!-- Mobile Hamburger Button -->
             <div class="flex md:hidden items-center gap-2">
-                <button
-                    type="button"
-                    @click="$emit('openWaitlist')"
+                <Link
+                    v-if="canRegister"
+                    :href="route('register')"
                     class="px-3 py-1.5 text-xs font-bold rounded-xl bg-brand-orange-500 text-white flex items-center gap-1 shadow-md shadow-brand-orange-500/20"
                 >
                     <Sparkles class="w-3.5 h-3.5 text-amber-200" />
-                    <span>30% Off</span>
-                </button>
+                    <span>Get Started</span>
+                </Link>
 
                 <button
                     type="button"
@@ -197,14 +197,15 @@ onUnmounted(() => {
                     >
                         Sign In
                     </Link>
-                    <button
-                        type="button"
-                        @click="() => { mobileMenuOpen = false; $emit('openWaitlist'); }"
+                    <Link
+                        v-if="canRegister"
+                        :href="route('register')"
+                        @click="mobileMenuOpen = false"
                         class="w-full py-2.5 rounded-xl bg-gradient-to-r from-brand-orange-500 to-amber-500 text-white font-black text-xs shadow-lg shadow-brand-orange-500/25 flex items-center justify-center gap-2"
                     >
                         <Sparkles class="w-4 h-4 text-amber-200" />
-                        <span>Join Waitlist (Early Access + 30% Off)</span>
-                    </button>
+                        <span>Create Free Account</span>
+                    </Link>
                 </template>
             </div>
         </div>

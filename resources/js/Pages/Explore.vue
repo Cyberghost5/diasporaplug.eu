@@ -84,7 +84,7 @@ const filteredArtisans = computed(() => {
     }
 
     if (sortBy.value === 'rating_desc') {
-        list.sort((a, b) => b.rating - a.rating);
+        list.sort((a, b) => (Number(b.is_pro || 0) - Number(a.is_pro || 0)) || (b.rating - a.rating));
     } else if (sortBy.value === 'reviews_desc') {
         list.sort((a, b) => b.total_reviews - a.total_reviews);
     } else if (sortBy.value === 'price_asc') {
@@ -112,7 +112,7 @@ const resetFilters = () => {
 <template>
     <Head title="Explore Vetted Diaspora Artisans | Directory" />
 
-    <PublicLayout v-slot="{ openWaitlist }">
+    <PublicLayout>
         <div class="min-h-screen py-10">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <!-- Header Title & Tagline -->
@@ -266,10 +266,13 @@ const resetFilters = () => {
                                 />
                                 <div class="absolute inset-0 bg-gradient-to-t from-[#0B1117] via-transparent to-transparent"></div>
 
-                                <!-- Category & KYC -->
+                                <!-- Category & Pro Badge -->
                                 <div class="absolute top-3 left-3 flex items-center gap-1.5">
                                     <span class="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-[11px] font-semibold text-white">
                                         {{ artisan.category_name }}
+                                    </span>
+                                    <span v-if="artisan.is_pro" class="px-2.5 py-1 rounded-full bg-gradient-to-r from-brand-orange-500 to-amber-500 text-[10px] font-extrabold text-white shadow-md">
+                                        PRO
                                     </span>
                                 </div>
 

@@ -42,12 +42,31 @@ const props = defineProps({
             { id: 'FLUTTERWAVE', name: 'Flutterwave', description: 'Global Cards, Mobile Money, Accounts' },
         ],
     },
+    prefill: {
+        type: Object,
+        default: () => ({}),
+    },
 });
+
+const calculateInitialStart = () => {
+    if (props.prefill?.date && props.prefill?.time) {
+        try {
+            const [timePart, modifier] = props.prefill.time.split(' ');
+            let [hours, minutes] = timePart.split(':');
+            if (modifier === 'PM' && hours !== '12') hours = String(parseInt(hours, 10) + 12).padStart(2, '0');
+            if (modifier === 'AM' && hours === '12') hours = '00';
+            return `${props.prefill.date}T${hours}:${minutes}`;
+        } catch (e) {
+            return '';
+        }
+    }
+    return '';
+};
 
 const form = useForm({
     service_id: props.service.id,
-    scheduled_start_at: '',
-    service_address: '',
+    scheduled_start_at: calculateInitialStart(),
+    service_address: props.prefill?.address || '',
     client_notes: '',
     gateway: props.activeGateway || 'STRIPE',
 });

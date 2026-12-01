@@ -223,7 +223,7 @@ class ArtisanSeeder extends Seeder
                     'name' => 'Adebayo Ogunleye',
                     'email' => 'adebayo@diasporaplug.eu',
                     'role' => 'ARTISAN',
-                    'preferred_currency' => 'GBP',
+                    'preferred_currency' => 'EUR',
                     'avatar_url' => 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=400&q=80',
                 ],
                 'profile' => [
@@ -238,7 +238,7 @@ class ArtisanSeeder extends Seeder
                     'longitude' => -0.0690,
                     'hourly_rate' => 38,
                     'member_discount_rate' => 32,
-                    'currency' => 'GBP',
+                    'currency' => 'EUR',
                     'response_time' => '< 45 mins',
                     'years_active' => 11,
                     'languages' => ['English', 'Yoruba'],

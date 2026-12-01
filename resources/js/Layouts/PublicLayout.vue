@@ -1,8 +1,6 @@
 <script setup>
-import { ref } from 'vue';
 import Navbar from '@/Components/Navbar.vue';
 import Footer from '@/Components/Footer.vue';
-import WaitlistModal from '@/Components/WaitlistModal.vue';
 
 defineProps({
     canLogin: {
@@ -14,18 +12,6 @@ defineProps({
         default: true,
     },
 });
-
-const waitlistOpen = ref(false);
-const prefillEmail = ref('');
-
-const openWaitlist = (email = '') => {
-    prefillEmail.value = email;
-    waitlistOpen.value = true;
-};
-
-const closeWaitlist = () => {
-    waitlistOpen.value = false;
-};
 </script>
 
 <template>
@@ -34,22 +20,14 @@ const closeWaitlist = () => {
         <Navbar 
             :can-login="canLogin" 
             :can-register="canRegister" 
-            @open-waitlist="openWaitlist"
         />
 
         <!-- Main Content Area -->
         <main class="flex-grow pt-20">
-            <slot :open-waitlist="openWaitlist" />
+            <slot />
         </main>
 
         <!-- Footer -->
-        <Footer @open-waitlist="openWaitlist" />
-
-        <!-- Global Waitlist Modal -->
-        <WaitlistModal 
-            :show="waitlistOpen" 
-            :initial-email="prefillEmail" 
-            @close="closeWaitlist"
-        />
+        <Footer />
     </div>
 </template>

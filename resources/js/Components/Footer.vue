@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from 'vue';
-import { Link } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import { 
     ShieldCheck, 
@@ -13,14 +13,13 @@ import {
     Mail
 } from 'lucide-vue-next';
 
-const emit = defineEmits(['openWaitlist']);
 const quickEmail = ref('');
-const isSubscribed = ref(false);
 
 const handleQuickJoin = () => {
     if (quickEmail.value) {
-        emit('openWaitlist', quickEmail.value);
-        quickEmail.value = '';
+        router.visit(route('register', { email: quickEmail.value }));
+    } else {
+        router.visit(route('register'));
     }
 };
 </script>
@@ -38,13 +37,13 @@ const handleQuickJoin = () => {
                     <div class="lg:col-span-7">
                         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-orange-500/15 border border-brand-orange-500/30 text-xs font-semibold text-brand-orange-400 mb-3">
                             <Sparkles class="w-3.5 h-3.5" />
-                            <span>Early Access & Perks</span>
+                            <span>Vetted & Insured</span>
                         </div>
                         <h3 class="text-2xl md:text-3xl font-extrabold text-white font-display tracking-tight">
-                            Get early access + <span class="gradient-text-orange">30% off your first 3 months</span>
+                            Connect with verified artisans + <span class="gradient-text-orange">zero platform booking fees</span>
                         </h3>
                         <p class="mt-2 text-slate-300 text-sm md:text-base max-w-xl">
-                            Join over 3,400+ African and Caribbean diaspora members already on the waitlist. Secure your founding discount code before public launch.
+                            Join over 3,400+ African and Caribbean diaspora members already connecting with trusted native cooks, master barbers, bespoke tailors, and logistics specialists.
                         </p>
                     </div>
 
@@ -64,7 +63,7 @@ const handleQuickJoin = () => {
                                 type="submit"
                                 class="px-6 py-3 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 to-amber-500 hover:from-brand-orange-600 hover:to-orange-500 shadow-lg shadow-brand-orange-500/25 transition-all flex items-center justify-center gap-2 whitespace-nowrap"
                             >
-                                <span>Claim 30% Off</span>
+                                <span>Get Started</span>
                                 <ArrowRight class="w-4 h-4" />
                             </button>
                         </form>
@@ -97,7 +96,7 @@ const handleQuickJoin = () => {
                         </div>
                         <div class="flex items-center gap-1.5">
                             <Globe class="w-4 h-4 text-brand-cyan" />
-                            <span>Multi-Currency (EUR, GBP, USD)</span>
+                            <span>Single Currency: EUR (€)</span>
                         </div>
                     </div>
                 </div>
@@ -121,7 +120,7 @@ const handleQuickJoin = () => {
                     <ul class="space-y-2.5 text-sm">
                         <li><Link :href="route('pricing')" class="hover:text-white transition-colors">Membership & Pricing</Link></li>
                         <li><Link :href="route('how-it-works')" class="hover:text-white transition-colors">How Escrow Works</Link></li>
-                        <li><button @click="$emit('openWaitlist')" class="hover:text-brand-orange-400 transition-colors text-left">Early Access Waitlist</button></li>
+                        <li><Link :href="route('register')" class="hover:text-brand-orange-400 transition-colors text-left">Create Free Account</Link></li>
                         <li><a href="#faq" class="hover:text-white transition-colors">Frequently Asked Questions</a></li>
                         <li><a href="mailto:hello@diasporaplug.eu" class="hover:text-white transition-colors">Support & Inquiries</a></li>
                     </ul>
@@ -149,7 +148,7 @@ const handleQuickJoin = () => {
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                         <span>Stripe Connect & Escrow Active</span>
                     </span>
-                    <span>Currencies: EUR (€), GBP (£), USD ($)</span>
+                    <span>Currency: EUR (€)</span>
                 </div>
             </div>
         </div>

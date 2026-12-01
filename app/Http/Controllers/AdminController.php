@@ -24,8 +24,9 @@ class AdminController extends Controller
      */
     public function dashboard(): Response
     {
-        $activeSubscribersCount = Subscription::where('status', 'ACTIVE')->count();
-        $monthlyRecurringRevenue = $activeSubscribersCount * 9.99; // €9.99/mo Founding Member tier
+        $activeSubscriptions = Subscription::where('status', 'ACTIVE')->get();
+        $activeSubscribersCount = $activeSubscriptions->count();
+        $monthlyRecurringRevenue = round($activeSubscriptions->sum(fn($sub) => $sub->monthlyEquivalentEur()), 2);
 
         $totalGmv = Booking::whereIn('status', ['COMPLETED', 'CONFIRMED'])->sum('total_amount');
         $totalEscrowHeld = Booking::where('status', 'CONFIRMED')->sum('total_amount');

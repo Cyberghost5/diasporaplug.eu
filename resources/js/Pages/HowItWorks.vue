@@ -22,7 +22,7 @@ const audienceTab = ref('clients'); // 'clients' or 'artisans'
 <template>
     <Head title="How It Works | DiasporaPlug EU" />
 
-    <PublicLayout v-slot="{ openWaitlist }">
+    <PublicLayout>
         <div class="min-h-screen py-16">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <!-- Header -->
@@ -141,13 +141,13 @@ const audienceTab = ref('clients'); // 'clients' or 'artisans'
 
                 <!-- Call to action -->
                 <div class="mt-16 text-center">
-                    <button
-                        type="button"
-                        @click="openWaitlist"
-                        class="px-8 py-4 rounded-2xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 via-orange-500 to-amber-500 hover:from-brand-orange-600 transition-all shadow-xl shadow-brand-orange-500/25"
+                    <Link
+                        :href="route('register')"
+                        class="inline-flex items-center gap-2 px-8 py-4 rounded-2xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 via-orange-500 to-amber-500 hover:from-brand-orange-600 transition-all shadow-xl shadow-brand-orange-500/25"
                     >
-                        Join the Waitlist (Early Access + 30% Off)
-                    </button>
+                        <span>Create Your Free Account</span>
+                        <ArrowRight class="w-4 h-4" />
+                    </Link>
                 </div>
             </div>
         </div>

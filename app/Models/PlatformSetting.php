@@ -86,7 +86,7 @@ class PlatformSetting extends Model
                 'id' => 'STRIPE',
                 'name' => 'Stripe Escrow',
                 'description' => 'Credit/Debit Card, Apple Pay, Google Pay, SEPA Direct Debit',
-                'currencies' => ['EUR', 'GBP', 'USD'],
+                'currencies' => ['EUR'],
                 'icon' => 'CreditCard',
                 'badge' => 'Global & EU Preferred',
             ];
@@ -97,7 +97,7 @@ class PlatformSetting extends Model
                 'id' => 'PAYSTACK',
                 'name' => 'Paystack',
                 'description' => 'International Cards, Mobile Money, Bank Transfer, Apple Pay',
-                'currencies' => ['EUR', 'GBP', 'USD', 'NGN', 'GHS', 'KES', 'ZAR'],
+                'currencies' => ['EUR'],
                 'icon' => 'Zap',
                 'badge' => 'African & Diaspora Direct',
             ];
@@ -107,8 +107,8 @@ class PlatformSetting extends Model
             $gateways[] = [
                 'id' => 'FLUTTERWAVE',
                 'name' => 'Flutterwave',
-                'description' => 'Global Cards, Mobile Money, M-Pesa, USSD, Bank Accounts',
-                'currencies' => ['EUR', 'GBP', 'USD', 'NGN', 'KES', 'GHS', 'XOF', 'XAF'],
+                'description' => 'Global Cards, Mobile Money, Bank Accounts',
+                'currencies' => ['EUR'],
                 'icon' => 'Globe',
                 'badge' => 'Pan-African & Worldwide',
             ];
@@ -120,7 +120,7 @@ class PlatformSetting extends Model
                 'id' => 'STRIPE',
                 'name' => 'Stripe Escrow',
                 'description' => 'Global Cards, Apple Pay, SEPA',
-                'currencies' => ['EUR', 'GBP', 'USD'],
+                'currencies' => ['EUR'],
                 'icon' => 'CreditCard',
                 'badge' => 'Default',
             ];

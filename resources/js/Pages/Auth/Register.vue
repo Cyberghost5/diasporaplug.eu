@@ -16,10 +16,12 @@ import {
     ShieldCheck
 } from 'lucide-vue-next';
 
+const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+
 const form = useForm({
-    role: 'CLIENT', // 'CLIENT' or 'ARTISAN'
+    role: (urlParams?.get('role') === 'ARTISAN' ? 'ARTISAN' : 'CLIENT'),
     name: '',
-    email: '',
+    email: urlParams?.get('email') || '',
     password: '',
     password_confirmation: '',
     preferred_currency: 'EUR',
@@ -141,22 +143,6 @@ const submit = () => {
                     </div>
                 </div>
             </template>
-
-            <!-- Preferred Currency (for Clients) -->
-            <div v-if="form.role === 'CLIENT'">
-                <label for="currency" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                    Preferred Currency
-                </label>
-                <select
-                    id="currency"
-                    v-model="form.preferred_currency"
-                    class="w-full py-2.5 px-4 rounded-xl bg-[#111A22] border border-white/10 text-white text-sm focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500"
-                >
-                    <option value="EUR">EUR (€) - Euro (France, Germany, Netherlands, etc.)</option>
-                    <option value="GBP">GBP (£) - British Pound (UK)</option>
-                    <option value="USD">USD ($) - US Dollar (Worldwide)</option>
-                </select>
-            </div>
 
             <!-- Email -->
             <div>

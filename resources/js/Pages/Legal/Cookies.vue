@@ -22,7 +22,7 @@ import { ArrowLeft } from 'lucide-vue-next';
                     <div class="border-t border-white/[0.08] pt-6 space-y-4">
                         <h2 class="text-lg font-bold text-white">1. How We Use Cookies</h2>
                         <p>
-                            We use cookies and similar browser storage technologies to maintain secure user sessions, remember your preferred currency (EUR, GBP, USD), support waitlist referral positions, and monitor platform performance.
+                            We use cookies and similar browser storage technologies to maintain secure user sessions, remember your preferences, and monitor platform performance.
                         </p>
 
                         <h2 class="text-lg font-bold text-white">2. Cookie Categories</h2>

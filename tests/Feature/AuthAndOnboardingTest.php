@@ -84,19 +84,19 @@ class AuthAndOnboardingTest extends TestCase
             'referral_code' => 'DP-DISCOUNT',
         ]);
 
-        // 2. User registers with same email
+        // 2. User registers with same email (platform enforces single currency EUR)
         $this->post('/register', [
             'role' => 'CLIENT',
             'name' => 'London Member',
             'email' => 'discounted@example.com',
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
-            'preferred_currency' => 'GBP',
         ]);
 
         $user = User::where('email', 'discounted@example.com')->first();
         $entry = WaitlistEntry::where('email', 'discounted@example.com')->first();
 
+        $this->assertEquals('EUR', $user->preferred_currency);
         $this->assertTrue($entry->discount_redeemed);
         $this->assertEquals($user->id, $entry->redeemed_by_user_id);
     }
@@ -117,6 +117,7 @@ class AuthAndOnboardingTest extends TestCase
             'password' => 'Password123!',
             'role' => 'ARTISAN',
             'preferred_currency' => 'EUR',
+            'email_verified_at' => now(),
         ]);
 
         $profile = ArtisanProfile::create([

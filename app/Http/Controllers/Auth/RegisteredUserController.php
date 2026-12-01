@@ -36,7 +36,6 @@ class RegisteredUserController extends Controller
             'name' => 'required|string|max:150',
             'email' => 'required|string|lowercase|email|max:191|unique:'.User::class,
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
-            'preferred_currency' => 'nullable|in:EUR,GBP,USD',
             'business_name' => 'nullable|string|max:150',
             'city' => 'nullable|string|max:100',
         ]);
@@ -48,7 +47,7 @@ class RegisteredUserController extends Controller
             'email' => $request->email,
             'password' => Hash::make($request->password),
             'role' => $role,
-            'preferred_currency' => $request->preferred_currency ?? 'EUR',
+            'preferred_currency' => 'EUR',
             'avatar_url' => 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
         ]);
 
@@ -70,7 +69,7 @@ class RegisteredUserController extends Controller
                 'city' => $city,
                 'country' => $city === 'London' ? 'United Kingdom' : ($city === 'Berlin' ? 'Germany' : 'France'),
                 'country_code' => $city === 'London' ? 'GB' : ($city === 'Berlin' ? 'DE' : 'FR'),
-                'currency' => $request->preferred_currency ?? 'EUR',
+                'currency' => 'EUR',
                 'kyc_status' => 'NOT_SUBMITTED',
             ]);
         }

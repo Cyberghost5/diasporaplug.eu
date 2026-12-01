@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -10,7 +11,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
@@ -19,6 +20,7 @@ class User extends Authenticatable
         'uuid',
         'name',
         'email',
+        'email_verified_at',
         'password',
         'oauth_provider',
         'oauth_id',
@@ -34,6 +36,45 @@ class User extends Authenticatable
         'password',
         'remember_token',
     ];
+
+    protected $appends = [
+        'has_active_subscription',
+        'subscription_tier',
+    ];
+
+    public function getHasActiveSubscriptionAttribute(): bool
+    {
+        return $this->hasActiveSubscription();
+    }
+
+    public function getSubscriptionTierAttribute(): string
+    {
+        $sub = $this->activeSubscription();
+        return $sub ? $sub->tier : Subscription::TIER_FREE_ACCESS;
+    }
+
+    public function activeSubscription(): ?Subscription
+    {
+        return $this->subscriptions()
+            ->where('status', 'ACTIVE')
+            ->where(function ($q) {
+                $q->whereNull('current_period_end')
+                    ->orWhere('current_period_end', '>=', now());
+            })
+            ->latest()
+            ->first();
+    }
+
+    public function hasActiveSubscription(): bool
+    {
+        return (bool) $this->activeSubscription();
+    }
+
+    public function hasProSubscription(): bool
+    {
+        $sub = $this->activeSubscription();
+        return $sub && $sub->tier === Subscription::TIER_PRO_BUSINESS;
+    }
 
     protected static function booted(): void
     {

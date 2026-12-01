@@ -48,7 +48,7 @@ class EscrowBookingService
 
         return [
             'is_subscriber' => $isSubscriber,
-            'currency' => $service->currency ?? $artisan->currency ?? 'EUR',
+            'currency' => 'EUR',
             'subtotal' => $subtotal,
             'platform_fee' => $platformFee,
             'total' => $total,

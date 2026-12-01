@@ -25,8 +25,8 @@ Route::get('/privacy', [PublicPageController::class, 'privacy'])->name('privacy'
 Route::get('/terms', [PublicPageController::class, 'terms'])->name('terms');
 Route::get('/cookies', [PublicPageController::class, 'cookies'])->name('cookies');
 
-// Authenticated Client & Provider Routes
-Route::middleware('auth')->group(function () {
+// Authenticated Client & Provider Routes (Email Verification Required)
+Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', function () {
         return Inertia::render('Dashboard');
     })->name('dashboard');

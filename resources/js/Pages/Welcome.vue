@@ -76,20 +76,20 @@ const faqs = [
         a: "When you book an artisan, your payment is held securely in DiasporaPlug EU’s Stripe escrow account. Funds are only transferred to the artisan once you confirm the service has been satisfactorily delivered, or 48 hours post-appointment if no dispute is opened. You are completely protected against no-shows or sub-standard work.",
     },
     {
-        q: "What are the benefits of the DiasporaPlug Membership?",
-        a: "Subscribing to DiasporaPlug EU (€9.99/mo or €99.99/yr) gives you 0% platform booking fees on all bookings (non-subscribers pay a 10% fee), priority weekend slots, exclusive member discounts on hourly rates (typically 15-20% off), and access to our vetted emergency artisan hotline.",
+        q: "Is browsing and connecting with artisans free for clients?",
+        a: "Yes! Our Free Access plan is €0 Free Forever for clients and everyday users. You can browse all 30 specialist categories, view verified vendor profiles and reviews, and send booking inquiries completely free of charge.",
     },
     {
         q: "How are artisans vetted and verified?",
-        a: "Every artisan on DiasporaPlug EU completes a rigorous KYC process: we verify their government-issued identity documents, proof of residential address in Europe or the UK, examine their historical portfolio and customer references, and confirm their right to trade.",
+        a: "Every artisan on DiasporaPlug EU completes a rigorous KYC process: we verify their government-issued identity documents, proof of residential address, examine their historical portfolio and customer references, and confirm their right to trade.",
     },
     {
         q: "Which cities and countries do you currently support?",
-        a: "We currently feature artisans across major European diaspora hubs including Paris, London, Berlin, Amsterdam, Brussels, Frankfurt, and Dublin. We also support cross-border express logistics between EU member states, and are expanding to worldwide diaspora communities.",
+        a: "We feature artisans across Europe, Africa, and worldwide diaspora hubs including Paris, London, Berlin, Amsterdam, Brussels, Frankfurt, Dublin, and Lagos.",
     },
     {
-        q: "How do I claim my 30% waitlist discount?",
-        a: "Simply join our waitlist with your email address. When our beta launches, registering with that same email address will automatically apply the promo code WAITLIST30 at checkout, granting you 30% off your first 3 months of subscription membership.",
+        q: "What listing plans are available for Artisans & Businesses?",
+        a: "Artisans can choose between Standard Vendor (€4.99/mo or €44.99/yr) and Pro Business (€9.99/mo or €89.99/yr) for featured top placement and a Verified Pro badge. Monthly vendor plans include a 3-day free trial plus 30% off your first 3 months!",
     },
 ];
 
@@ -110,7 +110,7 @@ const categoryIcons = {
 <template>
     <Head title="Trusted African & Caribbean Artisans Across Europe & Worldwide" />
 
-    <PublicLayout :can-login="canLogin" :can-register="canRegister" v-slot="{ openWaitlist }">
+    <PublicLayout :can-login="canLogin" :can-register="canRegister">
         <!-- ========================================== -->
         <!-- 1. HERO SECTION -->
         <!-- ========================================== -->
@@ -139,8 +139,8 @@ const categoryIcons = {
                         <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-[1.1] font-display">
                             Trusted Artisans.
                             <br class="hidden sm:inline" />
-                            <span class="gradient-text-orange">One Simple</span>
-                            <span class="gradient-text-teal"> Subscription.</span>
+                            <span class="gradient-text-orange">Free to Connect.</span>
+                            <span class="gradient-text-teal"> Built for Trust.</span>
                         </h1>
 
                         <!-- Subheading -->
@@ -186,7 +186,7 @@ const categoryIcons = {
                             </form>
                         </div>
 
-                        <!-- Social Proof & Waitlist Counter -->
+                        <!-- Social Proof & Member Counter -->
                         <div class="mt-8 flex flex-wrap items-center justify-center lg:justify-start gap-6 text-xs text-slate-400">
                             <div class="flex items-center gap-2">
                                 <div class="flex -space-x-2">
@@ -197,7 +197,7 @@ const categoryIcons = {
                                 </div>
                                 <div>
                                     <span class="font-bold text-white">{{ waitlistCount }}+ joined</span>
-                                    <span class="block text-[11px] text-slate-400">Founding Waitlist</span>
+                                    <span class="block text-[11px] text-slate-400">Community Members</span>
                                 </div>
                             </div>
 
@@ -411,7 +411,7 @@ const categoryIcons = {
                             Europe, Africa & Worldwide Coverage
                         </h3>
                         <p class="text-slate-300 text-sm leading-relaxed max-w-xl">
-                            Seamless payments in EUR (€), GBP (£), and USD ($) via SEPA, iDEAL, Cartes Bancaires, and Apple Pay. Whether you need a private chef in Paris, a bespoke tailor in Berlin, or logistics across London, we connect you effortlessly.
+                            Seamless platform payments standardized in EUR (€) via Stripe, Paystack, Flutterwave, SEPA, and Apple Pay. Whether you need a private chef in Paris, a bespoke tailor in Berlin, or logistics across London, we connect you effortlessly.
                         </p>
                     </div>
                 </div>

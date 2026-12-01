@@ -131,7 +131,7 @@ const submitSettings = () => {
                             </p>
 
                             <div class="mt-4 pt-3 border-t border-white/[0.08] space-y-1.5 text-[11px] text-slate-300">
-                                <div><strong>Currencies:</strong> EUR, GBP, USD</div>
+                                <div><strong>Currency:</strong> EUR (€)</div>
                                 <div><strong>Payouts:</strong> Stripe Connect Custom/Express</div>
                                 <div><strong>Escrow Hold:</strong> PaymentIntent Authorization</div>
                             </div>
@@ -176,7 +176,7 @@ const submitSettings = () => {
                             </p>
 
                             <div class="mt-4 pt-3 border-t border-white/[0.08] space-y-1.5 text-[11px] text-slate-300">
-                                <div><strong>Currencies:</strong> EUR, GBP, USD, NGN, GHS, KES, ZAR</div>
+                                <div><strong>Currency:</strong> EUR (€)</div>
                                 <div><strong>Payouts:</strong> Paystack Transfers API</div>
                                 <div><strong>Escrow Hold:</strong> Transaction Verification / Subaccount Split</div>
                             </div>
@@ -217,11 +217,11 @@ const submitSettings = () => {
 
                             <h3 class="text-base font-extrabold text-white">Flutterwave</h3>
                             <p class="text-xs text-slate-400 mt-1 leading-relaxed">
-                                Pan-African coverage, Mobile Money (M-Pesa, MTN, Airtel), cards, and cross-border multi-currency accounts.
+                                Pan-African coverage, Mobile Money, global cards, and cross-border accounts billed in EUR (€).
                             </p>
 
                             <div class="mt-4 pt-3 border-t border-white/[0.08] space-y-1.5 text-[11px] text-slate-300">
-                                <div><strong>Currencies:</strong> EUR, GBP, USD, NGN, KES, GHS, XOF, XAF</div>
+                                <div><strong>Currency:</strong> EUR (€)</div>
                                 <div><strong>Payouts:</strong> Flutterwave Transfers</div>
                                 <div><strong>Escrow Hold:</strong> Hosted Checkout & TX Ref Verification</div>
                             </div>

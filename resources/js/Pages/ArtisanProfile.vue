@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from 'vue';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
 import { 
     Star, 
@@ -40,6 +40,35 @@ const activeLightbox = ref(null);
 const bookingModalOpen = ref(false);
 const bookingStep = ref(1); // 1: Slot selection, 2: Confirmation
 
+// Interactive Booking Form State
+const timeSlots = ref(['10:00 AM', '02:00 PM', '05:30 PM']);
+const selectedTimeSlot = ref('10:00 AM');
+
+const today = new Date();
+const tomorrow = new Date(today);
+tomorrow.setDate(tomorrow.getDate() + 1);
+const selectedDate = ref(tomorrow.toISOString().split('T')[0]);
+const minDate = today.toISOString().split('T')[0];
+const bookingAddress = ref('');
+
+const selectTimeSlot = (slot) => {
+    selectedTimeSlot.value = slot;
+};
+
+const proceedToCheckout = () => {
+    if (!selectedService.value) return;
+
+    bookingModalOpen.value = false;
+
+    router.visit(route('bookings.checkout', selectedService.value.id), {
+        data: {
+            date: selectedDate.value,
+            time: selectedTimeSlot.value,
+            address: bookingAddress.value,
+        },
+    });
+};
+
 const selectService = (service) => {
     selectedService.value = service;
 };
@@ -51,16 +80,23 @@ const openBooking = (service) => {
 };
 
 const contactArtisan = () => {
+    const user = page.props.auth?.user;
+    if (!user) {
+        router.visit(route('login'));
+        return;
+    }
+
     router.post(route('messages.start'), {
         artisan_profile_id: props.artisan.id,
     });
 };
+const page = usePage();
 </script>
 
 <template>
     <Head :title="`${artisan.business_name} - ${artisan.category_name} in ${artisan.city}`" />
 
-    <PublicLayout v-slot="{ openWaitlist }">
+    <PublicLayout>
         <div class="min-h-screen pb-20">
             <!-- Breadcrumb Navigation -->
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-4">
@@ -84,13 +120,17 @@ const contactArtisan = () => {
                     <div class="absolute inset-0 bg-gradient-to-t from-[#04080C] via-[#04080C]/40 to-transparent"></div>
 
                     <!-- Category & Status Badge -->
-                    <div class="absolute top-6 left-6 flex items-center gap-2">
+                    <div class="absolute top-6 left-6 flex flex-wrap items-center gap-2">
                         <span class="px-3 py-1.5 rounded-full bg-black/60 backdrop-blur-md border border-white/20 text-xs font-bold text-white">
                             {{ artisan.category_name }}
                         </span>
                         <span class="px-3 py-1.5 rounded-full bg-emerald-500/90 text-xs font-bold text-white flex items-center gap-1.5 shadow-lg">
                             <ShieldCheck class="w-4 h-4" />
                             <span>KYC Document Verified</span>
+                        </span>
+                        <span v-if="artisan.is_pro" class="px-3 py-1.5 rounded-full bg-gradient-to-r from-brand-orange-500 to-amber-500 text-xs font-extrabold text-white flex items-center gap-1.5 shadow-lg">
+                            <Sparkles class="w-3.5 h-3.5" />
+                            <span>Verified Pro</span>
                         </span>
                     </div>
                 </div>
@@ -362,13 +402,12 @@ const contactArtisan = () => {
                                     <span>Direct Message {{ artisan.business_name }}</span>
                                 </button>
 
-                                <button
-                                    type="button"
-                                    @click="openWaitlist"
+                                <Link
+                                    :href="route('register')"
                                     class="w-full py-3 rounded-2xl font-semibold text-xs text-slate-300 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition-colors flex items-center justify-center gap-1.5"
                                 >
-                                    <span>Unlock 30% Off Waitlist Code</span>
-                                </button>
+                                    <span>Sign Up as a Member</span>
+                                </Link>
                             </div>
 
                             <!-- Escrow Trust Badges -->
@@ -425,26 +464,40 @@ const contactArtisan = () => {
                         <div>
                             <label class="block text-xs font-semibold text-slate-300 mb-1.5">Select Preferred Date</label>
                             <input 
+                                v-model="selectedDate"
                                 type="date" 
-                                class="w-full py-2.5 px-4 rounded-xl bg-white/[0.05] border border-white/10 text-white text-sm" 
+                                :min="minDate"
+                                class="w-full py-2.5 px-4 rounded-xl bg-white/[0.05] border border-white/10 text-white text-sm focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500 [color-scheme:dark]" 
                             />
                         </div>
 
                         <div>
                             <label class="block text-xs font-semibold text-slate-300 mb-1.5">Select Time Slot</label>
                             <div class="grid grid-cols-3 gap-2">
-                                <button type="button" class="py-2 rounded-xl text-xs font-semibold bg-brand-orange-500 text-white">10:00 AM</button>
-                                <button type="button" class="py-2 rounded-xl text-xs font-semibold bg-white/[0.05] text-slate-300 hover:text-white">02:00 PM</button>
-                                <button type="button" class="py-2 rounded-xl text-xs font-semibold bg-white/[0.05] text-slate-300 hover:text-white">05:30 PM</button>
+                                <button 
+                                    v-for="slot in timeSlots"
+                                    :key="slot"
+                                    type="button" 
+                                    @click="selectTimeSlot(slot)"
+                                    :class="[
+                                        'py-2.5 px-2 rounded-xl text-xs font-bold transition-all border',
+                                        selectedTimeSlot === slot
+                                            ? 'bg-brand-orange-500 border-brand-orange-500 text-white shadow-lg shadow-brand-orange-500/30 ring-2 ring-brand-orange-500/30'
+                                            : 'bg-white/[0.05] border-white/5 text-slate-300 hover:text-white hover:bg-white/[0.09]'
+                                    ]"
+                                >
+                                    {{ slot }}
+                                </button>
                             </div>
                         </div>
 
                         <div>
                             <label class="block text-xs font-semibold text-slate-300 mb-1.5">Service Address / Location Notes</label>
                             <textarea 
+                                v-model="bookingAddress"
                                 rows="2" 
                                 placeholder="Your address or event location details..." 
-                                class="w-full py-2 px-3 rounded-xl bg-white/[0.05] border border-white/10 text-white text-sm placeholder-slate-400"
+                                class="w-full py-2.5 px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-white text-sm placeholder-slate-400 focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500"
                             ></textarea>
                         </div>
 
@@ -465,8 +518,8 @@ const contactArtisan = () => {
 
                         <button
                             type="button"
-                            @click="bookingStep = 2"
-                            class="w-full py-3.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 to-amber-500 hover:from-brand-orange-600 transition-all flex items-center justify-center gap-2"
+                            @click="proceedToCheckout"
+                            class="w-full py-3.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 to-amber-500 hover:from-brand-orange-600 transition-all flex items-center justify-center gap-2 shadow-lg shadow-brand-orange-500/25"
                         >
                             <span>Continue to Stripe Escrow</span>
                             <ArrowRight class="w-4 h-4" />

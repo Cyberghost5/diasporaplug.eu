@@ -45,6 +45,11 @@ class BookingController extends Controller
             'pricing' => $pricing,
             'activeGateway' => PlatformSetting::getActiveGateway(),
             'enabledGateways' => PlatformSetting::getEnabledGateways(),
+            'prefill' => [
+                'date' => $request->query('date'),
+                'time' => $request->query('time'),
+                'address' => $request->query('address'),
+            ],
         ]);
     }
 

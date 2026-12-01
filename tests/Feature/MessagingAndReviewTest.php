@@ -104,6 +104,27 @@ class MessagingAndReviewTest extends TestCase
         $response->assertRedirect();
     }
 
+    public function test_free_access_client_can_direct_message_artisan_without_booking(): void
+    {
+        $response = $this->actingAs($this->client)->post('/messages/start', [
+            'artisan_profile_id' => $this->artisanProfile->id,
+            'initial_message' => 'Hi, are you available?',
+        ]);
+
+        $this->assertDatabaseHas('conversations', [
+            'client_id' => $this->client->id,
+            'artisan_profile_id' => $this->artisanProfile->id,
+            'booking_id' => null,
+        ]);
+
+        $this->assertDatabaseHas('messages', [
+            'sender_id' => $this->client->id,
+            'body' => 'Hi, are you available?',
+        ]);
+
+        $response->assertRedirect();
+    }
+
     public function test_both_client_and_artisan_can_send_messages(): void
     {
         $conversation = Conversation::create([

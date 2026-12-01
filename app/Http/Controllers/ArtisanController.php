@@ -147,6 +147,8 @@ class ArtisanController extends Controller
 
         $availableBalance = max(0, $released - $payouts);
 
+        $activeSub = $user->activeSubscription();
+
         return Inertia::render('Artisan/Dashboard', [
             'profile' => [
                 'business_name' => $profile->business_name,
@@ -159,6 +161,12 @@ class ArtisanController extends Controller
                 'hourly_rate' => $profile->hourly_rate,
                 'currency' => $profile->currency,
             ],
+            'subscription' => $activeSub ? [
+                'tier' => $activeSub->tier,
+                'plan_interval' => $activeSub->plan_interval,
+                'status' => $activeSub->status,
+                'is_pro' => $activeSub->isPro(),
+            ] : null,
             'pendingBookingsCount' => $pendingBookingsCount,
             'escrowPendingAmount' => $escrowPending,
             'availableBalance' => $availableBalance,
