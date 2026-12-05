@@ -151,7 +151,15 @@ onUnmounted(() => {
                 <LanguageSwitcher />
 
                 <Link
-                    v-if="canRegister"
+                    v-if="$page.props.auth?.user"
+                    :href="route('dashboard')"
+                    class="px-3 py-1.5 text-xs font-bold rounded-xl bg-white/[0.08] hover:bg-white/[0.12] text-white border border-white/10"
+                >
+                    {{ t('dashboard') }}
+                </Link>
+
+                <Link
+                    v-else-if="canRegister"
                     :href="route('register')"
                     class="px-3 py-1.5 text-xs font-bold rounded-xl bg-brand-orange-500 text-white flex items-center gap-1 shadow-md shadow-brand-orange-500/20"
                 >

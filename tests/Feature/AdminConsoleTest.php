@@ -11,7 +11,10 @@ use App\Models\Service;
 use App\Models\Subscription;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Notifications\ArtisanKycApprovedNotification;
+use App\Notifications\ArtisanKycRejectedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class AdminConsoleTest extends TestCase
@@ -89,6 +92,8 @@ class AdminConsoleTest extends TestCase
 
     public function test_admin_can_approve_artisan_kyc(): void
     {
+        Notification::fake();
+
         $response = $this->actingAs($this->adminUser)->post("/admin/kyc/{$this->artisanProfile->id}/approve");
 
         $response->assertSessionHas('status');
@@ -96,18 +101,36 @@ class AdminConsoleTest extends TestCase
         $this->artisanProfile->refresh();
         $this->assertEquals('APPROVED', $this->artisanProfile->kyc_status);
         $this->assertTrue((bool) $this->artisanProfile->is_featured);
+
+        Notification::assertSentTo(
+            $this->artisanUser,
+            ArtisanKycApprovedNotification::class,
+            fn (ArtisanKycApprovedNotification $notification) => $notification->artisan->id === $this->artisanProfile->id
+        );
     }
 
     public function test_admin_can_reject_artisan_kyc(): void
     {
+        Notification::fake();
+
+        $reason = 'Blurry passport document and unverified proof of address.';
         $response = $this->actingAs($this->adminUser)->post("/admin/kyc/{$this->artisanProfile->id}/reject", [
-            'reason' => 'Blurry passport document and unverified proof of address.',
+            'reason' => $reason,
         ]);
 
         $response->assertSessionHas('status');
 
         $this->artisanProfile->refresh();
         $this->assertEquals('REJECTED', $this->artisanProfile->kyc_status);
+        $this->assertEquals($reason, $this->artisanProfile->kyc_rejection_reason);
+
+        Notification::assertSentTo(
+            $this->artisanUser,
+            ArtisanKycRejectedNotification::class,
+            fn (ArtisanKycRejectedNotification $notification) =>
+                $notification->artisan->id === $this->artisanProfile->id
+                && $notification->reason === $reason
+        );
     }
 
     public function test_admin_can_arbitrate_dispute_and_refund_client(): void

@@ -157,18 +157,18 @@ const audienceTab = ref('clients'); // 'clients' or 'artisans'
                 <!-- Call to action -->
                 <div class="mt-16 flex flex-wrap items-center justify-center gap-4 text-center">
                     <Link
-                        :href="route('register')"
+                        :href="$page.props.auth?.user ? route('explore') : route('register')"
                         class="inline-flex items-center gap-2 px-8 py-4 rounded-2xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 via-orange-500 to-amber-500 hover:from-brand-orange-600 transition-all shadow-xl shadow-brand-orange-500/25"
                     >
-                        <span>Create Your Free Account</span>
+                        <span>{{ $page.props.auth?.user ? 'Explore Directory' : 'Create Your Free Account' }}</span>
                         <ArrowRight class="w-4 h-4" />
                     </Link>
                     <Link
-                        :href="route('artisan.apply')"
+                        :href="$page.props.auth?.user?.role === 'ARTISAN' ? route('artisan.dashboard') : route('artisan.apply')"
                         class="inline-flex items-center gap-2 px-7 py-4 rounded-2xl font-bold text-sm text-brand-teal-300 hover:text-white bg-white/[0.05] hover:bg-white/[0.1] border border-brand-teal-500/30 transition-all"
                     >
                         <ShieldCheck class="w-4 h-4" />
-                        <span>Apply as an Artisan (KYC)</span>
+                        <span>{{ $page.props.auth?.user?.role === 'ARTISAN' ? 'Open Artisan Studio' : 'Apply as an Artisan (KYC)' }}</span>
                     </Link>
                 </div>
             </div>

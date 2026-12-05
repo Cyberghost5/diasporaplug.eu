@@ -11,6 +11,8 @@ use App\Models\PlatformSetting;
 use App\Models\Subscription;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Notifications\ArtisanKycApprovedNotification;
+use App\Notifications\ArtisanKycRejectedNotification;
 use App\Services\AffiliateService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -287,6 +289,8 @@ class AdminController extends Controller
      */
     public function approveKyc(ArtisanProfile $artisan): RedirectResponse
     {
+        $artisan->loadMissing('user');
+
         $artisan->update([
             'kyc_status' => 'APPROVED',
             'is_featured' => true,
@@ -294,7 +298,11 @@ class AdminController extends Controller
 
         AffiliateService::handleArtisanQualified($artisan, 'KYC_APPROVED');
 
-        return redirect()->back()->with('status', "KYC approved for {$artisan->business_name}. Artisan is now officially verified.");
+        if ($artisan->user) {
+            $artisan->user->notify(new ArtisanKycApprovedNotification($artisan));
+        }
+
+        return redirect()->back()->with('status', "KYC approved for {$artisan->business_name}. Approval email sent and artisan is now officially verified.");
     }
 
     /**
@@ -306,12 +314,18 @@ class AdminController extends Controller
             'reason' => 'nullable|string|max:500',
         ]);
 
+        $artisan->loadMissing('user');
+
         $artisan->update([
             'kyc_status' => 'REJECTED',
             'kyc_rejection_reason' => $validated['reason'] ?? null,
         ]);
 
-        return redirect()->back()->with('status', "KYC submission rejected for {$artisan->business_name}.");
+        if ($artisan->user) {
+            $artisan->user->notify(new ArtisanKycRejectedNotification($artisan, $validated['reason'] ?? null));
+        }
+
+        return redirect()->back()->with('status', "KYC submission rejected for {$artisan->business_name} and notification email sent.");
     }
 
     /**

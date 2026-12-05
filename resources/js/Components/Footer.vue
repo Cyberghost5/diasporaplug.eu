@@ -30,8 +30,11 @@ const handleQuickJoin = () => {
         <div class="absolute -top-40 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-brand-teal-700/15 rounded-full blur-[120px] pointer-events-none"></div>
 
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-            <!-- Top Banner / Newsletter CTA -->
-            <div class="glass-panel p-8 md:p-10 rounded-3xl border border-white/10 mb-16 relative overflow-hidden">
+            <!-- Top Banner / Guest Sign-Up CTA -->
+            <div
+                v-if="!$page.props.auth?.user"
+                class="glass-panel p-8 md:p-10 rounded-3xl border border-white/10 mb-16 relative overflow-hidden"
+            >
                 <div class="absolute top-0 right-0 w-80 h-80 bg-brand-orange-500/10 rounded-full blur-3xl pointer-events-none"></div>
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                     <div class="lg:col-span-7">
@@ -121,7 +124,8 @@ const handleQuickJoin = () => {
                         <li><Link :href="route('pricing')" class="hover:text-white transition-colors">Membership & Pricing</Link></li>
                         <li><Link :href="route('how-it-works')" class="hover:text-white transition-colors">How Payment Protection Works</Link></li>
                         <li><Link :href="route('artisan.apply')" class="hover:text-brand-teal-300 transition-colors">How to Apply / Get KYC-Vetted</Link></li>
-                        <li><Link :href="route('register')" class="hover:text-brand-orange-400 transition-colors text-left">Create Free Account</Link></li>
+                        <li v-if="!$page.props.auth?.user"><Link :href="route('register')" class="hover:text-brand-orange-400 transition-colors text-left">Create Free Account</Link></li>
+                        <li v-else><Link :href="route('dashboard')" class="hover:text-brand-orange-400 transition-colors text-left">My Dashboard</Link></li>
                         <li><a href="#faq" class="hover:text-white transition-colors">Frequently Asked Questions</a></li>
                         <li><a href="mailto:support@diasporaplug.eu" class="hover:text-white transition-colors">Support & Inquiries</a></li>
                     </ul>

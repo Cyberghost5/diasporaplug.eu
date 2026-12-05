@@ -403,6 +403,7 @@ const page = usePage();
                                 </button>
 
                                 <Link
+                                    v-if="!$page.props.auth?.user"
                                     :href="route('register')"
                                     class="w-full py-3 rounded-2xl font-semibold text-xs text-slate-300 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition-colors flex items-center justify-center gap-1.5"
                                 >
