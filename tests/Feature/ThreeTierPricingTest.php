@@ -751,4 +751,43 @@ class ThreeTierPricingTest extends TestCase
         $this->assertEquals('PAST_DUE', $sub->fresh()->status);
         $this->assertFalse((bool) $profile->fresh()->is_featured);
     }
+
+    public function test_active_subscriber_does_not_default_to_or_resubscribe_to_current_plan(): void
+    {
+        $artisan = User::factory()->create(['role' => 'ARTISAN', 'email_verified_at' => now()]);
+
+        Subscription::create([
+            'user_id' => $artisan->id,
+            'tier' => Subscription::TIER_STANDARD_VENDOR,
+            'region' => 'EUR',
+            'gateway' => 'STRIPE',
+            'gateway_customer_id' => 'cus_cur_01',
+            'gateway_payment_method_token' => 'pm_cur_01',
+            'stripe_subscription_id' => 'sub_cur_01',
+            'plan_interval' => 'MONTHLY',
+            'status' => 'ACTIVE',
+            'current_period_start' => now(),
+            'current_period_end' => now()->addMonth(),
+            'next_charge_amount' => 2.99,
+        ]);
+
+        // Even with ?interval=MONTHLY&tier=STANDARD_VENDOR, show page selects PRO_BUSINESS upgrade option
+        $this->actingAs($artisan)
+            ->get('/subscription?interval=MONTHLY&tier=STANDARD_VENDOR')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Subscription/Show')
+                ->where('initialTier', Subscription::TIER_PRO_BUSINESS)
+                ->where('initialInterval', 'MONTHLY')
+            );
+
+        // Posting the exact active tier & interval returns validation error without hitting gateway
+        $this->actingAs($artisan)
+            ->post('/subscription', [
+                'tier' => Subscription::TIER_STANDARD_VENDOR,
+                'plan_interval' => 'MONTHLY',
+                'gateway' => 'STRIPE',
+            ])
+            ->assertSessionHasErrors('tier');
+    }
 }

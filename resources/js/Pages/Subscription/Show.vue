@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ConfirmBecomeArtisanModal from '@/Components/ConfirmBecomeArtisanModal.vue';
@@ -61,6 +61,24 @@ const selectedTier = ref(props.initialTier || 'STANDARD_VENDOR'); // 'STANDARD_V
 const selectedInterval = ref(props.initialInterval || 'MONTHLY'); // 'MONTHLY' or 'ANNUAL'
 const selectedGateway = ref(props.activeGateway || 'STRIPE');
 
+const isCurrentPlan = (tierId, interval) => {
+    return Boolean(
+        props.subscription?.is_active &&
+        props.subscription?.tier === tierId &&
+        props.subscription?.plan_interval === interval
+    );
+};
+
+const showStandardPlan = computed(() => ! isCurrentPlan('STANDARD_VENDOR', selectedInterval.value));
+const showProPlan = computed(() => ! isCurrentPlan('PRO_BUSINESS', selectedInterval.value));
+const isSelectedCurrentPlan = computed(() => isCurrentPlan(selectedTier.value, selectedInterval.value));
+
+watch(selectedInterval, (interval) => {
+    if (isCurrentPlan(selectedTier.value, interval)) {
+        selectedTier.value = selectedTier.value === 'STANDARD_VENDOR' ? 'PRO_BUSINESS' : 'STANDARD_VENDOR';
+    }
+}, { immediate: true });
+
 const subscribeForm = useForm({
     tier: selectedTier.value,
     plan_interval: selectedInterval.value,
@@ -94,6 +112,7 @@ const confirmBecomeVendor = () => {
 };
 
 const handleSubscribe = () => {
+    if (isSelectedCurrentPlan.value) return;
     subscribeForm.tier = selectedTier.value;
     subscribeForm.plan_interval = selectedInterval.value;
     subscribeForm.gateway = selectedGateway.value;
@@ -243,8 +262,8 @@ const handleCancel = () => {
 
             <!-- Paid Vendor Tiers Selector (Only for Artisans & Businesses - Upgrade / Downgrade / Subscribe) -->
             <div v-else class="p-8 sm:p-10 rounded-3xl glass-panel border border-white/10 shadow-2xl space-y-6">
-                <!-- Early-Access Launch Offer Banner -->
-                <div class="p-4 rounded-2xl bg-brand-orange-500/15 border border-brand-orange-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <!-- Early-Access Launch Offer Banner (only for new subscribers without an existing subscription) -->
+                <div v-if="!subscription" class="p-4 rounded-2xl bg-brand-orange-500/15 border border-brand-orange-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div class="flex items-center gap-2.5">
                         <Sparkles class="w-5 h-5 text-brand-orange-400 flex-shrink-0" />
                         <div>
@@ -282,10 +301,11 @@ const handleCancel = () => {
                     </div>
                 </div>
 
-                <!-- Two Vendor Plans Side by Side -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Available Plans to Subscribe / Switch / Upgrade (excludes currently active plan+interval) -->
+                <div :class="['grid grid-cols-1 gap-4', (showStandardPlan && showProPlan) ? 'md:grid-cols-2' : '']">
                     <!-- Standard Vendor -->
                     <div
+                        v-if="showStandardPlan"
                         @click="selectedTier = 'STANDARD_VENDOR'"
                         :class="[
                             'p-6 rounded-2xl border cursor-pointer transition-all space-y-4',
@@ -318,6 +338,7 @@ const handleCancel = () => {
 
                     <!-- Pro Business -->
                     <div
+                        v-if="showProPlan"
                         @click="selectedTier = 'PRO_BUSINESS'"
                         :class="[
                             'p-6 rounded-2xl border cursor-pointer transition-all space-y-4 relative overflow-hidden',
@@ -380,14 +401,14 @@ const handleCancel = () => {
                     </div>
                 </div>
 
-                <div class="p-3.5 rounded-2xl bg-white/[0.03] border border-white/10 text-[11px] text-slate-300 leading-relaxed">
+                <div v-if="!subscription && selectedInterval === 'MONTHLY'" class="p-3.5 rounded-2xl bg-white/[0.03] border border-white/10 text-[11px] text-slate-300 leading-relaxed">
                     {{ t('sub_trial_card_notice') }}
                 </div>
 
                 <button
                     type="button"
                     @click="handleSubscribe"
-                    :disabled="subscribeForm.processing"
+                    :disabled="subscribeForm.processing || isSelectedCurrentPlan"
                     class="w-full py-4 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 via-orange-500 to-amber-500 hover:from-brand-orange-600 transition-all shadow-xl shadow-brand-orange-500/25 flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                     <Award class="w-4 h-4 shrink-0" />

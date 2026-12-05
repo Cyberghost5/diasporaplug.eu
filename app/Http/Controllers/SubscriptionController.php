@@ -36,6 +36,26 @@ class SubscriptionController extends Controller
         $waitlist = WaitlistEntry::where('email', strtolower($user->email))->first();
         $hasWaitlistDiscount = $waitlist && ! $waitlist->discount_redeemed;
 
+        $initialInterval = in_array($request->query('interval'), ['MONTHLY', 'ANNUAL'])
+            ? $request->query('interval')
+            : ($subscription?->plan_interval ?? 'MONTHLY');
+
+        $requestedTier = in_array($request->query('tier'), [Subscription::TIER_STANDARD_VENDOR, Subscription::TIER_PRO_BUSINESS])
+            ? $request->query('tier')
+            : null;
+
+        if ($subscription && $subscription->isActive()) {
+            $otherTier = $subscription->tier === Subscription::TIER_PRO_BUSINESS
+                ? Subscription::TIER_STANDARD_VENDOR
+                : Subscription::TIER_PRO_BUSINESS;
+
+            $initialTier = ($requestedTier && ($requestedTier !== $subscription->tier || $initialInterval !== $subscription->plan_interval))
+                ? $requestedTier
+                : $otherTier;
+        } else {
+            $initialTier = $requestedTier ?? Subscription::TIER_STANDARD_VENDOR;
+        }
+
         return Inertia::render('Subscription/Show', [
             'subscription' => $subscription ? [
                 'id' => $subscription->id,
@@ -52,12 +72,8 @@ class SubscriptionController extends Controller
                 'is_active' => $subscription->isActive(),
             ] : null,
             'plans' => Subscription::PLANS,
-            'initialTier' => in_array($request->query('tier'), [Subscription::TIER_STANDARD_VENDOR, Subscription::TIER_PRO_BUSINESS])
-                ? $request->query('tier')
-                : ($subscription?->tier === Subscription::TIER_PRO_BUSINESS ? Subscription::TIER_PRO_BUSINESS : Subscription::TIER_STANDARD_VENDOR),
-            'initialInterval' => in_array($request->query('interval'), ['MONTHLY', 'ANNUAL'])
-                ? $request->query('interval')
-                : ($subscription?->plan_interval ?? 'MONTHLY'),
+            'initialTier' => $initialTier,
+            'initialInterval' => $initialInterval,
             'hasWaitlistDiscount' => $hasWaitlistDiscount,
             'couponCode' => $hasWaitlistDiscount ? 'WAITLIST30' : null,
             'activeGateway' => PlatformSetting::getActiveGateway(),
@@ -108,6 +124,12 @@ class SubscriptionController extends Controller
         $chargeAmount = $hasUnusedDiscount ? round($baseAmount * 0.70, 2) : $baseAmount;
 
         $existing = $user->subscriptions()->first();
+        if ($existing && $existing->isActive() && $existing->tier === $tier && $existing->plan_interval === $validated['plan_interval']) {
+            return redirect()->back()->withErrors([
+                'tier' => 'You are already subscribed to this plan and billing interval.',
+            ]);
+        }
+
         $isNewMonthlyTrial = ! $existing && $validated['plan_interval'] === 'MONTHLY';
         $trialDays = $isNewMonthlyTrial ? 3 : 0;
         $verificationAmount = $isNewMonthlyTrial ? ($chosenGateway === 'STRIPE' ? 0.00 : 1.00) : $chargeAmount;
