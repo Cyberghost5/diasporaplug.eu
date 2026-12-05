@@ -123,6 +123,20 @@ const submitReply = (reviewId) => {
         </header>
 
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-6">
+            <div
+                v-if="$page.props.flash?.status"
+                class="p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-xs font-semibold text-emerald-300"
+            >
+                {{ $page.props.flash.status }}
+            </div>
+
+            <div
+                v-if="$page.props.errors?.error || $page.props.errors?.gateway"
+                class="p-4 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-xs font-semibold text-rose-300"
+            >
+                {{ $page.props.errors?.error || $page.props.errors?.gateway }}
+            </div>
+
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h1 class="text-2xl font-extrabold text-white font-display">{{ t('ord_title') }}</h1>

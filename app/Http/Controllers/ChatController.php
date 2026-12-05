@@ -135,29 +135,39 @@ class ChatController extends Controller
 
         $artisanProfileId = $validated['artisan_profile_id'] ?? null;
         $booking = null;
+        $clientId = $user->id;
 
         if (! empty($validated['booking_reference'])) {
-            $booking = Booking::with('artisanProfile')->where('booking_reference', $validated['booking_reference'])->first();
-            if ($booking) {
-                $artisanProfileId = $booking->artisan_profile_id;
+            $booking = Booking::with('artisanProfile')->where('booking_reference', $validated['booking_reference'])->firstOrFail();
+
+            $isBookingClient = (int) $booking->client_id === (int) $user->id;
+            $isBookingArtisan = $booking->artisanProfile && (int) $booking->artisanProfile->user_id === (int) $user->id;
+            if (! $isBookingClient && ! $isBookingArtisan) {
+                abort(403, 'Unauthorized conversation access.');
+            }
+
+            $artisanProfile = $booking->artisanProfile;
+            $clientId = (int) $booking->client_id;
+        } else {
+            if (! $artisanProfileId) {
+                return redirect()->back()->withErrors(['error' => 'Valid artisan or booking reference required.']);
+            }
+
+            $artisanProfile = ArtisanProfile::findOrFail($artisanProfileId);
+
+            if ((int) $artisanProfile->user_id === (int) $user->id) {
+                return redirect()->back()->withErrors(['error' => 'You cannot start a conversation with your own artisan profile.']);
             }
         }
 
-        if (! $artisanProfileId) {
-            return redirect()->back()->withErrors(['error' => 'Valid artisan or booking reference required.']);
-        }
-
-        $artisanProfile = ArtisanProfile::findOrFail($artisanProfileId);
-
-        // Don't allow artisan to start chat with themselves
-        if ($artisanProfile->user_id === $user->id) {
+        if ((int) $clientId === (int) $artisanProfile->user_id) {
             return redirect()->back()->withErrors(['error' => 'You cannot start a conversation with your own artisan profile.']);
         }
 
-        // Find or create conversation (Free Access allows clients to connect directly)
+        // Find or create conversation between booking client and artisan profile
         $conversation = Conversation::firstOrCreate(
             [
-                'client_id' => $user->id,
+                'client_id' => $clientId,
                 'artisan_profile_id' => $artisanProfile->id,
             ],
             [

@@ -279,4 +279,25 @@ class MessagingAndReviewTest extends TestCase
 
         $response->assertStatus(403);
     }
+
+    public function test_artisan_can_start_chat_with_client_from_booking_order(): void
+    {
+        $response = $this->actingAs($this->artisanUser)->post(route('messages.start'), [
+            'booking_reference' => $this->booking->booking_reference,
+        ]);
+
+        $conversation = Conversation::where('client_id', $this->client->id)
+            ->where('artisan_profile_id', $this->artisanProfile->id)
+            ->first();
+
+        $this->assertNotNull($conversation);
+        $this->assertEquals($this->booking->id, $conversation->booking_id);
+        $response->assertRedirect(route('messages.index', ['conversation_id' => $conversation->id]));
+
+        // Stranger cannot start chat on someone else's booking reference
+        $stranger = User::factory()->create(['role' => 'CLIENT']);
+        $this->actingAs($stranger)->post(route('messages.start'), [
+            'booking_reference' => $this->booking->booking_reference,
+        ])->assertStatus(403);
+    }
 }
