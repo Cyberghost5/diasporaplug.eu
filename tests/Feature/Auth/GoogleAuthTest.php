@@ -64,6 +64,7 @@ class GoogleAuthTest extends TestCase
         $this->assertEquals('google-uid-123', $user->oauth_id);
         $this->assertEquals('CLIENT', $user->role);
         $this->assertEquals('EUR', $user->preferred_currency);
+        $this->assertEquals('https://lh3.googleusercontent.com/a/avatar', $user->avatar_url);
         $this->assertNotNull($user->email_verified_at);
     }
 

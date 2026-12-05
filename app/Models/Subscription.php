@@ -62,6 +62,10 @@ class Subscription extends Model
         'region',
         'gateway',
         'gateway_customer_id',
+        'gateway_payment_method_token',
+        'gateway_customer_email',
+        'card_brand',
+        'card_last4',
         'stripe_subscription_id',
         'stripe_price_id',
         'plan_interval',
@@ -69,6 +73,8 @@ class Subscription extends Model
         'current_period_start',
         'current_period_end',
         'trial_ends_at',
+        'next_charge_amount',
+        'trial_charged_at',
         'canceled_at',
     ];
 
@@ -76,6 +82,8 @@ class Subscription extends Model
         'current_period_start' => 'datetime',
         'current_period_end' => 'datetime',
         'trial_ends_at' => 'datetime',
+        'next_charge_amount' => 'decimal:2',
+        'trial_charged_at' => 'datetime',
         'canceled_at' => 'datetime',
     ];
 

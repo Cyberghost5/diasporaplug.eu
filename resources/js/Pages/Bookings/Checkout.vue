@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import UserAvatar from '@/Components/UserAvatar.vue';
 import { useLocale } from '@/composables/useLocale';
 import { 
     Lock, 
@@ -248,8 +249,13 @@ const submitBooking = () => {
                     <h3 class="text-lg font-bold text-white font-display">{{ t('chk_summary_title') }}</h3>
 
                     <div class="flex items-start gap-4 pb-6 border-b border-white/[0.08]">
-                        <div class="w-14 h-14 rounded-2xl overflow-hidden ring-2 ring-white/10 flex-shrink-0">
-                            <img :src="artisan.avatar" :alt="artisan.business_name" class="w-full h-full object-cover" />
+                        <div class="w-14 h-14 rounded-2xl overflow-hidden ring-2 ring-white/10 flex-shrink-0 bg-[#0B1117]">
+                            <UserAvatar
+                                :src="artisan.avatar"
+                                :name="artisan.business_name"
+                                :alt="artisan.business_name"
+                                text-class="text-sm"
+                            />
                         </div>
                         <div>
                             <h4 class="text-sm font-bold text-white">{{ service.title }}</h4>

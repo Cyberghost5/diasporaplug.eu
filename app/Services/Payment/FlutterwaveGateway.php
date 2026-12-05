@@ -4,6 +4,7 @@ namespace App\Services\Payment;
 
 use App\Exceptions\PaymentGatewayException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class FlutterwaveGateway extends AbstractPaymentGateway
@@ -169,6 +170,162 @@ class FlutterwaveGateway extends AbstractPaymentGateway
             'success' => true,
             'transfer_id' => (string) ($data['id'] ?? ($data['reference'] ?? uniqid())),
             'amount' => $amount,
+            'raw' => $response->json(),
+        ];
+    }
+
+    public function initializeSubscriptionCheckout(array $params): array
+    {
+        $isTrial = (bool) ($params['is_trial'] ?? false);
+        $checkoutParams = $params;
+        if ($isTrial) {
+            $checkoutParams['amount'] = 1.00;
+        }
+
+        $secretKey = $this->requireSecretKey('flutterwave_secret_key', config('services.flutterwave.secret_key'), 'Flutterwave');
+
+        $txRef = $checkoutParams['reference'] ?? 'flw_sub_' . Str::random(18);
+        $amount = (float) $checkoutParams['amount'];
+        $currency = strtoupper($checkoutParams['currency'] ?? 'EUR');
+
+        $payload = [
+            'tx_ref' => $txRef,
+            'amount' => $amount,
+            'currency' => $currency,
+            'redirect_url' => $checkoutParams['callback_url'],
+            'payment_options' => 'card',
+            'customer' => [
+                'email' => $checkoutParams['email'],
+                'name' => $checkoutParams['name'] ?? 'DiasporaPlug Vendor',
+                'phonenumber' => $checkoutParams['phone'] ?? null,
+            ],
+            'customizations' => [
+                'title' => $checkoutParams['title'] ?? 'DiasporaPlug Vendor Membership',
+                'description' => $isTrial
+                    ? 'Temporary €1.00 card verification hold (automatically refunded) to activate your 3-day trial.'
+                    : 'DiasporaPlug Vendor Membership Subscription',
+                'logo' => url('/images/logo.png'),
+            ],
+            'meta' => array_merge($checkoutParams['metadata'] ?? [], [
+                'is_trial_card_bind' => $isTrial,
+            ]),
+        ];
+
+        try {
+            $response = Http::withToken($secretKey)
+                ->acceptJson()
+                ->post("{$this->baseUrl}/payments", $payload);
+        } catch (\Throwable $e) {
+            throw new PaymentGatewayException('Unable to connect to Flutterwave Checkout: ' . $e->getMessage(), 0, $e);
+        }
+
+        if (! $response->successful() || $response->json('status') === 'error') {
+            $this->failApiError('Flutterwave', $response->json('message') ?? 'Failed to initialize Flutterwave transaction.');
+        }
+
+        $resData = $response->json('data') ?? [];
+
+        return [
+            'success' => true,
+            'gateway' => 'FLUTTERWAVE',
+            'reference' => $txRef,
+            'gateway_reference' => $txRef,
+            'redirect_url' => $resData['link'] ?? null,
+            'requires_redirect' => ! empty($resData['link']),
+            'raw' => $response->json(),
+        ];
+    }
+
+    public function verifySubscriptionCheckout(
+        string $referenceOrSessionId,
+        bool $isTrial,
+        float $expectedAmount,
+        string $expectedReference
+    ): array {
+        $verified = $this->verifyPayment($referenceOrSessionId);
+        $rawData = $verified['raw']['data'] ?? [];
+        $card = $rawData['card'] ?? [];
+        $customer = $rawData['customer'] ?? [];
+
+        $token = $card['token'] ?? null;
+        $matchesRef = empty($rawData['tx_ref']) || $rawData['tx_ref'] === $expectedReference;
+        $amountOk = ($verified['amount'] + 0.001) >= $expectedAmount;
+        $currencyOk = strtoupper($verified['currency'] ?? 'EUR') === 'EUR';
+
+        $isSuccess = $verified['success']
+            && $matchesRef
+            && $amountOk
+            && $currencyOk
+            && (! $isTrial || ! empty($token));
+
+        $verificationRefunded = false;
+        if ($isSuccess && $isTrial) {
+            try {
+                $this->refundPayment(
+                    (string) $verified['gateway_reference'],
+                    (float) $verified['amount'],
+                    (string) $verified['currency'],
+                    'DiasporaPlug trial card verification hold release'
+                );
+                $verificationRefunded = true;
+            } catch (\Throwable $e) {
+                Log::warning('Flutterwave trial card verification hold refund failed: ' . $e->getMessage(), [
+                    'reference' => $verified['gateway_reference'],
+                ]);
+            }
+        }
+
+        return [
+            'success' => $isSuccess,
+            'token' => $token,
+            'customer_id' => isset($customer['id']) ? (string) $customer['id'] : null,
+            'customer_email' => $customer['email'] ?? null,
+            'card_brand' => isset($card['type']) ? strtoupper($card['type']) : null,
+            'card_last4' => $card['last_4digits'] ?? null,
+            'gateway_reference' => (string) $verified['gateway_reference'],
+            'amount' => (float) $verified['amount'],
+            'currency' => strtoupper($verified['currency'] ?? 'EUR'),
+            'verification_refunded' => $verificationRefunded,
+            'status' => $verified['status'] ?? 'unknown',
+        ];
+    }
+
+    public function chargeSavedCard(array $params): array
+    {
+        $secretKey = $this->requireSecretKey('flutterwave_secret_key', config('services.flutterwave.secret_key'), 'Flutterwave');
+        $token = $params['token'] ?? null;
+        $email = $params['email'] ?? null;
+
+        if (empty($token) || empty($email)) {
+            throw new PaymentGatewayException('Bound Flutterwave card token or customer email is missing.');
+        }
+
+        try {
+            $response = Http::withToken($secretKey)
+                ->acceptJson()
+                ->post("{$this->baseUrl}/tokenized-charges", [
+                    'token' => $token,
+                    'currency' => strtoupper($params['currency'] ?? 'EUR'),
+                    'amount' => (float) $params['amount'],
+                    'email' => $email,
+                    'tx_ref' => $params['reference'] ?? ('flw_trial_' . Str::random(14)),
+                    'narration' => $params['description'] ?? 'DiasporaPlug Subscription Billing',
+                ]);
+        } catch (\Throwable $e) {
+            throw new PaymentGatewayException('Unable to charge bound Flutterwave card: ' . $e->getMessage(), 0, $e);
+        }
+
+        if (! $response->successful() || $response->json('status') === 'error') {
+            $this->failApiError('Flutterwave', $response->json('message') ?? 'Flutterwave tokenized charge failed.');
+        }
+
+        $data = $response->json('data') ?? [];
+
+        return [
+            'success' => ($data['status'] ?? '') === 'successful',
+            'gateway_reference' => (string) ($data['id'] ?? ($params['reference'] ?? '')),
+            'status' => $data['status'] ?? 'unknown',
+            'amount' => (float) ($data['amount'] ?? 0),
             'raw' => $response->json(),
         ];
     }

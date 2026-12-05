@@ -1,6 +1,7 @@
 <script setup>
 import { Link, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import UserAvatar from '@/Components/UserAvatar.vue';
 import { useLocale } from '@/composables/useLocale';
 import {
     ArrowLeft,
@@ -157,9 +158,12 @@ const statusBadgeClass = (status) => {
             <div class="p-6 rounded-3xl bg-[#070D12] border border-white/10 shadow-2xl">
                 <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                     <div class="flex items-start sm:items-center gap-4">
-                        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-brand-orange-500/30 to-brand-teal-500/30 border border-white/15 flex items-center justify-center text-xl font-black text-white overflow-hidden flex-shrink-0">
-                            <img v-if="user.avatar_url" :src="user.avatar_url" :alt="user.name" class="w-full h-full object-cover" />
-                            <span v-else>{{ user.name.charAt(0) }}</span>
+                        <div class="w-16 h-16 rounded-2xl border border-white/15 overflow-hidden flex-shrink-0">
+                            <UserAvatar
+                                :src="user.avatar_url"
+                                :name="user.name"
+                                text-class="text-xl"
+                            />
                         </div>
                         <div class="space-y-1">
                             <div class="flex flex-wrap items-center gap-2">

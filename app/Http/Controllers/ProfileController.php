@@ -31,13 +31,30 @@ class ProfileController extends Controller
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
         $validated = $request->validated();
-        $request->user()->fill($validated);
+        $user = $request->user();
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
+        $fillData = [
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+        ];
+
+        if (array_key_exists('preferred_locale', $validated)) {
+            $fillData['preferred_locale'] = $validated['preferred_locale'];
         }
 
-        $request->user()->save();
+        $user->fill($fillData);
+
+        if ($user->isDirty('email')) {
+            $user->email_verified_at = null;
+        }
+
+        $user->save();
+
+        if ($request->boolean('remove_avatar')) {
+            $user->removeAvatar();
+        } elseif ($request->hasFile('avatar')) {
+            $user->updateAvatarFromUpload($request->file('avatar'));
+        }
 
         if (array_key_exists('preferred_locale', $validated)) {
             if (empty($validated['preferred_locale'])) {

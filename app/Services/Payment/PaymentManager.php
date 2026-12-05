@@ -88,4 +88,36 @@ class PaymentManager
         $gateway = $this->getGateway($gatewayName);
         return $gateway->payoutArtisan($artisanData, $amount, $currency);
     }
+
+    /**
+     * Initialize hosted subscription checkout & card binding on the requested gateway.
+     */
+    public function initializeSubscriptionCheckout(array $params, ?string $gatewayName = null): array
+    {
+        $gateway = $this->getGateway($gatewayName);
+        return $gateway->initializeSubscriptionCheckout($params);
+    }
+
+    /**
+     * Verify completed subscription checkout & card binding on the designated gateway.
+     */
+    public function verifySubscriptionCheckout(
+        string $gatewayName,
+        string $referenceOrSessionId,
+        bool $isTrial,
+        float $expectedAmount,
+        string $expectedReference
+    ): array {
+        $gateway = $this->getGateway($gatewayName);
+        return $gateway->verifySubscriptionCheckout($referenceOrSessionId, $isTrial, $expectedAmount, $expectedReference);
+    }
+
+    /**
+     * Execute an off-session charge against a bound card/token on the designated gateway.
+     */
+    public function chargeSavedCard(string $gatewayName, array $params): array
+    {
+        $gateway = $this->getGateway($gatewayName);
+        return $gateway->chargeSavedCard($params);
+    }
 }

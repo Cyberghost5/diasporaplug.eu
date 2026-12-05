@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
+import UserAvatar from '@/Components/UserAvatar.vue';
 import { useLocale } from '@/composables/useLocale';
 import { 
     Search, 
@@ -511,8 +512,13 @@ const categoryIcons = {
                             </div>
 
                             <!-- Avatar -->
-                            <div class="absolute -bottom-3 left-4 w-12 h-12 rounded-2xl overflow-hidden ring-2 ring-[#0B1117] shadow-lg">
-                                <img :src="artisan.avatar" :alt="artisan.owner_name" class="w-full h-full object-cover" />
+                            <div class="absolute -bottom-3 left-4 w-12 h-12 rounded-2xl overflow-hidden ring-2 ring-[#0B1117] shadow-lg bg-[#0B1117]">
+                                <UserAvatar
+                                    :src="artisan.avatar"
+                                    :name="artisan.business_name || artisan.owner_name"
+                                    :alt="artisan.owner_name"
+                                    text-class="text-xs"
+                                />
                             </div>
                         </div>
 

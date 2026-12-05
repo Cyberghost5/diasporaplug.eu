@@ -55,6 +55,9 @@ class ChatController extends Controller
                 'partner_name' => $activeConversation->client_id === $user->id
                     ? ($activeConversation->artisanProfile?->business_name ?? 'Artisan')
                     : ($activeConversation->client?->name ?? 'Client'),
+                'partner_avatar' => $activeConversation->client_id === $user->id
+                    ? $activeConversation->artisanProfile?->user?->avatar_url
+                    : $activeConversation->client?->avatar_url,
                 'partner_role' => $activeConversation->client_id === $user->id ? 'Artisan Provider' : 'Client',
                 'partner_city' => $activeConversation->artisanProfile?->city,
                 'artisan_slug' => $activeConversation->artisanProfile?->slug,

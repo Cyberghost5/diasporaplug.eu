@@ -496,6 +496,7 @@ class AdminController extends Controller
                 'name' => $u->name,
                 'email' => $u->email,
                 'role' => $u->role,
+                'avatar_url' => $u->avatar_url,
                 'admin_role_name' => $u->isAdmin() ? ($u->adminRole?->name ?? 'Super Admin') : null,
                 'phone' => $u->phone,
                 'is_suspended' => (bool) $u->is_suspended,

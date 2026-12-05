@@ -258,7 +258,7 @@ class PublicPageController extends Controller
             'kyc_verified' => $p->isApproved(),
             'years_active' => $p->years_active,
             'response_time' => $p->response_time,
-            'avatar' => $p->user?->avatar_url ?? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
+            'avatar' => $p->user?->avatar_url,
             'cover_image' => $p->cover_image ?? 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80',
             'hourly_rate' => $p->hourly_rate,
             'member_discount_rate' => $p->member_discount_rate,

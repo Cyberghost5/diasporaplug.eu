@@ -1,8 +1,10 @@
 <script setup>
+import { computed, ref } from 'vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
+import UserAvatar from '@/Components/UserAvatar.vue';
 import { useLocale } from '@/composables/useLocale';
 import { Link, useForm, usePage } from '@inertiajs/vue3';
 
@@ -15,14 +17,59 @@ defineProps({
     },
 });
 
-const user = usePage().props.auth.user;
+const page = usePage();
+const user = computed(() => page.props.auth.user);
 const { localeMeta, t } = useLocale();
 
+const avatarPreview = ref(null);
+const avatarInput = ref(null);
+
 const form = useForm({
-    name: user.name,
-    email: user.email,
-    preferred_locale: user.preferred_locale ?? '',
+    _method: 'patch',
+    name: user.value.name,
+    email: user.value.email,
+    preferred_locale: user.value.preferred_locale ?? '',
+    avatar: null,
+    remove_avatar: false,
 });
+
+const displayAvatarSrc = computed(() => {
+    if (form.remove_avatar) return null;
+    return avatarPreview.value || user.value.avatar_url || null;
+});
+
+const handleAvatarChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    form.avatar = file;
+    form.remove_avatar = false;
+    form.clearErrors('avatar');
+    avatarPreview.value = URL.createObjectURL(file);
+};
+
+const clearAvatar = () => {
+    form.avatar = null;
+    form.remove_avatar = true;
+    avatarPreview.value = null;
+    if (avatarInput.value) {
+        avatarInput.value.value = '';
+    }
+};
+
+const submitProfile = () => {
+    form.post(route('profile.update'), {
+        forceFormData: true,
+        preserveScroll: true,
+        onSuccess: () => {
+            form.avatar = null;
+            form.remove_avatar = false;
+            avatarPreview.value = null;
+            if (avatarInput.value) {
+                avatarInput.value.value = '';
+            }
+        },
+    });
+};
 </script>
 
 <template>
@@ -38,9 +85,46 @@ const form = useForm({
         </header>
 
         <form
-            @submit.prevent="form.patch(route('profile.update'))"
+            @submit.prevent="submitProfile"
             class="mt-6 space-y-6"
         >
+            <!-- Profile Avatar Upload -->
+            <div>
+                <InputLabel :value="t('profile_avatar_label')" />
+                <div class="mt-2 flex flex-wrap items-center gap-4">
+                    <div class="w-16 h-16 rounded-2xl overflow-hidden ring-2 ring-white/15 shrink-0">
+                        <UserAvatar :src="displayAvatarSrc" :name="form.name || user.name" text-class="text-lg" />
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input
+                            ref="avatarInput"
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,image/jpg"
+                            class="hidden"
+                            @change="handleAvatarChange"
+                        />
+                        <button
+                            type="button"
+                            @click="avatarInput?.click()"
+                            class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-gray-200 transition-colors whitespace-nowrap"
+                        >
+                            {{ t('profile_avatar_upload_btn') }}
+                        </button>
+                        <button
+                            v-if="displayAvatarSrc"
+                            type="button"
+                            @click="clearAvatar"
+                            class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 transition-colors whitespace-nowrap"
+                        >
+                            {{ t('profile_avatar_remove_btn') }}
+                        </button>
+                    </div>
+                </div>
+                <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                    {{ t('profile_avatar_hint') }}
+                </p>
+                <InputError class="mt-2" :message="form.errors.avatar" />
+            </div>
             <div>
                 <InputLabel for="name" :value="t('name')" />
 

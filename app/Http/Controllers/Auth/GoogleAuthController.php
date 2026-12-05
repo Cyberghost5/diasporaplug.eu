@@ -80,10 +80,12 @@ class GoogleAuthController extends Controller
                 ]);
             }
 
+            $hasCustomLocalAvatar = str_starts_with((string) $user->avatar_url, '/storage/avatars/');
+
             $user->update([
                 'oauth_provider' => 'GOOGLE',
                 'oauth_id' => $googleUser->getId(),
-                'avatar_url' => $googleUser->getAvatar() ?: $user->avatar_url,
+                'avatar_url' => $hasCustomLocalAvatar ? $user->avatar_url : ($googleUser->getAvatar() ?: $user->avatar_url),
                 'email_verified_at' => $user->email_verified_at ?? now(),
             ]);
         } else {
@@ -102,7 +104,7 @@ class GoogleAuthController extends Controller
                 'role' => $role,
                 'preferred_currency' => 'EUR',
                 'preferred_locale' => $sessionPreferredLocale ?? LocaleService::localeForCity($city) ?? LocaleService::resolve($request)['locale'],
-                'avatar_url' => $googleUser->getAvatar() ?: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
+                'avatar_url' => $googleUser->getAvatar() ?: null,
             ]);
 
             WaitlistEntry::where('email', $email)->update([

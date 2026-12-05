@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
+import UserAvatar from '@/Components/UserAvatar.vue';
 import { useLocale } from '@/composables/useLocale';
 import { 
     Star, 
@@ -154,8 +155,13 @@ const page = usePage();
                     <div class="p-6 sm:p-8 rounded-3xl glass-panel shadow-2xl border border-white/10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
                         <!-- Left: Avatar & Details -->
                         <div class="flex flex-col sm:flex-row items-start sm:items-center gap-5">
-                            <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl overflow-hidden ring-4 ring-[#0B1117] shadow-2xl flex-shrink-0">
-                                <img :src="artisan.avatar" :alt="artisan.owner_name" class="w-full h-full object-cover" />
+                            <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl overflow-hidden ring-4 ring-[#0B1117] shadow-2xl flex-shrink-0 bg-[#0B1117]">
+                                <UserAvatar
+                                    :src="artisan.avatar"
+                                    :name="artisan.business_name || artisan.owner_name"
+                                    :alt="artisan.owner_name"
+                                    text-class="text-2xl"
+                                />
                             </div>
 
                             <div>

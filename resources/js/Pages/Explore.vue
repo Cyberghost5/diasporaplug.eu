@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
+import UserAvatar from '@/Components/UserAvatar.vue';
 import { useLocale } from '@/composables/useLocale';
 import { 
     Search, 
@@ -296,8 +297,13 @@ const resetFilters = () => {
                                 </div>
 
                                 <!-- Avatar -->
-                                <div :class="['absolute -bottom-3 left-5 w-14 h-14 rounded-2xl overflow-hidden shadow-xl', artisan.is_pro ? 'ring-2 ring-amber-400' : 'ring-2 ring-[#0B1117]']">
-                                    <img :src="artisan.avatar" :alt="artisan.owner_name" class="w-full h-full object-cover" />
+                                <div :class="['absolute -bottom-3 left-5 w-14 h-14 rounded-2xl overflow-hidden shadow-xl bg-[#0B1117]', artisan.is_pro ? 'ring-2 ring-amber-400' : 'ring-2 ring-[#0B1117]']">
+                                    <UserAvatar
+                                        :src="artisan.avatar"
+                                        :name="artisan.business_name || artisan.owner_name"
+                                        :alt="artisan.owner_name"
+                                        text-class="text-sm"
+                                    />
                                 </div>
                             </div>
 
@@ -405,7 +411,14 @@ const resetFilters = () => {
                             ]"
                         >
                             <div class="flex items-center gap-3">
-                                <img :src="artisan.avatar" :alt="artisan.owner_name" class="w-12 h-12 rounded-xl object-cover" />
+                                <div class="w-12 h-12 rounded-xl overflow-hidden shrink-0 bg-[#0B1117]">
+                                    <UserAvatar
+                                        :src="artisan.avatar"
+                                        :name="artisan.business_name || artisan.owner_name"
+                                        :alt="artisan.owner_name"
+                                        text-class="text-xs"
+                                    />
+                                </div>
                                 <div class="flex-1 min-w-0">
                                     <div class="flex items-center justify-between gap-2">
                                         <div class="flex items-center gap-1.5 min-w-0">
@@ -530,7 +543,13 @@ const resetFilters = () => {
                             class="absolute bottom-6 left-6 right-6 p-4 rounded-2xl bg-[#0B1117]/95 border border-brand-orange-500/50 shadow-2xl backdrop-blur-xl flex items-center justify-between animate-in slide-in-from-bottom-4 duration-300"
                         >
                             <div class="flex items-center gap-3">
-                                <img :src="activeMapPin.avatar" class="w-12 h-12 rounded-xl object-cover" />
+                                <div class="w-12 h-12 rounded-xl overflow-hidden shrink-0 bg-[#0B1117]">
+                                    <UserAvatar
+                                        :src="activeMapPin.avatar"
+                                        :name="activeMapPin.business_name || activeMapPin.owner_name"
+                                        text-class="text-xs"
+                                    />
+                                </div>
                                 <div>
                                     <h4 class="text-sm font-bold text-white">{{ activeMapPin.business_name }}</h4>
                                     <div class="text-xs text-slate-300">{{ activeMapPin.city }}, {{ activeMapPin.country }} • ★ {{ activeMapPin.rating }}</div>

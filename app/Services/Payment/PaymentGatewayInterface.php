@@ -51,4 +51,24 @@ interface PaymentGatewayInterface
      * Release funds / payout to an artisan.
      */
     public function payoutArtisan(array $artisanData, float $amount, string $currency): array;
+
+    /**
+     * Initialize a hosted subscription checkout session that captures/binds a reusable card.
+     */
+    public function initializeSubscriptionCheckout(array $params): array;
+
+    /**
+     * Verify a completed subscription checkout and return reusable card-binding details.
+     */
+    public function verifySubscriptionCheckout(
+        string $referenceOrSessionId,
+        bool $isTrial,
+        float $expectedAmount,
+        string $expectedReference
+    ): array;
+
+    /**
+     * Charge a previously bound card/authorization off-session (e.g. after trial expiration).
+     */
+    public function chargeSavedCard(array $params): array;
 }

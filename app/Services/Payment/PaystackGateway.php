@@ -4,6 +4,7 @@ namespace App\Services\Payment;
 
 use App\Exceptions\PaymentGatewayException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class PaystackGateway extends AbstractPaymentGateway
@@ -161,6 +162,146 @@ class PaystackGateway extends AbstractPaymentGateway
         return [
             'success' => true,
             'transfer_id' => $data['transfer_code'] ?? ($data['id'] ?? ('pst_tr_' . uniqid())),
+            'amount' => ($data['amount'] ?? 0) / 100,
+            'raw' => $response->json(),
+        ];
+    }
+
+    public function initializeSubscriptionCheckout(array $params): array
+    {
+        $secretKey = $this->requireSecretKey('paystack_secret_key', config('services.paystack.secret_key'), 'Paystack');
+        $isTrial = (bool) ($params['is_trial'] ?? false);
+        $reference = $params['reference'] ?? 'pst_sub_' . Str::random(18);
+        $chargeAmount = $isTrial ? 1.00 : (float) $params['amount'];
+        $currency = strtoupper($params['currency'] ?? 'EUR');
+
+        $payload = [
+            'email' => $params['email'],
+            'amount' => (int) round($chargeAmount * 100),
+            'currency' => $currency,
+            'reference' => $reference,
+            'callback_url' => $params['callback_url'],
+            'channels' => ['card'],
+            'metadata' => array_merge($params['metadata'] ?? [], [
+                'is_trial_card_bind' => $isTrial,
+            ]),
+        ];
+
+        try {
+            $response = Http::withToken($secretKey)
+                ->acceptJson()
+                ->post("{$this->baseUrl}/transaction/initialize", $payload);
+        } catch (\Throwable $e) {
+            throw new PaymentGatewayException('Unable to connect to Paystack Checkout: ' . $e->getMessage(), 0, $e);
+        }
+
+        if (! $response->successful() || $response->json('status') === false) {
+            $this->failApiError('Paystack', $response->json('message') ?? 'Failed to initialize Paystack transaction.');
+        }
+
+        $resData = $response->json('data') ?? [];
+
+        return [
+            'success' => true,
+            'gateway' => 'PAYSTACK',
+            'reference' => $reference,
+            'gateway_reference' => $resData['reference'] ?? $reference,
+            'access_code' => $resData['access_code'] ?? null,
+            'redirect_url' => $resData['authorization_url'] ?? null,
+            'requires_redirect' => ! empty($resData['authorization_url']),
+            'raw' => $response->json(),
+        ];
+    }
+
+    public function verifySubscriptionCheckout(
+        string $referenceOrSessionId,
+        bool $isTrial,
+        float $expectedAmount,
+        string $expectedReference
+    ): array {
+        $verified = $this->verifyPayment($referenceOrSessionId);
+        $rawData = $verified['raw']['data'] ?? [];
+        $auth = $rawData['authorization'] ?? [];
+        $customer = $rawData['customer'] ?? [];
+
+        $token = $auth['authorization_code'] ?? null;
+        $isReusable = (bool) ($auth['reusable'] ?? true);
+        $matchesRef = ($verified['gateway_reference'] ?? $expectedReference) === $expectedReference;
+        $amountOk = ($verified['amount'] + 0.001) >= $expectedAmount;
+        $currencyOk = strtoupper($verified['currency'] ?? 'EUR') === 'EUR';
+
+        $isSuccess = $verified['success']
+            && $matchesRef
+            && $amountOk
+            && $currencyOk
+            && (! $isTrial || (! empty($token) && $isReusable));
+
+        $verificationRefunded = false;
+        if ($isSuccess && $isTrial) {
+            try {
+                $this->refundPayment(
+                    (string) $verified['gateway_reference'],
+                    (float) $verified['amount'],
+                    (string) $verified['currency'],
+                    'DiasporaPlug trial card verification hold release'
+                );
+                $verificationRefunded = true;
+            } catch (\Throwable $e) {
+                Log::warning('Paystack trial card verification hold refund failed: ' . $e->getMessage(), [
+                    'reference' => $verified['gateway_reference'],
+                ]);
+            }
+        }
+
+        return [
+            'success' => $isSuccess,
+            'token' => $token,
+            'customer_id' => $customer['customer_code'] ?? null,
+            'customer_email' => $customer['email'] ?? null,
+            'card_brand' => isset($auth['brand']) ? strtoupper($auth['brand']) : (isset($auth['card_type']) ? strtoupper(trim($auth['card_type'])) : null),
+            'card_last4' => $auth['last4'] ?? null,
+            'gateway_reference' => (string) $verified['gateway_reference'],
+            'amount' => (float) $verified['amount'],
+            'currency' => strtoupper($verified['currency'] ?? 'EUR'),
+            'verification_refunded' => $verificationRefunded,
+            'status' => $verified['status'] ?? 'unknown',
+        ];
+    }
+
+    public function chargeSavedCard(array $params): array
+    {
+        $secretKey = $this->requireSecretKey('paystack_secret_key', config('services.paystack.secret_key'), 'Paystack');
+        $token = $params['token'] ?? null;
+        $email = $params['email'] ?? null;
+
+        if (empty($token) || empty($email)) {
+            throw new PaymentGatewayException('Bound Paystack card authorization or email is missing.');
+        }
+
+        try {
+            $response = Http::withToken($secretKey)
+                ->acceptJson()
+                ->post("{$this->baseUrl}/transaction/charge_authorization", [
+                    'authorization_code' => $token,
+                    'email' => $email,
+                    'amount' => (int) round(((float) $params['amount']) * 100),
+                    'currency' => strtoupper($params['currency'] ?? 'EUR'),
+                    'reference' => $params['reference'] ?? ('pst_trial_' . Str::random(14)),
+                ]);
+        } catch (\Throwable $e) {
+            throw new PaymentGatewayException('Unable to charge bound Paystack card: ' . $e->getMessage(), 0, $e);
+        }
+
+        if (! $response->successful() || $response->json('status') === false) {
+            $this->failApiError('Paystack', $response->json('message') ?? 'Paystack authorization charge failed.');
+        }
+
+        $data = $response->json('data') ?? [];
+
+        return [
+            'success' => ($data['status'] ?? '') === 'success',
+            'gateway_reference' => $data['reference'] ?? ($params['reference'] ?? null),
+            'status' => $data['status'] ?? 'unknown',
             'amount' => ($data['amount'] ?? 0) / 100,
             'raw' => $response->json(),
         ];

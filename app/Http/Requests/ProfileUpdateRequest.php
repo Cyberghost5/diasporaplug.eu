@@ -28,6 +28,8 @@ class ProfileUpdateRequest extends FormRequest
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
             'preferred_locale' => ['nullable', 'in:' . implode(',', array_keys(LocaleService::SUPPORTED_LOCALES))],
+            'avatar' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:4096'],
+            'remove_avatar' => ['nullable', 'boolean'],
         ];
     }
 }

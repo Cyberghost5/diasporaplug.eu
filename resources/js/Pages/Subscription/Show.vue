@@ -163,6 +163,9 @@ const handleCancel = () => {
                         <p class="text-xs text-slate-300 mt-1">
                             {{ t('sub_renewal_info', { date: subscription.current_period_end, gateway: subscription.gateway }) }}
                         </p>
+                        <p v-if="subscription.card_last4" class="text-[11px] text-emerald-300 font-semibold mt-1">
+                            {{ t('sub_bound_card', { brand: subscription.card_brand || 'CARD', last4: subscription.card_last4 }) }}
+                        </p>
                     </div>
 
                     <div class="text-left sm:text-right">
@@ -377,14 +380,19 @@ const handleCancel = () => {
                     </div>
                 </div>
 
+                <div class="p-3.5 rounded-2xl bg-white/[0.03] border border-white/10 text-[11px] text-slate-300 leading-relaxed">
+                    {{ t('sub_trial_card_notice') }}
+                </div>
+
                 <button
                     type="button"
                     @click="handleSubscribe"
                     :disabled="subscribeForm.processing"
-                    class="w-full py-4 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 via-orange-500 to-amber-500 hover:from-brand-orange-600 transition-all shadow-xl shadow-brand-orange-500/25 flex items-center justify-center gap-2"
+                    class="w-full py-4 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 via-orange-500 to-amber-500 hover:from-brand-orange-600 transition-all shadow-xl shadow-brand-orange-500/25 flex items-center justify-center gap-2 disabled:opacity-50"
                 >
-                    <Award class="w-4 h-4" />
-                    <span>
+                    <Award class="w-4 h-4 shrink-0" />
+                    <span v-if="subscribeForm.processing">{{ t('sub_redirecting_checkout') }}</span>
+                    <span v-else>
                         {{ subscription && subscription.is_active ? t('sub_update_plan_btn') : t('sub_activate_plan_btn', { tier: selectedTier === 'PRO_BUSINESS' ? t('sub_tier_pro') : t('sub_tier_standard') }) }}
                         ({{ formattedPrice(selectedTier, selectedInterval) }}/{{ selectedInterval === 'ANNUAL' ? t('sub_unit_yr') : t('sub_unit_mo') }})
                     </span>

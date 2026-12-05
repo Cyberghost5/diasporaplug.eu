@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ProfileTest extends TestCase
@@ -95,5 +97,43 @@ class ProfileTest extends TestCase
             ->assertRedirect('/profile');
 
         $this->assertNotNull($user->fresh());
+    }
+
+    public function test_user_can_upload_and_remove_avatar_on_profile_page(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create(['avatar_url' => null]);
+
+        $file = UploadedFile::fake()->image('avatar.png', 200, 200);
+
+        $uploadResponse = $this->actingAs($user)->post('/profile', [
+            '_method' => 'patch',
+            'name' => $user->name,
+            'email' => $user->email,
+            'avatar' => $file,
+        ]);
+
+        $uploadResponse->assertSessionHasNoErrors()->assertRedirect('/profile');
+
+        $user->refresh();
+        $this->assertNotNull($user->avatar_url);
+        $this->assertStringStartsWith('/storage/avatars/', $user->avatar_url);
+        $storedPath = str_replace('/storage/', '', $user->avatar_url);
+        Storage::disk('public')->assertExists($storedPath);
+
+        // Route serves stored avatar cleanly even without symlink
+        $this->get($user->avatar_url)->assertOk();
+
+        // Remove avatar
+        $removeResponse = $this->actingAs($user)->post('/profile', [
+            '_method' => 'patch',
+            'name' => $user->name,
+            'email' => $user->email,
+            'remove_avatar' => true,
+        ]);
+
+        $removeResponse->assertSessionHasNoErrors()->assertRedirect('/profile');
+        $this->assertNull($user->fresh()->avatar_url);
+        Storage::disk('public')->assertMissing($storedPath);
     }
 }

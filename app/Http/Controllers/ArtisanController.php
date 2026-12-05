@@ -103,6 +103,8 @@ class ArtisanController extends Controller
             'city' => 'required|string|max:100',
             'bio' => 'required|string|max:1000',
             'hourly_rate' => 'required|numeric|min:15|max:500',
+            'avatar' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:4096',
+            'remove_avatar' => 'nullable|boolean',
             'id_doc' => [
                 Rule::requiredIf(empty($profile->kyc_id_doc_path)),
                 'nullable',
@@ -142,6 +144,12 @@ class ArtisanController extends Controller
             'kyc_address_doc_path' => $addressPath,
             'kyc_status' => 'PENDING',
         ]);
+
+        if ($request->boolean('remove_avatar')) {
+            $user->removeAvatar();
+        } elseif ($request->hasFile('avatar')) {
+            $user->updateAvatarFromUpload($request->file('avatar'));
+        }
 
         // Attach default service if none exists
         if ($profile->services()->count() === 0) {

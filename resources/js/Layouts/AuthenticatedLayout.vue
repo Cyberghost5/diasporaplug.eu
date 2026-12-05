@@ -5,6 +5,7 @@ import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
 import LanguageSwitcher from '@/Components/LanguageSwitcher.vue';
 import CookieConsentBanner from '@/Components/CookieConsentBanner.vue';
+import UserAvatar from '@/Components/UserAvatar.vue';
 import { useLocale } from '@/composables/useLocale';
 import { Link } from '@inertiajs/vue3';
 import { 
@@ -128,8 +129,12 @@ const { t } = useLocale();
                                         type="button"
                                         class="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/[0.05] transition-colors border border-white/10 whitespace-nowrap shrink-0"
                                     >
-                                        <div class="w-6 h-6 rounded-lg bg-brand-orange-500/20 text-brand-orange-400 font-bold flex items-center justify-center text-xs shrink-0">
-                                            {{ $page.props.auth.user.name.charAt(0) }}
+                                        <div class="w-6 h-6 rounded-lg overflow-hidden shrink-0 ring-1 ring-white/15">
+                                            <UserAvatar
+                                                :src="$page.props.auth.user.avatar_url"
+                                                :name="$page.props.auth.user.name"
+                                                text-class="text-[10px]"
+                                            />
                                         </div>
                                         <span class="max-w-[130px] truncate">{{ $page.props.auth.user.name }}</span>
                                         <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/[0.06] font-bold text-slate-400 uppercase whitespace-nowrap shrink-0">

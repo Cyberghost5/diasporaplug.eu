@@ -10,7 +10,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class User extends Authenticatable implements MustVerifyEmail, HasLocalePreference
@@ -230,5 +232,41 @@ class User extends Authenticatable implements MustVerifyEmail, HasLocalePreferen
     public function affiliateReferral(): HasOne
     {
         return $this->hasOne(AffiliateReferral::class, 'referred_user_id');
+    }
+
+    /**
+     * Store a newly uploaded avatar on the public disk and remove any previous local avatar.
+     */
+    public function updateAvatarFromUpload(UploadedFile $file): string
+    {
+        $this->deleteLocalAvatarFile();
+
+        $path = $file->store('avatars', 'public');
+        $url = '/storage/' . ltrim($path, '/');
+
+        $this->forceFill(['avatar_url' => $url])->save();
+
+        return $url;
+    }
+
+    /**
+     * Clear the user's avatar URL and delete any locally stored avatar file.
+     */
+    public function removeAvatar(): void
+    {
+        $this->deleteLocalAvatarFile();
+        $this->forceFill(['avatar_url' => null])->save();
+    }
+
+    /**
+     * Delete the current local avatar file if one exists under /storage/avatars/.
+     */
+    protected function deleteLocalAvatarFile(): void
+    {
+        $current = (string) $this->avatar_url;
+        if (str_starts_with($current, '/storage/avatars/')) {
+            $relative = ltrim(Str::after($current, '/storage/'), '/');
+            Storage::disk('public')->delete($relative);
+        }
     }
 }

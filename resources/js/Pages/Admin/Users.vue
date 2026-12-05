@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue';
 import { Head, Link, useForm, router } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import UserAvatar from '@/Components/UserAvatar.vue';
 import { useLocale } from '@/composables/useLocale';
 import { 
     Users, 
@@ -138,8 +139,12 @@ const roleLabel = (user) => {
                             >
                                 <td class="p-4">
                                     <Link :href="route('admin.users.show', user.id)" @click.stop class="flex items-center gap-3">
-                                        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-brand-orange-500/20 to-brand-teal-500/20 text-white font-bold flex items-center justify-center text-xs border border-white/10">
-                                            {{ user.name.charAt(0) }}
+                                        <div class="w-8 h-8 rounded-xl overflow-hidden border border-white/10 shrink-0">
+                                            <UserAvatar
+                                                :src="user.avatar_url"
+                                                :name="user.name"
+                                                text-class="text-xs"
+                                            />
                                         </div>
                                         <div>
                                             <div class="font-bold text-white group-hover:text-amber-300 transition-colors">{{ user.name }}</div>

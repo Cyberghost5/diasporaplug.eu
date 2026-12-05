@@ -2,6 +2,7 @@
 import { ref, nextTick, watch, onMounted, onBeforeUnmount } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import UserAvatar from '@/Components/UserAvatar.vue';
 import { useLocale } from '@/composables/useLocale';
 import { 
     MessageSquare, 
@@ -345,8 +346,12 @@ function formatPartnerRole(role) {
                             <!-- Avatar / Initials -->
                             <div class="relative flex-shrink-0">
                                 <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-brand-teal-500 to-brand-orange-500 p-0.5 shadow-md">
-                                    <div class="w-full h-full bg-[#070D12] rounded-2xl flex items-center justify-center font-bold text-white text-sm">
-                                        {{ convo.partner_name.charAt(0) }}
+                                    <div class="w-full h-full bg-[#070D12] rounded-[14px] overflow-hidden">
+                                        <UserAvatar
+                                            :src="convo.partner_avatar"
+                                            :name="convo.partner_name"
+                                            text-class="text-sm"
+                                        />
                                     </div>
                                 </div>
                                 <span v-if="convo.unread_count > 0" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-brand-orange-500 text-white text-[10px] font-black flex items-center justify-center shadow-lg animate-pulse">
@@ -384,8 +389,12 @@ function formatPartnerRole(role) {
                         <!-- Top Partner Header -->
                         <div class="p-4 border-b border-white/10 flex items-center justify-between bg-[#070D12]/90 backdrop-blur-md">
                             <div class="flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-2xl bg-brand-teal-500/20 text-brand-teal-300 font-bold flex items-center justify-center text-sm border border-brand-teal-500/30">
-                                    {{ activeConversation.partner_name.charAt(0) }}
+                                <div class="w-10 h-10 rounded-2xl overflow-hidden border border-brand-teal-500/30 shrink-0">
+                                    <UserAvatar
+                                        :src="activeConversation.partner_avatar"
+                                        :name="activeConversation.partner_name"
+                                        text-class="text-sm"
+                                    />
                                 </div>
                                 <div>
                                     <div class="flex items-center gap-2">

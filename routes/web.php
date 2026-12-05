@@ -38,6 +38,17 @@ Route::get('/privacy', [PublicPageController::class, 'privacy'])->name('privacy'
 Route::get('/terms', [PublicPageController::class, 'terms'])->name('terms');
 Route::get('/cookies', [PublicPageController::class, 'cookies'])->name('cookies');
 
+// Fallback media route for uploaded user/artisan avatars when storage symlink is unavailable
+Route::get('/storage/avatars/{filename}', function (string $filename) {
+    $safeName = basename($filename);
+    abort_unless(preg_match('/^[A-Za-z0-9._-]+$/', $safeName) === 1, 404);
+
+    $relativePath = 'avatars/' . $safeName;
+    abort_unless(\Illuminate\Support\Facades\Storage::disk('public')->exists($relativePath), 404);
+
+    return \Illuminate\Support\Facades\Storage::disk('public')->response($relativePath);
+})->name('avatars.show');
+
 // Authenticated Client & Provider Routes (Email Verification Required)
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', function () {
@@ -55,6 +66,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Client Subscriptions
     Route::get('/subscription', [SubscriptionController::class, 'show'])->name('subscription.show');
     Route::post('/subscription', [SubscriptionController::class, 'subscribe'])->name('subscription.subscribe');
+    Route::get('/subscription/callback', [SubscriptionController::class, 'callback'])->name('subscription.callback');
     Route::post('/subscription/cancel', [SubscriptionController::class, 'cancel'])->name('subscription.cancel');
 
     // In-App Messaging

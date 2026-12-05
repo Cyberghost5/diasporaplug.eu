@@ -154,6 +154,54 @@ class AuthAndOnboardingTest extends TestCase
         Storage::disk('local')->assertExists($profile->kyc_address_doc_path);
     }
 
+    public function test_registered_user_starts_with_no_default_image_avatar_and_can_upload_on_business_setup(): void
+    {
+        Storage::fake('public');
+
+        $registerResponse = $this->post('/register', [
+            'name' => 'Kemi Adeyemi',
+            'email' => 'kemi.noavatar@example.com',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+            'role' => 'ARTISAN',
+            'business_name' => 'Kemi Styles',
+            'city' => 'Paris',
+        ]);
+
+        $registerResponse->assertRedirect(route('artisan.onboarding', absolute: false));
+        $artisanUser = User::where('email', 'kemi.noavatar@example.com')->firstOrFail();
+        $this->assertNull($artisanUser->avatar_url);
+
+        $artisanUser->markEmailAsVerified();
+
+        $category = Category::create([
+            'name' => 'Hair Braiding',
+            'slug' => 'hair-braiding-avatar-test',
+            'starting_price' => 45,
+        ]);
+
+        $avatarFile = UploadedFile::fake()->image('logo.jpg', 250, 250);
+        $idFile = UploadedFile::fake()->create('id.pdf', 300, 'application/pdf');
+        $addressFile = UploadedFile::fake()->image('address.png');
+
+        $onboardResponse = $this->actingAs($artisanUser)->post('/artisan/kyc', [
+            'business_name' => 'Kemi Styles Paris',
+            'category_id' => $category->id,
+            'city' => 'Paris',
+            'bio' => 'Protective braids and silk presses.',
+            'hourly_rate' => 45,
+            'avatar' => $avatarFile,
+            'id_doc' => $idFile,
+            'address_doc' => $addressFile,
+        ]);
+
+        $onboardResponse->assertRedirect(route('artisan.dashboard', absolute: false));
+        $artisanUser->refresh();
+        $this->assertNotNull($artisanUser->avatar_url);
+        $this->assertStringStartsWith('/storage/avatars/', $artisanUser->avatar_url);
+        Storage::disk('public')->assertExists(str_replace('/storage/', '', $artisanUser->avatar_url));
+    }
+
     public function test_artisan_cannot_submit_kyc_for_compliance_without_documents(): void
     {
         $category = Category::create([

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\ArtisanProfile;
 use App\Models\PlatformSetting;
 use App\Models\Subscription;
+use App\Models\SubscriptionCheckout;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -22,26 +23,6 @@ class ThreeTierPricingTest extends TestCase
         PlatformSetting::set('stripe_secret_key', 'sk_test_stripe_configured_123');
         PlatformSetting::set('paystack_secret_key', 'sk_test_paystack_configured_123');
         PlatformSetting::set('flutterwave_secret_key', 'FLWSECK_TEST_configured_123');
-
-        Http::fake([
-            'https://api.stripe.com/v1/payment_intents*' => Http::response([
-                'id' => 'pi_sub_stripe_001',
-                'client_secret' => 'pi_sub_secret_001',
-                'status' => 'succeeded',
-            ], 200),
-            'https://api.paystack.co/transaction/initialize' => Http::response([
-                'status' => true,
-                'data' => [
-                    'reference' => 'pst_sub_001',
-                    'access_code' => 'acc_sub_001',
-                    'authorization_url' => 'https://checkout.paystack.com/sub001',
-                ],
-            ], 200),
-            'https://api.flutterwave.com/v3/payments' => Http::response([
-                'status' => 'success',
-                'data' => ['link' => 'https://checkout.flutterwave.com/v3/sub001'],
-            ], 200),
-        ]);
     }
 
     public function test_pricing_page_exposes_all_three_tiers_in_eur(): void
@@ -63,7 +44,7 @@ class ThreeTierPricingTest extends TestCase
         );
     }
 
-    public function test_artisan_can_subscribe_to_standard_vendor_monthly_with_three_day_trial(): void
+    public function test_subscribing_redirects_to_checkout_without_premature_upgrade_and_activates_only_after_verification(): void
     {
         $artisan = User::factory()->create([
             'role' => 'ARTISAN',
@@ -72,41 +53,295 @@ class ThreeTierPricingTest extends TestCase
 
         $profile = ArtisanProfile::create([
             'user_id' => $artisan->id,
-            'business_name' => 'Aso Couture Studio',
-            'slug' => 'aso-couture-studio',
+            'business_name' => 'Kemi Atelier',
+            'slug' => 'kemi-atelier',
             'city' => 'Paris',
             'kyc_status' => 'APPROVED',
             'is_featured' => false,
         ]);
 
-        $response = $this->actingAs($artisan)->post('/subscription', [
-            'tier' => Subscription::TIER_STANDARD_VENDOR,
-            'plan_interval' => 'MONTHLY',
-            'gateway' => 'STRIPE',
+        Http::fake([
+            'https://api.flutterwave.com/v3/payments' => Http::response([
+                'status' => 'success',
+                'data' => ['link' => 'https://checkout.flutterwave.com/v3/sub001'],
+            ], 200),
+            'https://api.flutterwave.com/v3/transactions/*/verify*' => function ($request) {
+                $checkout = SubscriptionCheckout::where('gateway', 'FLUTTERWAVE')->latest('id')->first();
+                return Http::response([
+                    'status' => 'success',
+                    'data' => [
+                        'id' => 778899,
+                        'tx_ref' => $checkout->reference,
+                        'amount' => 1.00,
+                        'currency' => 'EUR',
+                        'status' => 'successful',
+                        'card' => [
+                            'token' => 'flw-t1nf-bound-card-999',
+                            'type' => 'MASTERCARD',
+                            'last_4digits' => '4444',
+                        ],
+                        'customer' => [
+                            'id' => 9001,
+                            'email' => 'kemi@example.com',
+                        ],
+                    ],
+                ], 200);
+            },
+            'https://api.flutterwave.com/v3/transactions/778899/refund' => Http::response([
+                'status' => 'success',
+                'data' => ['id' => 554433, 'amount' => 1.00],
+            ], 200),
         ]);
 
-        $response->assertRedirect();
-        $this->assertDatabaseHas('subscriptions', [
-            'user_id' => $artisan->id,
-            'tier' => Subscription::TIER_STANDARD_VENDOR,
+        // 1. Initiate checkout -> redirects to Flutterwave; MUST NOT upgrade user yet!
+        $initResponse = $this->actingAs($artisan)->post('/subscription', [
+            'tier' => Subscription::TIER_PRO_BUSINESS,
             'plan_interval' => 'MONTHLY',
-            'region' => 'EUR',
-            'gateway' => 'STRIPE',
-            'status' => 'ACTIVE',
+            'gateway' => 'FLUTTERWAVE',
         ]);
 
-        $sub = $artisan->subscriptions()->first();
+        $initResponse->assertRedirect('https://checkout.flutterwave.com/v3/sub001');
+        $this->assertDatabaseMissing('subscriptions', ['user_id' => $artisan->id]);
+        $this->assertFalse((bool) $profile->fresh()->is_featured);
+
+        $checkout = SubscriptionCheckout::where('user_id', $artisan->id)->firstOrFail();
+        $this->assertTrue((bool) $checkout->is_trial);
+        $this->assertEquals(1.00, (float) $checkout->verification_amount);
+        $this->assertEquals('PENDING', $checkout->status);
+
+        // 2. Canceling checkout -> MUST NOT activate or upgrade user
+        $cancelResponse = $this->actingAs($artisan)->get(route('subscription.callback', [
+            'reference' => $checkout->reference,
+            'status' => 'cancelled',
+        ]));
+
+        $cancelResponse->assertRedirect(route('subscription.show'));
+        $cancelResponse->assertSessionHasErrors('gateway');
+        $this->assertDatabaseMissing('subscriptions', ['user_id' => $artisan->id]);
+        $this->assertFalse((bool) $profile->fresh()->is_featured);
+
+        // 3. Re-initiate checkout and complete verified Flutterwave callback
+        $this->actingAs($artisan)->post('/subscription', [
+            'tier' => Subscription::TIER_PRO_BUSINESS,
+            'plan_interval' => 'MONTHLY',
+            'gateway' => 'FLUTTERWAVE',
+        ])->assertRedirect('https://checkout.flutterwave.com/v3/sub001');
+
+        $secondCheckout = SubscriptionCheckout::where('user_id', $artisan->id)->latest('id')->firstOrFail();
+
+        $callbackResponse = $this->actingAs($artisan)->get(route('subscription.callback', [
+            'reference' => $secondCheckout->reference,
+            'tx_ref' => $secondCheckout->reference,
+            'transaction_id' => '778899',
+            'status' => 'successful',
+        ]));
+
+        $callbackResponse->assertRedirect(route('subscription.show'));
+        $callbackResponse->assertSessionHas('status');
+
+        $sub = $artisan->subscriptions()->firstOrFail();
+        $this->assertEquals(Subscription::TIER_PRO_BUSINESS, $sub->tier);
+        $this->assertEquals('FLUTTERWAVE', $sub->gateway);
+        $this->assertEquals('ACTIVE', $sub->status);
+        $this->assertEquals('flw-t1nf-bound-card-999', $sub->gateway_payment_method_token);
+        $this->assertEquals('4444', $sub->card_last4);
         $this->assertNotNull($sub->trial_ends_at);
+        $this->assertNull($sub->trial_charged_at);
+        $this->assertEquals(4.99, (float) $sub->next_charge_amount);
+        $this->assertTrue((bool) $profile->fresh()->is_featured);
+
+        // Ensure €1.00 trial verification hold refund ran
+        Http::assertSent(fn ($req) => str_contains($req->url(), '/transactions/778899/refund'));
+    }
+
+    public function test_stripe_and_paystack_bind_cards_on_trial_and_auto_charge_when_trial_ends(): void
+    {
+        // A. STRIPE Setup Checkout -> 0 EUR card bind -> auto-charge after 3 days
+        $stripeArtisan = User::factory()->create(['role' => 'ARTISAN', 'email_verified_at' => now()]);
+        $stripeProfile = ArtisanProfile::create([
+            'user_id' => $stripeArtisan->id,
+            'business_name' => 'Aso Couture Studio',
+            'slug' => 'aso-couture-studio',
+            'city' => 'Paris',
+            'kyc_status' => 'APPROVED',
+        ]);
+
+        // B. PAYSTACK Checkout -> 1 EUR verification refund -> auto-charge after 3 days
+        $paystackArtisan = User::factory()->create(['role' => 'ARTISAN', 'email_verified_at' => now()]);
+        $paystackProfile = ArtisanProfile::create([
+            'user_id' => $paystackArtisan->id,
+            'business_name' => 'Lagos Beats EU',
+            'slug' => 'lagos-beats-eu',
+            'city' => 'London',
+            'kyc_status' => 'APPROVED',
+        ]);
+
+        Http::fake([
+            'https://api.stripe.com/v1/customers' => Http::response(['id' => 'cus_stripe_bind_1'], 200),
+            'https://api.stripe.com/v1/checkout/sessions' => Http::response([
+                'id' => 'cs_test_setup_001',
+                'url' => 'https://checkout.stripe.com/c/pay/cs_test_setup_001',
+            ], 200),
+            'https://api.stripe.com/v1/checkout/sessions/cs_test_setup_001*' => function () {
+                $co = SubscriptionCheckout::where('gateway', 'STRIPE')->latest('id')->first();
+                return Http::response([
+                    'id' => 'cs_test_setup_001',
+                    'status' => 'complete',
+                    'customer' => 'cus_stripe_bind_1',
+                    'currency' => 'eur',
+                    'metadata' => ['reference' => $co->reference],
+                    'setup_intent' => [
+                        'status' => 'succeeded',
+                        'payment_method' => [
+                            'id' => 'pm_stripe_bound_001',
+                            'card' => ['brand' => 'visa', 'last4' => '4242'],
+                        ],
+                    ],
+                ], 200);
+            },
+            'https://api.stripe.com/v1/payment_intents' => Http::response([
+                'id' => 'pi_offsession_001',
+                'status' => 'succeeded',
+                'amount' => 299,
+            ], 200),
+
+            'https://api.paystack.co/transaction/initialize' => Http::response([
+                'status' => true,
+                'data' => [
+                    'reference' => 'pst_sub_init',
+                    'access_code' => 'acc_001',
+                    'authorization_url' => 'https://checkout.paystack.com/sub001',
+                ],
+            ], 200),
+            'https://api.paystack.co/transaction/verify/*' => function () {
+                $co = SubscriptionCheckout::where('gateway', 'PAYSTACK')->latest('id')->first();
+                return Http::response([
+                    'status' => true,
+                    'data' => [
+                        'status' => 'success',
+                        'amount' => 100,
+                        'currency' => 'EUR',
+                        'reference' => $co->reference,
+                        'authorization' => [
+                            'authorization_code' => 'AUTH_paystack_bound_001',
+                            'reusable' => true,
+                            'brand' => 'mastercard',
+                            'last4' => '5100',
+                        ],
+                        'customer' => [
+                            'customer_code' => 'CUS_pst_001',
+                            'email' => 'lagos@example.com',
+                        ],
+                    ],
+                ], 200);
+            },
+            'https://api.paystack.co/refund' => Http::response([
+                'status' => true,
+                'data' => ['id' => 1002, 'amount' => 100],
+            ], 200),
+            'https://api.paystack.co/transaction/charge_authorization' => Http::response([
+                'status' => true,
+                'data' => [
+                    'status' => 'success',
+                    'reference' => 'pst_trial_charged_001',
+                    'amount' => 499,
+                ],
+            ], 200),
+        ]);
+
+        // Complete Stripe trial bind
+        $this->actingAs($stripeArtisan)->post('/subscription', [
+            'tier' => Subscription::TIER_STANDARD_VENDOR,
+            'plan_interval' => 'MONTHLY',
+            'gateway' => 'STRIPE',
+        ])->assertRedirect('https://checkout.stripe.com/c/pay/cs_test_setup_001');
+
+        $stripeCo = SubscriptionCheckout::where('user_id', $stripeArtisan->id)->firstOrFail();
+        $this->actingAs($stripeArtisan)->get(route('subscription.callback', [
+            'reference' => $stripeCo->reference,
+            'session_id' => 'cs_test_setup_001',
+        ]))->assertRedirect(route('subscription.show'));
+
+        // Complete Paystack trial bind
+        $this->actingAs($paystackArtisan)->post('/subscription', [
+            'tier' => Subscription::TIER_PRO_BUSINESS,
+            'plan_interval' => 'MONTHLY',
+            'gateway' => 'PAYSTACK',
+        ])->assertRedirect('https://checkout.paystack.com/sub001');
+
+        $paystackCo = SubscriptionCheckout::where('user_id', $paystackArtisan->id)->firstOrFail();
+        $this->actingAs($paystackArtisan)->get(route('subscription.callback', [
+            'reference' => $paystackCo->reference,
+            'trxref' => $paystackCo->reference,
+        ]))->assertRedirect(route('subscription.show'));
+
+        $stripeSub = $stripeArtisan->subscriptions()->firstOrFail();
+        $paystackSub = $paystackArtisan->subscriptions()->firstOrFail();
+
+        $this->assertEquals('pm_stripe_bound_001', $stripeSub->gateway_payment_method_token);
+        $this->assertEquals('AUTH_paystack_bound_001', $paystackSub->gateway_payment_method_token);
+        $this->assertNull($stripeSub->trial_charged_at);
+        $this->assertNull($paystackSub->trial_charged_at);
+        $this->assertFalse((bool) $stripeProfile->fresh()->is_featured);
+        $this->assertTrue((bool) $paystackProfile->fresh()->is_featured);
+
+        // Travel past 3-day trial and execute scheduled charge command
+        $this->travel(4)->days();
+
+        $this->artisan('subscriptions:charge-due-trials')->assertExitCode(0);
+
+        $this->assertNotNull($stripeSub->fresh()->trial_charged_at);
+        $this->assertNotNull($paystackSub->fresh()->trial_charged_at);
+        $this->assertEquals('ACTIVE', $stripeSub->fresh()->status);
+        $this->assertEquals('ACTIVE', $paystackSub->fresh()->status);
+    }
+
+    public function test_failed_trial_end_charge_marks_subscription_past_due_and_disables_featured(): void
+    {
+        $artisan = User::factory()->create(['role' => 'ARTISAN', 'email_verified_at' => now()]);
+        $profile = ArtisanProfile::create([
+            'user_id' => $artisan->id,
+            'business_name' => 'Adire Fashion Hub',
+            'slug' => 'adire-fashion-hub',
+            'city' => 'Berlin',
+            'kyc_status' => 'APPROVED',
+            'is_featured' => true,
+        ]);
+
+        $sub = Subscription::create([
+            'user_id' => $artisan->id,
+            'tier' => Subscription::TIER_PRO_BUSINESS,
+            'region' => 'EUR',
+            'gateway' => 'FLUTTERWAVE',
+            'gateway_payment_method_token' => 'flw-expired-card',
+            'gateway_customer_email' => 'adire@example.com',
+            'stripe_subscription_id' => 'flw_sub_pastdue_test',
+            'plan_interval' => 'MONTHLY',
+            'status' => 'ACTIVE',
+            'current_period_start' => now()->subDays(4),
+            'current_period_end' => now()->addDays(26),
+            'trial_ends_at' => now()->subHour(),
+            'next_charge_amount' => 4.99,
+            'trial_charged_at' => null,
+        ]);
+
+        Http::fake([
+            'https://api.flutterwave.com/v3/tokenized-charges' => Http::response([
+                'status' => 'error',
+                'message' => 'Insufficient funds on bound card.',
+            ], 400),
+        ]);
+
+        $this->artisan('subscriptions:charge-due-trials')->assertExitCode(0);
+
+        $this->assertEquals('PAST_DUE', $sub->fresh()->status);
+        $this->assertNull($sub->fresh()->trial_charged_at);
         $this->assertFalse((bool) $profile->fresh()->is_featured);
     }
 
-    public function test_artisan_can_upgrade_to_pro_business_and_downgrade_or_cancel(): void
+    public function test_artisan_can_upgrade_after_verified_checkout_and_cancel_subscription(): void
     {
-        $artisan = User::factory()->create([
-            'role' => 'ARTISAN',
-            'email_verified_at' => now(),
-        ]);
-
+        $artisan = User::factory()->create(['role' => 'ARTISAN', 'email_verified_at' => now()]);
         $profile = ArtisanProfile::create([
             'user_id' => $artisan->id,
             'business_name' => 'Jollof Express Studio',
@@ -118,38 +353,55 @@ class ThreeTierPricingTest extends TestCase
             'is_featured' => false,
         ]);
 
-        // Upgrade to Pro Business (Paystack, EUR)
+        Http::fake([
+            'https://api.paystack.co/transaction/initialize' => Http::response([
+                'status' => true,
+                'data' => [
+                    'reference' => 'pst_upgrade_001',
+                    'authorization_url' => 'https://checkout.paystack.com/upgrade001',
+                ],
+            ], 200),
+            'https://api.paystack.co/transaction/verify/*' => function () {
+                $co = SubscriptionCheckout::where('gateway', 'PAYSTACK')->latest('id')->first();
+                return Http::response([
+                    'status' => true,
+                    'data' => [
+                        'status' => 'success',
+                        'amount' => 4499,
+                        'currency' => 'EUR',
+                        'reference' => $co->reference,
+                        'authorization' => [
+                            'authorization_code' => 'AUTH_annual_001',
+                            'reusable' => true,
+                            'brand' => 'visa',
+                            'last4' => '1111',
+                        ],
+                        'customer' => ['customer_code' => 'CUS_annual_1', 'email' => 'jollof@example.com'],
+                    ],
+                ], 200);
+            },
+        ]);
+
         $this->actingAs($artisan)->post('/subscription', [
             'tier' => Subscription::TIER_PRO_BUSINESS,
             'plan_interval' => 'ANNUAL',
             'gateway' => 'PAYSTACK',
-        ])->assertRedirect();
+        ])->assertRedirect('https://checkout.paystack.com/upgrade001');
+
+        $co = SubscriptionCheckout::where('user_id', $artisan->id)->firstOrFail();
+
+        $this->actingAs($artisan)->get(route('subscription.callback', [
+            'reference' => $co->reference,
+            'trxref' => $co->reference,
+        ]))->assertRedirect(route('subscription.show'));
 
         $this->assertDatabaseHas('subscriptions', [
             'user_id' => $artisan->id,
             'tier' => Subscription::TIER_PRO_BUSINESS,
             'plan_interval' => 'ANNUAL',
-            'region' => 'EUR',
-            'gateway' => 'PAYSTACK',
             'status' => 'ACTIVE',
         ]);
         $this->assertTrue((bool) $profile->fresh()->is_featured);
-
-        // Downgrade to Standard Vendor (Flutterwave, EUR)
-        $this->actingAs($artisan)->post('/subscription', [
-            'tier' => Subscription::TIER_STANDARD_VENDOR,
-            'plan_interval' => 'MONTHLY',
-            'gateway' => 'FLUTTERWAVE',
-        ])->assertRedirect();
-
-        $this->assertDatabaseHas('subscriptions', [
-            'user_id' => $artisan->id,
-            'tier' => Subscription::TIER_STANDARD_VENDOR,
-            'region' => 'EUR',
-            'gateway' => 'FLUTTERWAVE',
-            'status' => 'ACTIVE',
-        ]);
-        $this->assertFalse((bool) $profile->fresh()->is_featured);
 
         // Cancel anytime
         $this->actingAs($artisan)->post('/subscription/cancel')->assertRedirect();
@@ -158,6 +410,7 @@ class ThreeTierPricingTest extends TestCase
             'user_id' => $artisan->id,
             'status' => 'CANCELED',
         ]);
+        $this->assertFalse((bool) $profile->fresh()->is_featured);
     }
 
     public function test_normal_client_cannot_subscribe_to_paid_vendor_tier_directly(): void
@@ -174,9 +427,7 @@ class ThreeTierPricingTest extends TestCase
         ]);
 
         $response->assertSessionHasErrors('tier');
-        $this->assertDatabaseMissing('subscriptions', [
-            'user_id' => $client->id,
-        ]);
+        $this->assertDatabaseMissing('subscriptions', ['user_id' => $client->id]);
     }
 
     public function test_client_cannot_switch_to_vendor_without_permanent_switch_confirmation(): void
@@ -251,7 +502,6 @@ class ThreeTierPricingTest extends TestCase
             'is_active' => true,
         ]);
 
-        // Even if standard artisan was marked featured on KYC approval, is_pro must remain false
         ArtisanProfile::create([
             'user_id' => $standardUser->id,
             'business_name' => 'Regular Shop Berlin',
@@ -307,8 +557,6 @@ class ThreeTierPricingTest extends TestCase
             $response->assertSessionHasErrors('gateway');
         }
 
-        $this->assertDatabaseMissing('subscriptions', [
-            'user_id' => $artisan->id,
-        ]);
+        $this->assertDatabaseMissing('subscriptions', ['user_id' => $artisan->id]);
     }
 }

@@ -1,7 +1,8 @@
 <script setup>
 import { ref, computed } from 'vue';
-import { Head, useForm, Link } from '@inertiajs/vue3';
+import { Head, useForm, usePage, Link } from '@inertiajs/vue3';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
+import UserAvatar from '@/Components/UserAvatar.vue';
 import { useLocale } from '@/composables/useLocale';
 import { 
     ShieldCheck, 
@@ -45,15 +46,45 @@ const props = defineProps({
 const initialStep = ['PENDING', 'PENDING_REVIEW', 'APPROVED', 'REJECTED'].includes(props.profile?.kyc_status) ? 3 : 1;
 const currentStep = ref(initialStep); // 1: Business Info, 2: KYC Upload, 3: Review
 
+const page = usePage();
+const authUser = computed(() => page.props.auth?.user);
+const avatarPreview = ref(null);
+const avatarInput = ref(null);
+
 const form = useForm({
     business_name: props.profile.business_name || '',
     category_id: props.categories[0]?.id || 1,
     city: props.profile.city || 'Paris',
     bio: props.profile.bio || '',
     hourly_rate: props.profile.hourly_rate || 35,
+    avatar: null,
+    remove_avatar: false,
     id_doc: null,
     address_doc: null,
 });
+
+const displayBusinessAvatar = computed(() => {
+    if (form.remove_avatar) return null;
+    return avatarPreview.value || authUser.value?.avatar_url || null;
+});
+
+const handleBusinessAvatar = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    form.avatar = file;
+    form.remove_avatar = false;
+    form.clearErrors('avatar');
+    avatarPreview.value = URL.createObjectURL(file);
+};
+
+const clearBusinessAvatar = () => {
+    form.avatar = null;
+    form.remove_avatar = true;
+    avatarPreview.value = null;
+    if (avatarInput.value) {
+        avatarInput.value.value = '';
+    }
+};
 
 const hasValidationErrors = computed(() => Object.keys(form.errors).length > 0);
 const hasIdDocument = computed(() => Boolean(form.id_doc || props.profile?.kyc_id_doc_path));
@@ -203,6 +234,48 @@ const submitKyc = () => {
                     </div>
 
                     <div class="space-y-4">
+                        <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/10 flex flex-wrap items-center gap-4">
+                            <div class="w-16 h-16 rounded-2xl overflow-hidden ring-2 ring-white/10 shrink-0">
+                                <UserAvatar
+                                    :src="displayBusinessAvatar"
+                                    :name="form.business_name || authUser?.name || ''"
+                                    text-class="text-lg"
+                                />
+                            </div>
+                            <div class="flex-1 min-w-[200px]">
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+                                    {{ t('onb_label_avatar') }}
+                                </label>
+                                <p class="text-[11px] text-slate-400 mt-0.5">
+                                    {{ t('onb_avatar_hint') }}
+                                </p>
+                                <div class="flex flex-wrap items-center gap-2 mt-2.5">
+                                    <input
+                                        ref="avatarInput"
+                                        type="file"
+                                        accept="image/jpeg,image/png,image/webp,image/jpg"
+                                        class="hidden"
+                                        @change="handleBusinessAvatar"
+                                    />
+                                    <button
+                                        type="button"
+                                        @click="avatarInput?.click()"
+                                        class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white transition-colors whitespace-nowrap"
+                                    >
+                                        {{ t('profile_avatar_upload_btn') }}
+                                    </button>
+                                    <button
+                                        v-if="displayBusinessAvatar"
+                                        type="button"
+                                        @click="clearBusinessAvatar"
+                                        class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 transition-colors whitespace-nowrap"
+                                    >
+                                        {{ t('profile_avatar_remove_btn') }}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
                         <div>
                             <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">{{ t('onb_label_business_name') }}</label>
                             <input 

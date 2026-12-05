@@ -55,7 +55,7 @@ class RegisteredUserController extends Controller
             'role' => $role,
             'preferred_currency' => 'EUR',
             'preferred_locale' => $resolvedLocale,
-            'avatar_url' => 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
+            'avatar_url' => null,
         ]);
 
         // Auto-link waitlist early access & 30% discount if email was captured
