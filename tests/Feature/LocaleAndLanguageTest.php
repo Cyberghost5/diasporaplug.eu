@@ -220,4 +220,55 @@ class LocaleAndLanguageTest extends TestCase
         $this->assertStringContainsString('Vérification KYC approuvée', $mail->subject);
         $this->assertStringContainsString('Félicitations', $mail->greeting);
     }
+
+    public function test_italian_locale_is_supported_across_geo_ip_browser_switch_and_notifications(): void
+    {
+        $this->withHeaders(['CF-IPCountry' => 'IT'])
+            ->get('/')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('locale', 'it')
+                ->where('localeMeta.isAuto', true)
+                ->where('localeMeta.source', 'geo_ip')
+                ->where('localeMeta.countryCode', 'IT')
+            );
+
+        $this->flushHeaders()
+            ->withHeaders(['Accept-Language' => 'it-IT,it;q=0.9,en;q=0.8'])
+            ->get('/')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('locale', 'it')
+                ->where('localeMeta.source', 'browser')
+            );
+
+        $user = User::factory()->create([
+            'role' => 'ARTISAN',
+            'preferred_locale' => null,
+        ]);
+
+        $this->actingAs($user)
+            ->from('/dashboard')
+            ->post('/locale', ['locale' => 'it'])
+            ->assertRedirect('/dashboard');
+
+        $this->assertSame('it', $user->fresh()->preferred_locale);
+
+        $profile = ArtisanProfile::create([
+            'user_id' => $user->id,
+            'business_name' => 'Bottega Milano',
+            'slug' => 'bottega-milano-test',
+            'city' => 'Milan',
+            'country' => 'Italy',
+            'kyc_status' => 'APPROVED',
+        ]);
+
+        $this->assertSame('it', \App\Services\LocaleService::localeForCity('Milan'));
+
+        app()->setLocale($user->fresh()->preferredLocale());
+        $mail = (new ArtisanKycApprovedNotification($profile))->toMail($user);
+
+        $this->assertStringContainsString('Verifica KYC approvata', $mail->subject);
+        $this->assertStringContainsString('Congratulazioni', $mail->greeting);
+    }
 }

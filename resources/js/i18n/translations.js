@@ -25,4 +25,5 @@ export const translations = {
     nl: buildLocale('nl'),
     es: buildLocale('es'),
     pt: buildLocale('pt'),
+    it: buildLocale('it'),
 };

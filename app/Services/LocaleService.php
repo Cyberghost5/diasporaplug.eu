@@ -13,6 +13,7 @@ class LocaleService
         'nl' => ['code' => 'nl', 'name' => 'Dutch', 'native' => 'Nederlands', 'flag' => '🇳🇱'],
         'es' => ['code' => 'es', 'name' => 'Spanish', 'native' => 'Español', 'flag' => '🇪🇸'],
         'pt' => ['code' => 'pt', 'name' => 'Portuguese', 'native' => 'Português', 'flag' => '🇵🇹'],
+        'it' => ['code' => 'it', 'name' => 'Italian', 'native' => 'Italiano', 'flag' => '🇮🇹'],
     ];
 
     /**
@@ -30,6 +31,8 @@ class LocaleService
         'ES' => 'es', 'CO' => 'es', 'DO' => 'es', 'CU' => 'es', 'MX' => 'es', 'AR' => 'es',
         // Portuguese-speaking
         'PT' => 'pt', 'BR' => 'pt', 'AO' => 'pt', 'CV' => 'pt', 'MZ' => 'pt', 'GW' => 'pt',
+        // Italian-speaking
+        'IT' => 'it', 'SM' => 'it', 'VA' => 'it',
         // English-speaking
         'GB' => 'en', 'IE' => 'en', 'US' => 'en', 'CA' => 'en', 'NG' => 'en', 'GH' => 'en', 'KE' => 'en', 'ZA' => 'en', 'JM' => 'en',
     ];
@@ -52,6 +55,17 @@ class LocaleService
         'barcelona' => 'es',
         'lisbon' => 'pt',
         'porto' => 'pt',
+        'rome' => 'it',
+        'roma' => 'it',
+        'milan' => 'it',
+        'milano' => 'it',
+        'naples' => 'it',
+        'napoli' => 'it',
+        'turin' => 'it',
+        'torino' => 'it',
+        'bologna' => 'it',
+        'florence' => 'it',
+        'firenze' => 'it',
         'london' => 'en',
         'dublin' => 'en',
         'lagos' => 'en',
