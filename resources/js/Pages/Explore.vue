@@ -341,37 +341,39 @@ const selectCityPin = (pin) => {
                             ]"
                         >
                             <!-- Cover & Badges -->
-                            <div class="relative h-48 overflow-hidden bg-gradient-to-br from-[#0F2430] via-[#0B1520] to-[#1D1422]">
-                                <img 
-                                    v-if="artisan.cover_image"
-                                    :src="artisan.cover_image" 
-                                    :alt="artisan.business_name" 
-                                    class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                                />
-                                <div class="absolute inset-0 bg-gradient-to-t from-[#0B1117] via-transparent to-transparent"></div>
+                            <div class="relative">
+                                <div class="relative h-48 overflow-hidden bg-gradient-to-br from-[#0F2430] via-[#0B1520] to-[#1D1422]">
+                                    <img 
+                                        v-if="artisan.cover_image"
+                                        :src="artisan.cover_image" 
+                                        :alt="artisan.business_name" 
+                                        class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                    />
+                                    <div class="absolute inset-0 bg-gradient-to-t from-[#0B1117] via-transparent to-transparent"></div>
 
-                                <!-- Category & Pro Business Badge -->
-                                <div class="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
-                                    <span class="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-[11px] font-semibold text-white">
-                                        {{ tCategory(artisan.category_slug || artisan.category_name, artisan.category_name) }}
-                                    </span>
-                                    <span
-                                        v-if="artisan.is_pro"
-                                        class="px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-[10px] font-black tracking-wide text-slate-950 shadow-lg shadow-amber-500/30 ring-1 ring-amber-200/70 inline-flex items-center gap-1"
-                                        :title="t('explore_pro_subscriber_verified')"
-                                    >
-                                        <Crown class="w-3 h-3 text-slate-950 fill-amber-600/30" />
-                                        <span>{{ t('explore_pro_business') }}</span>
-                                    </span>
-                                </div>
+                                    <!-- Category & Pro Business Badge -->
+                                    <div class="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
+                                        <span class="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-[11px] font-semibold text-white">
+                                            {{ tCategory(artisan.category_slug || artisan.category_name, artisan.category_name) }}
+                                        </span>
+                                        <span
+                                            v-if="artisan.is_pro"
+                                            class="px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-[10px] font-black tracking-wide text-slate-950 shadow-lg shadow-amber-500/30 ring-1 ring-amber-200/70 inline-flex items-center gap-1"
+                                            :title="t('explore_pro_subscriber_verified')"
+                                        >
+                                            <Crown class="w-3 h-3 text-slate-950 fill-amber-600/30" />
+                                            <span>{{ t('explore_pro_business') }}</span>
+                                        </span>
+                                    </div>
 
-                                <div class="absolute top-3 right-3 px-2 py-1 rounded-lg bg-black/60 backdrop-blur-md text-xs font-bold text-amber-300 flex items-center gap-1">
-                                    <Star class="w-3 h-3 fill-current" />
-                                    <span>{{ artisan.rating }} ({{ artisan.total_reviews }})</span>
+                                    <div class="absolute top-3 right-3 px-2 py-1 rounded-lg bg-black/60 backdrop-blur-md text-xs font-bold text-amber-300 flex items-center gap-1">
+                                        <Star class="w-3 h-3 fill-current" />
+                                        <span>{{ artisan.rating }} ({{ artisan.total_reviews }})</span>
+                                    </div>
                                 </div>
 
                                 <!-- Avatar -->
-                                <div :class="['absolute -bottom-3 left-5 w-14 h-14 rounded-2xl overflow-hidden shadow-xl bg-[#0B1117]', artisan.is_pro ? 'ring-2 ring-amber-400' : 'ring-2 ring-[#0B1117]']">
+                                <div :class="['absolute -bottom-5 left-5 z-10 w-14 h-14 rounded-2xl overflow-hidden shadow-xl bg-[#0B1117]', artisan.is_pro ? 'ring-2 ring-amber-400' : 'ring-2 ring-[#0B1117]']">
                                     <UserAvatar
                                         :src="artisan.avatar"
                                         :name="artisan.business_name || artisan.owner_name"
@@ -382,7 +384,7 @@ const selectCityPin = (pin) => {
                             </div>
 
                             <!-- Card Body -->
-                            <div class="p-6 pt-5 flex-1 flex flex-col justify-between">
+                            <div class="p-6 pt-8 flex-1 flex flex-col justify-between">
                                 <div>
                                     <div class="flex items-center gap-2 mb-1">
                                         <h3 class="font-bold text-white text-lg truncate group-hover:text-brand-orange-400 transition-colors">

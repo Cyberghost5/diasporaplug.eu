@@ -549,37 +549,39 @@ const categoryIcons = {
                         class="rounded-3xl glass-panel overflow-hidden flex flex-col group hover:border-white/20 transition-all duration-300"
                     >
                         <!-- Cover Image -->
-                        <div class="relative h-44 overflow-hidden bg-gradient-to-br from-[#0F2430] via-[#0B1520] to-[#1D1422]">
-                            <img 
-                                v-if="artisan.cover_image"
-                                :src="artisan.cover_image" 
-                                :alt="artisan.business_name" 
-                                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                            />
-                            <div class="absolute inset-0 bg-gradient-to-t from-[#0B1117] via-transparent to-transparent"></div>
-                            
-                            <!-- Category & Pro Pill -->
-                            <div class="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
-                                <span class="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-[11px] font-semibold text-white">
-                                    {{ tCategory(artisan.category_slug || artisan.category_name, artisan.category_name) }}
-                                </span>
-                                <span
-                                    v-if="artisan.is_pro"
-                                    class="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-[9px] font-black tracking-wide text-slate-950 shadow-md ring-1 ring-amber-200/70 inline-flex items-center gap-1"
-                                >
-                                    <Sparkles class="w-2.5 h-2.5" />
-                                    <span>{{ t('welcome_pro_business') }}</span>
-                                </span>
-                            </div>
+                        <div class="relative">
+                            <div class="relative h-44 overflow-hidden bg-gradient-to-br from-[#0F2430] via-[#0B1520] to-[#1D1422]">
+                                <img 
+                                    v-if="artisan.cover_image"
+                                    :src="artisan.cover_image" 
+                                    :alt="artisan.business_name" 
+                                    class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                />
+                                <div class="absolute inset-0 bg-gradient-to-t from-[#0B1117] via-transparent to-transparent"></div>
+                                
+                                <!-- Category & Pro Pill -->
+                                <div class="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
+                                    <span class="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-[11px] font-semibold text-white">
+                                        {{ tCategory(artisan.category_slug || artisan.category_name, artisan.category_name) }}
+                                    </span>
+                                    <span
+                                        v-if="artisan.is_pro"
+                                        class="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-[9px] font-black tracking-wide text-slate-950 shadow-md ring-1 ring-amber-200/70 inline-flex items-center gap-1"
+                                    >
+                                        <Sparkles class="w-2.5 h-2.5" />
+                                        <span>{{ t('welcome_pro_business') }}</span>
+                                    </span>
+                                </div>
 
-                            <!-- Rating -->
-                            <div class="absolute top-3 right-3 px-2 py-1 rounded-lg bg-black/60 backdrop-blur-md text-xs font-bold text-amber-300 flex items-center gap-1">
-                                <Star class="w-3 h-3 fill-current" />
-                                <span>{{ artisan.rating }}</span>
+                                <!-- Rating -->
+                                <div class="absolute top-3 right-3 px-2 py-1 rounded-lg bg-black/60 backdrop-blur-md text-xs font-bold text-amber-300 flex items-center gap-1">
+                                    <Star class="w-3 h-3 fill-current" />
+                                    <span>{{ artisan.rating }}</span>
+                                </div>
                             </div>
 
                             <!-- Avatar -->
-                            <div class="absolute -bottom-3 left-4 w-12 h-12 rounded-2xl overflow-hidden ring-2 ring-[#0B1117] shadow-lg bg-[#0B1117]">
+                            <div class="absolute -bottom-5 left-4 z-10 w-12 h-12 rounded-2xl overflow-hidden ring-2 ring-[#0B1117] shadow-lg bg-[#0B1117]">
                                 <UserAvatar
                                     :src="artisan.avatar"
                                     :name="artisan.business_name || artisan.owner_name"
@@ -590,7 +592,7 @@ const categoryIcons = {
                         </div>
 
                         <!-- Card Body -->
-                        <div class="p-5 pt-5 flex-1 flex flex-col justify-between">
+                        <div class="p-5 pt-7 flex-1 flex flex-col justify-between">
                             <div>
                                 <div class="flex items-center gap-1.5 mb-1">
                                     <h3 class="font-bold text-white text-base truncate group-hover:text-brand-orange-400 transition-colors">
