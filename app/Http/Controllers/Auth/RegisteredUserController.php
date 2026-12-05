@@ -78,6 +78,7 @@ class RegisteredUserController extends Controller
                 'country_code' => $city === 'London' ? 'GB' : ($city === 'Berlin' ? 'DE' : 'FR'),
                 'currency' => 'EUR',
                 'kyc_status' => 'NOT_SUBMITTED',
+                'is_active' => false,
             ]);
         }
 

@@ -62,6 +62,7 @@ class ArtisanController extends Controller
                 'country_code' => 'FR',
                 'currency' => 'EUR',
                 'kyc_status' => 'NOT_SUBMITTED',
+                'is_active' => false,
             ]);
         }
 
@@ -83,6 +84,7 @@ class ArtisanController extends Controller
             'business_name' => $user->name . ' Services',
             'city' => 'Paris',
             'kyc_status' => 'NOT_SUBMITTED',
+            'is_active' => false,
         ]);
 
         $categories = Category::where('is_active', true)->orderBy('sort_order')->get();

@@ -279,6 +279,7 @@ class ArtisanSeeder extends Seeder
             $profileData = $item['profile'];
             $catSlug = $profileData['category_slug'];
             unset($profileData['category_slug']);
+            $profileData['is_active'] = $profileData['is_active'] ?? true;
 
             $profile = ArtisanProfile::updateOrCreate(
                 ['user_id' => $user->id],

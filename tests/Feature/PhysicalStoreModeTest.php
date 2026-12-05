@@ -175,6 +175,7 @@ class PhysicalStoreModeTest extends TestCase
             'offers_pickup' => true,
             'offers_delivery' => true,
             'kyc_status' => 'APPROVED',
+            'is_active' => true,
             'hourly_rate' => 15,
         ]);
 

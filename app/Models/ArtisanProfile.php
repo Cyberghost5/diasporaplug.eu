@@ -54,6 +54,10 @@ class ArtisanProfile extends Model
         'is_active',
     ];
 
+    protected $attributes = [
+        'is_active' => false,
+    ];
+
     protected $casts = [
         'languages' => 'array',
         'latitude' => 'decimal:8',

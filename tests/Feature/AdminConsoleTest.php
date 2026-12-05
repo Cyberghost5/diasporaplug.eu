@@ -302,4 +302,78 @@ class AdminConsoleTest extends TestCase
                 ->where('artisans', fn ($artisans) => collect($artisans)->where('id', $this->artisanProfile->id)->isNotEmpty())
             );
     }
+
+    public function test_new_artisans_are_hidden_from_explore_by_default_even_after_kyc_until_admin_allows_them(): void
+    {
+        // 1. Registered artisan starts hidden by default (is_active = false)
+        $this->post('/register', [
+            'role' => 'ARTISAN',
+            'name' => 'Default Hidden Artisan',
+            'email' => 'hidden.default@example.com',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+            'business_name' => 'Hidden By Default Studio',
+            'city' => 'Milan',
+            'preferred_currency' => 'EUR',
+        ])->assertRedirect(route('artisan.onboarding', absolute: false));
+
+        $newUser = User::where('email', 'hidden.default@example.com')->firstOrFail();
+        $newProfile = $newUser->artisanProfile()->firstOrFail();
+        $this->assertFalse((bool) $newProfile->is_active);
+
+        $this->post('/logout');
+
+        // 2. Client upgrading via becomeVendor also starts hidden (is_active = false)
+        $upgradedUser = User::create([
+            'name' => 'Upgraded Vendor',
+            'email' => 'upgraded.hidden@example.com',
+            'password' => 'Password123!',
+            'role' => 'CLIENT',
+            'preferred_currency' => 'EUR',
+            'email_verified_at' => now(),
+        ]);
+
+        $this->actingAs($upgradedUser)->post('/artisan/become-vendor', [
+            'confirm_permanent_switch' => '1',
+        ])->assertRedirect(route('artisan.onboarding', absolute: false));
+
+        $upgradedProfile = $upgradedUser->artisanProfile()->firstOrFail();
+        $this->assertFalse((bool) $upgradedProfile->is_active);
+
+        // 3. Even after Admin approves KYC, artisan remains hidden from Explore & public storefront
+        $this->actingAs($this->adminUser)
+            ->post("/admin/kyc/{$newProfile->id}/approve")
+            ->assertSessionHas('status');
+
+        $newProfile->refresh();
+        $this->assertEquals('APPROVED', $newProfile->kyc_status);
+        $this->assertFalse((bool) $newProfile->is_active);
+
+        $this->post('/logout');
+
+        $this->get('/explore')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('artisans', fn ($artisans) => collect($artisans)->where('id', $newProfile->id)->isEmpty())
+            );
+
+        $this->get("/artisans/{$newProfile->slug}")->assertStatus(404);
+
+        // 4. Once Admin explicitly allows them on Explore, they become publicly visible
+        $this->actingAs($this->adminUser)
+            ->post("/admin/kyc/{$newProfile->id}/toggle-directory")
+            ->assertSessionHas('status');
+
+        $this->assertTrue((bool) $newProfile->fresh()->is_active);
+
+        $this->post('/logout');
+
+        $this->get('/explore')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('artisans', fn ($artisans) => collect($artisans)->where('id', $newProfile->id)->isNotEmpty())
+            );
+
+        $this->get("/artisans/{$newProfile->slug}")->assertOk();
+    }
 }
