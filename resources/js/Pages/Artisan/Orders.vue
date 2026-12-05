@@ -167,7 +167,10 @@ const submitReply = (reviewId) => {
                                 </span>
                             </div>
 
-                            <h3 class="text-base font-bold text-white">{{ order.service_title }}</h3>
+                            <h3 class="text-base font-bold text-white">
+                                {{ order.service_title }}
+                                <span v-if="order.quantity > 1" class="text-brand-orange-400 text-sm">× {{ order.quantity }}</span>
+                            </h3>
                             <p class="text-xs text-slate-300">{{ t('ord_client_label') }} <strong>{{ order.client_name }}</strong> &bull; {{ order.scheduled_start_at }}</p>
 
                             <div class="text-xs text-slate-400 flex items-center gap-2">

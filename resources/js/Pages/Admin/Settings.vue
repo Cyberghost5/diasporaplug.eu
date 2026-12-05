@@ -39,6 +39,10 @@ const props = defineProps({
         type: Number,
         default: 10,
     },
+    physicalStoreFeePercent: {
+        type: Number,
+        default: 5,
+    },
 });
 
 const showStripeSecret = ref(false);
@@ -58,6 +62,7 @@ const copyWebhookUrl = async (gatewayId, url) => {
 const form = useForm({
     active_payment_gateway: props.activeGateway,
     client_booking_fee_percent: props.clientBookingFeePercent ?? 10,
+    physical_store_fee_percent: props.physicalStoreFeePercent ?? 5,
     stripe_enabled: Boolean(props.gateways.stripe?.enabled),
     paystack_enabled: Boolean(props.gateways.paystack?.enabled),
     flutterwave_enabled: Boolean(props.gateways.flutterwave?.enabled),
@@ -339,6 +344,54 @@ const submitSettings = () => {
                         >
                             {{ preset === 0 ? t('adm_set_fee_zero_free') : `${preset}%` }}
                         </button>
+                    </div>
+                </div>
+
+                <!-- Physical Store / Food Shop Separate Order Fee -->
+                <div class="pt-5 mt-5 border-t border-white/[0.08] space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h4 class="text-xs font-black text-white uppercase tracking-wider">
+                                {{ t('adm_set_store_fee_heading') }}
+                            </h4>
+                            <p class="text-xs text-slate-400 mt-0.5">
+                                {{ t('adm_set_store_fee_desc') }}
+                            </p>
+                        </div>
+                        <span class="px-3 py-1 rounded-full bg-brand-orange-500/15 border border-brand-orange-500/30 text-xs font-bold text-brand-orange-300 w-max">
+                            {{ t('adm_set_fee_current', { percent: form.physical_store_fee_percent }) }}
+                        </span>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+                        <div class="relative w-44">
+                            <input
+                                v-model.number="form.physical_store_fee_percent"
+                                type="number"
+                                min="0"
+                                max="50"
+                                step="0.5"
+                                class="w-full p-3 pr-10 rounded-xl bg-white/[0.04] border border-white/10 text-white font-bold text-sm focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500"
+                            />
+                            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">%</span>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2 text-xs">
+                            <button
+                                v-for="preset in [0, 3, 5, 10]"
+                                :key="`store-${preset}`"
+                                type="button"
+                                @click="form.physical_store_fee_percent = preset"
+                                :class="[
+                                    'px-3.5 py-2 rounded-xl font-bold border transition-colors',
+                                    Number(form.physical_store_fee_percent) === preset
+                                        ? 'bg-brand-orange-500 border-brand-orange-500 text-white'
+                                        : 'bg-white/[0.04] border-white/10 text-slate-300 hover:bg-white/[0.08]'
+                                ]"
+                            >
+                                {{ preset === 0 ? t('adm_set_fee_zero_free') : `${preset}%` }}
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>

@@ -11,6 +11,9 @@ export const common = {
         cat_carpenters: 'Carpenters & Handymen',
         cat_drivers: 'Drivers & Chauffeurs',
         cat_cleaners: 'Cleaners & Home Care',
+        cat_restaurants: 'Restaurants & Food Spots',
+        cat_grocery: 'African Grocery & Markets',
+        cat_bakeries: 'Bakeries & Pastries',
 
         // Shared Statuses
         status_pending: 'Pending',
@@ -259,6 +262,9 @@ export const common = {
         cat_carpenters: 'Menuisiers & Bricoleurs',
         cat_drivers: 'Chauffeurs',
         cat_cleaners: "Agents d'entretien",
+        cat_restaurants: 'Restaurants & Plats à Emporter',
+        cat_grocery: 'Épiceries & Marchés Africains',
+        cat_bakeries: 'Boulangeries & Pâtisseries',
 
         // Shared Statuses
         status_pending: 'En attente',
@@ -507,6 +513,9 @@ export const common = {
         cat_carpenters: 'Tischler & Handwerker',
         cat_drivers: 'Fahrer & Chauffeure',
         cat_cleaners: 'Reinigung & Haushaltshilfe',
+        cat_restaurants: 'Restaurants & Imbisse',
+        cat_grocery: 'Afrikanische Lebensmittel & Märkte',
+        cat_bakeries: 'Bäckereien & Konditoreien',
 
         // Shared Statuses
         status_pending: 'Ausstehend',
@@ -755,6 +764,9 @@ export const common = {
         cat_carpenters: 'Timmerlieden & Klusjesmannen',
         cat_drivers: 'Chauffeurs',
         cat_cleaners: 'Schoonmakers & Huishoudhulp',
+        cat_restaurants: 'Restaurants & Eethuizen',
+        cat_grocery: 'Afrikaanse Winkels & Markten',
+        cat_bakeries: 'Bakkerijen & Gebak',
 
         // Shared Statuses
         status_pending: 'In afwachting',
@@ -1003,6 +1015,9 @@ export const common = {
         cat_carpenters: 'Carpinteros y Manitas',
         cat_drivers: 'Conductores y Chóferes',
         cat_cleaners: 'Limpieza y Hogar',
+        cat_restaurants: 'Restaurantes y Comida Casera',
+        cat_grocery: 'Tiendas y Mercados Africanos',
+        cat_bakeries: 'Panaderías y Repostería',
 
         // Shared Statuses
         status_pending: 'Pendiente',
@@ -1251,6 +1266,9 @@ export const common = {
         cat_carpenters: 'Carpinteiros e Faz-Tudo',
         cat_drivers: 'Motoristas e Chauffeurs',
         cat_cleaners: 'Limpeza e Lar',
+        cat_restaurants: 'Restaurantes e Comida Caseira',
+        cat_grocery: 'Mercearias e Mercados Africanos',
+        cat_bakeries: 'Padarias e Pastelarias',
 
         // Shared Statuses
         status_pending: 'Pendente',
@@ -1499,6 +1517,9 @@ export const common = {
         cat_carpenters: 'Falegnami e Tuttofare',
         cat_drivers: 'Autisti e Conducenti',
         cat_cleaners: 'Pulizie e Cura della Casa',
+        cat_restaurants: 'Ristoranti e Gastronomia',
+        cat_grocery: 'Alimentari e Mercati Africani',
+        cat_bakeries: 'Panetterie e Pasticcerie',
 
         // Shared Statuses
         status_pending: 'In attesa',

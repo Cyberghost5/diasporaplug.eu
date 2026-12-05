@@ -88,6 +88,19 @@ class PlatformSetting extends Model
     }
 
     /**
+     * Get the platform order fee percentage charged on Physical Store / Food Shop orders.
+     */
+    public static function getPhysicalStoreFeePercent(): float
+    {
+        $setting = static::where('key', 'physical_store_fee_percent')->first();
+        if (! $setting || $setting->value === null || $setting->value === '') {
+            return 5.0;
+        }
+
+        return max(0.0, min(50.0, (float) $setting->value));
+    }
+
+    /**
      * Get list of enabled payment gateways for client selection.
      */
     public static function getEnabledGateways(): array

@@ -1,0 +1,357 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\ArtisanProfile;
+use App\Models\Booking;
+use App\Models\Category;
+use App\Models\PlatformSetting;
+use App\Models\Service;
+use App\Models\User;
+use App\Services\EscrowBookingService;
+use Database\Seeders\CategorySeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+class PhysicalStoreModeTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_physical_store_categories_are_seeded_and_visible_on_public_pages(): void
+    {
+        (new CategorySeeder())->run();
+
+        $this->assertDatabaseHas('categories', ['slug' => 'restaurants']);
+        $this->assertDatabaseHas('categories', ['slug' => 'grocery']);
+        $this->assertDatabaseHas('categories', ['slug' => 'bakeries']);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Welcome')
+                ->where('categories', function ($categories) {
+                    $slugs = collect($categories)->pluck('slug');
+                    return $slugs->contains('restaurants')
+                        && $slugs->contains('grocery')
+                        && $slugs->contains('bakeries');
+                })
+            );
+
+        $this->get('/explore')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Explore')
+                ->where('categories', function ($categories) {
+                    $slugs = collect($categories)->pluck('slug');
+                    return $slugs->contains('restaurants')
+                        && $slugs->contains('grocery')
+                        && $slugs->contains('bakeries');
+                })
+            );
+    }
+
+    public function test_physical_store_and_hybrid_onboarding_requires_store_address_and_saves_fulfillment_flags(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+
+        (new CategorySeeder())->run();
+        $restaurantCategory = Category::where('slug', 'restaurants')->firstOrFail();
+
+        $vendor = User::create([
+            'name' => 'Amina Bello',
+            'email' => 'amina.jollof@example.com',
+            'password' => 'Password123!',
+            'role' => 'ARTISAN',
+            'preferred_currency' => 'EUR',
+            'email_verified_at' => now(),
+        ]);
+
+        ArtisanProfile::create([
+            'user_id' => $vendor->id,
+            'business_name' => 'Mama Jollof Milano',
+            'slug' => 'mama-jollof-milano',
+            'city' => 'Milan',
+            'kyc_status' => 'NOT_SUBMITTED',
+        ]);
+
+        // Missing shop address should fail validation for PHYSICAL_STORE
+        $failResponse = $this->actingAs($vendor)->post('/artisan/kyc', [
+            'business_type' => 'PHYSICAL_STORE',
+            'business_name' => 'Mama Jollof Milano',
+            'category_id' => $restaurantCategory->id,
+            'city' => 'Milan',
+            'offers_pickup' => true,
+            'offers_delivery' => false,
+            'hourly_rate' => 14,
+            'bio' => 'Authentic smoky Nigerian Jollof rice and suya in central Milan.',
+            'id_doc' => UploadedFile::fake()->create('id.pdf', 200, 'application/pdf'),
+            'address_doc' => UploadedFile::fake()->image('proof.png'),
+        ]);
+
+        $failResponse->assertSessionHasErrors(['address_line']);
+
+        // Valid PHYSICAL_STORE onboarding with €14 plate price and pickup + delivery
+        $okResponse = $this->actingAs($vendor)->post('/artisan/kyc', [
+            'business_type' => 'PHYSICAL_STORE',
+            'business_name' => 'Mama Jollof Milano',
+            'category_id' => $restaurantCategory->id,
+            'city' => 'Milan',
+            'address_line' => 'Via Paolo Sarpi 42, 20154 Milano',
+            'offers_pickup' => true,
+            'offers_delivery' => true,
+            'hourly_rate' => 14,
+            'bio' => 'Authentic smoky Nigerian Jollof rice and suya in central Milan.',
+            'id_doc' => UploadedFile::fake()->create('id.pdf', 200, 'application/pdf'),
+            'address_doc' => UploadedFile::fake()->image('proof.png'),
+        ]);
+
+        $okResponse->assertRedirect(route('artisan.dashboard', absolute: false));
+
+        $profile = $vendor->artisanProfile()->firstOrFail();
+        $this->assertEquals('PHYSICAL_STORE', $profile->business_type);
+        $this->assertTrue($profile->isPhysicalStore());
+        $this->assertEquals('Via Paolo Sarpi 42, 20154 Milano', $profile->address_line);
+        $this->assertTrue((bool) $profile->offers_pickup);
+        $this->assertTrue((bool) $profile->offers_delivery);
+        $this->assertEquals(14, $profile->hourly_rate);
+        $this->assertEquals('PENDING', $profile->kyc_status);
+
+        $service = Service::where('artisan_profile_id', $profile->id)->firstOrFail();
+        $this->assertEquals('FIXED', $service->pricing_type);
+        $this->assertEquals('Signature Store Item / Meal', $service->title);
+        $this->assertEquals(14, $service->price_amount);
+    }
+
+    public function test_admin_can_configure_separate_physical_store_fee_and_pricing_distinguishes_store_vs_mobile(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin',
+            'email' => 'admin.fees@example.com',
+            'password' => 'Password123!',
+            'role' => 'ADMIN',
+            'preferred_currency' => 'EUR',
+            'email_verified_at' => now(),
+        ]);
+
+        $this->actingAs($admin)->post('/admin/settings/gateways', [
+            'active_payment_gateway' => 'STRIPE',
+            'client_booking_fee_percent' => 10,
+            'physical_store_fee_percent' => 4,
+        ])->assertSessionHas('status');
+
+        $this->assertEquals(10.0, PlatformSetting::getClientBookingFeePercent());
+        $this->assertEquals(4.0, PlatformSetting::getPhysicalStoreFeePercent());
+
+        $client = User::create([
+            'name' => 'Marco Client',
+            'email' => 'marco.client@example.com',
+            'password' => 'Password123!',
+            'role' => 'CLIENT',
+            'preferred_currency' => 'EUR',
+            'email_verified_at' => now(),
+        ]);
+
+        $storeOwner = User::create([
+            'name' => 'Mama Jollof',
+            'email' => 'store.owner@example.com',
+            'password' => 'Password123!',
+            'role' => 'ARTISAN',
+            'preferred_currency' => 'EUR',
+            'email_verified_at' => now(),
+        ]);
+
+        $storeProfile = ArtisanProfile::create([
+            'user_id' => $storeOwner->id,
+            'business_type' => 'PHYSICAL_STORE',
+            'business_name' => 'Mama Jollof Spot',
+            'slug' => 'mama-jollof-spot',
+            'city' => 'Milan',
+            'address_line' => 'Via Padova 88, Milano',
+            'offers_pickup' => true,
+            'offers_delivery' => true,
+            'kyc_status' => 'APPROVED',
+            'hourly_rate' => 15,
+        ]);
+
+        $mobileArtisan = User::create([
+            'name' => 'Mobile Tailor',
+            'email' => 'mobile.tailor@example.com',
+            'password' => 'Password123!',
+            'role' => 'ARTISAN',
+            'preferred_currency' => 'EUR',
+            'email_verified_at' => now(),
+        ]);
+
+        $mobileProfile = ArtisanProfile::create([
+            'user_id' => $mobileArtisan->id,
+            'business_type' => 'MOBILE_ARTISAN',
+            'business_name' => 'Kofi Mobile Tailoring',
+            'slug' => 'kofi-mobile-tailoring',
+            'city' => 'Milan',
+            'kyc_status' => 'APPROVED',
+            'hourly_rate' => 15,
+        ]);
+
+        (new CategorySeeder())->run();
+        $cat = Category::where('slug', 'restaurants')->firstOrFail();
+
+        $mealService = Service::create([
+            'artisan_profile_id' => $storeProfile->id,
+            'category_id' => $cat->id,
+            'title' => 'Party Jollof & Fried Plantain Box',
+            'pricing_type' => 'FIXED',
+            'price_amount' => 15,
+            'duration_minutes' => 30,
+        ]);
+
+        $tailorService = Service::create([
+            'artisan_profile_id' => $mobileProfile->id,
+            'category_id' => $cat->id,
+            'title' => 'In-Home Fitting',
+            'pricing_type' => 'FIXED',
+            'price_amount' => 15,
+            'duration_minutes' => 60,
+        ]);
+
+        $escrow = app(EscrowBookingService::class);
+
+        // Quantity 2 meal boxes at €15 = €30 -> 4% fee = €1.20 -> €31.20
+        $storePricing = $escrow->calculatePricing($client, $mealService, 2);
+        $this->assertTrue($storePricing['is_physical_store']);
+        $this->assertEquals(2, $storePricing['quantity']);
+        $this->assertEquals(30.0, $storePricing['subtotal']);
+        $this->assertEquals(4.0, $storePricing['platform_fee_percent']);
+        $this->assertEquals(1.2, $storePricing['platform_fee']);
+        $this->assertEquals(31.2, $storePricing['total']);
+
+        // Quantity 2 mobile service at €15 = €30 -> 10% fee = €3.00 -> €33.00
+        $mobilePricing = $escrow->calculatePricing($client, $tailorService, 2);
+        $this->assertFalse($mobilePricing['is_physical_store']);
+        $this->assertEquals(30.0, $mobilePricing['subtotal']);
+        $this->assertEquals(10.0, $mobilePricing['platform_fee_percent']);
+        $this->assertEquals(3.0, $mobilePricing['platform_fee']);
+        $this->assertEquals(33.0, $mobilePricing['total']);
+
+        // Public storefront passes store fee percent & physical store metadata
+        $this->get("/artisans/{$storeProfile->slug}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('ArtisanProfile')
+                ->where('artisan.business_type', 'PHYSICAL_STORE')
+                ->where('artisan.is_physical_store', true)
+                ->where('artisan.address_line', 'Via Padova 88, Milano')
+                ->where('clientBookingFeePercent', 4)
+            );
+    }
+
+    public function test_client_can_checkout_pickup_store_order_with_quantity_and_no_home_address(): void
+    {
+        PlatformSetting::set('stripe_secret_key', 'sk_test_store_123');
+        PlatformSetting::set('physical_store_fee_percent', '5');
+
+        Http::fake([
+            'https://api.stripe.com/v1/checkout/sessions*' => Http::response([
+                'id' => 'cs_store_order_001',
+                'url' => 'https://checkout.stripe.com/pay/cs_store_order_001',
+                'status' => 'complete',
+                'payment_status' => 'paid',
+                'amount_total' => 4725,
+                'currency' => 'eur',
+                'payment_intent' => 'pi_store_order_001',
+            ], 200),
+        ]);
+
+        $client = User::create([
+            'name' => 'Elena Rossi',
+            'email' => 'elena.rossi@example.com',
+            'password' => 'Password123!',
+            'role' => 'CLIENT',
+            'preferred_currency' => 'EUR',
+            'email_verified_at' => now(),
+        ]);
+
+        $vendor = User::create([
+            'name' => 'Chef Ada',
+            'email' => 'chef.ada@example.com',
+            'password' => 'Password123!',
+            'role' => 'ARTISAN',
+            'preferred_currency' => 'EUR',
+            'email_verified_at' => now(),
+        ]);
+
+        $storeProfile = ArtisanProfile::create([
+            'user_id' => $vendor->id,
+            'business_type' => 'PHYSICAL_STORE',
+            'business_name' => 'Ada Afro Kitchen',
+            'slug' => 'ada-afro-kitchen',
+            'city' => 'Rome',
+            'country' => 'Italy',
+            'address_line' => 'Via Cavour 101, 00184 Roma',
+            'offers_pickup' => true,
+            'offers_delivery' => false,
+            'kyc_status' => 'APPROVED',
+            'hourly_rate' => 15,
+        ]);
+
+        (new CategorySeeder())->run();
+        $cat = Category::where('slug', 'restaurants')->firstOrFail();
+
+        $meal = Service::create([
+            'artisan_profile_id' => $storeProfile->id,
+            'category_id' => $cat->id,
+            'title' => 'Smoky Jollof Rice & Grilled Chicken',
+            'pricing_type' => 'FIXED',
+            'price_amount' => 15,
+            'duration_minutes' => 30,
+        ]);
+
+        // Submit PICKUP checkout with quantity=3 and NO client service_address
+        $response = $this->actingAs($client)->post('/bookings', [
+            'service_id' => $meal->id,
+            'scheduled_start_at' => now()->addDays(2)->setTime(13, 0)->toDateTimeString(),
+            'fulfillment_type' => 'PICKUP',
+            'quantity' => 3,
+            'client_notes' => 'Extra spicy pepper sauce on the side.',
+        ]);
+
+        $response->assertSessionHasNoErrors();
+        $response->assertRedirect();
+
+        $booking = Booking::where('client_id', $client->id)->firstOrFail();
+        $this->assertEquals('PICKUP', $booking->fulfillment_type);
+        $this->assertEquals(3, $booking->quantity);
+        $this->assertEquals('Store Pickup: Via Cavour 101, 00184 Roma, Rome, Italy', $booking->service_address);
+        // 3 * €15 = €45 subtotal; 5% of €45 = €2.25 fee; total = €47.25
+        $this->assertEquals(45.0, (float) $booking->subtotal_amount);
+        $this->assertEquals(2.25, (float) $booking->platform_fee_amount);
+        $this->assertEquals(47.25, (float) $booking->total_amount);
+
+        // Hosted gateway returns to /bookings/callback and transitions booking to PENDING_ACCEPTANCE
+        $this->actingAs($client)->get(route('bookings.callback', [
+            'reference' => $booking->booking_reference,
+            'session_id' => 'cs_store_order_001',
+        ]))->assertRedirect(route('bookings.show', $booking->booking_reference));
+
+        // Booking detail page & vendor orders expose fulfillment_type and quantity once paid
+        $this->actingAs($client)->get("/bookings/{$booking->booking_reference}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Bookings/Show')
+                ->where('booking.fulfillment_type', 'PICKUP')
+                ->where('booking.quantity', 3)
+            );
+
+        $this->actingAs($vendor)->get('/artisan/orders')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Artisan/Orders')
+                ->where('orders.0.fulfillment_type', 'PICKUP')
+                ->where('orders.0.quantity', 3)
+            );
+    }
+}

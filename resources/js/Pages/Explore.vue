@@ -26,7 +26,8 @@ import {
     Heart,
     Music,
     Car,
-    Home
+    Home,
+    Store
 } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -64,6 +65,9 @@ const categoryIcons = {
     'carpenters': Hammer,
     'drivers': Car,
     'cleaners': Home,
+    'restaurants': Utensils,
+    'grocery': Store,
+    'bakeries': Sparkles,
 };
 
 // Filtered and sorted artisans list
@@ -426,7 +430,7 @@ const selectCityPin = (pin) => {
                                             <span class="text-base font-extrabold text-white">
                                                 {{ artisan.currency_symbol }}{{ artisan.member_discount_rate }}
                                             </span>
-                                            <span class="text-xs text-slate-400">/{{ t('explore_per_hr') }}</span>
+                                            <span v-if="!artisan.is_physical_store" class="text-xs text-slate-400">/{{ t('explore_per_hr') }}</span>
                                             <span class="text-[11px] text-slate-400 line-through ml-1">
                                                 {{ artisan.currency_symbol }}{{ artisan.hourly_rate }}
                                             </span>

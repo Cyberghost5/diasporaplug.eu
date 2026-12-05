@@ -180,7 +180,9 @@ class PublicPageController extends Controller
             'artisan' => $formatted,
             'reviews' => $reviews,
             'relatedArtisans' => $related,
-            'clientBookingFeePercent' => PlatformSetting::getClientBookingFeePercent(),
+            'clientBookingFeePercent' => $profile->isPhysicalStore()
+                ? PlatformSetting::getPhysicalStoreFeePercent()
+                : PlatformSetting::getClientBookingFeePercent(),
             'isBookingFeeWaived' => $isBookingFeeWaived,
             'schedule' => $profile->getScheduleSnapshot(),
         ]);
@@ -286,12 +288,17 @@ class PublicPageController extends Controller
             'uuid' => $p->user?->uuid ?? 'art-' . $p->id,
             'slug' => $p->slug,
             'business_name' => $p->business_name,
+            'business_type' => $p->business_type ?? 'MOBILE_ARTISAN',
+            'is_physical_store' => $p->isPhysicalStore(),
             'owner_name' => $p->user?->name ?? 'Artisan',
             'category_name' => $categoryName,
             'category_slug' => $categorySlug,
             'city' => $p->city,
             'country' => $p->country,
             'country_code' => $p->country_code,
+            'address_line' => $p->isPhysicalStore() ? $p->address_line : null,
+            'offers_pickup' => (bool) $p->offers_pickup,
+            'offers_delivery' => (bool) $p->offers_delivery,
             'latitude' => $p->latitude !== null ? (float) $p->latitude : null,
             'longitude' => $p->longitude !== null ? (float) $p->longitude : null,
             'rating' => (float) $p->average_rating,

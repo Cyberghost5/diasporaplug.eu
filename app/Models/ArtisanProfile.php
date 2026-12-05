@@ -18,11 +18,14 @@ class ArtisanProfile extends Model
         'user_id',
         'business_name',
         'slug',
+        'business_type',
         'bio',
         'city',
         'country',
         'country_code',
         'address_line',
+        'offers_pickup',
+        'offers_delivery',
         'latitude',
         'longitude',
         'service_radius_km',
@@ -62,6 +65,8 @@ class ArtisanProfile extends Model
         'service_radius_km' => 'integer',
         'years_active' => 'integer',
         'stripe_payouts_enabled' => 'boolean',
+        'offers_pickup' => 'boolean',
+        'offers_delivery' => 'boolean',
         'is_featured' => 'boolean',
         'is_active' => 'boolean',
     ];
@@ -140,6 +145,11 @@ class ArtisanProfile extends Model
     public function isPending(): bool
     {
         return $this->kyc_status === 'PENDING';
+    }
+
+    public function isPhysicalStore(): bool
+    {
+        return in_array($this->business_type, ['PHYSICAL_STORE', 'HYBRID'], true);
     }
 
     /**

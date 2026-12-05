@@ -16,7 +16,8 @@ import {
     MapPin, 
     Sparkles, 
     Lock,
-    HelpCircle
+    Store,
+    Truck
 } from 'lucide-vue-next';
 
 const { t, tStatus, tCategory } = useLocale();
@@ -53,8 +54,12 @@ const avatarInput = ref(null);
 
 const form = useForm({
     business_name: props.profile.business_name || '',
+    business_type: props.profile.business_type || 'MOBILE_ARTISAN',
     category_id: props.categories[0]?.id || 1,
     city: props.profile.city || 'Paris',
+    address_line: props.profile.address_line || '',
+    offers_pickup: props.profile.offers_pickup ?? true,
+    offers_delivery: props.profile.offers_delivery ?? true,
     bio: props.profile.bio || '',
     hourly_rate: props.profile.hourly_rate || 35,
     avatar: null,
@@ -62,6 +67,8 @@ const form = useForm({
     id_doc: null,
     address_doc: null,
 });
+
+const isPhysicalStoreMode = computed(() => ['PHYSICAL_STORE', 'HYBRID'].includes(form.business_type));
 
 const displayBusinessAvatar = computed(() => {
     if (form.remove_avatar) return null;
@@ -101,6 +108,10 @@ const goToKycStep = () => {
         stepError.value = t('onb_err_step1_required');
         return;
     }
+    if (isPhysicalStoreMode.value && !form.address_line?.trim()) {
+        stepError.value = t('onb_err_store_address_required');
+        return;
+    }
     currentStep.value = 2;
 };
 
@@ -134,7 +145,7 @@ const submitKyc = () => {
     form.post(route('artisan.kyc.submit'), {
         forceFormData: true,
         onError: (errors) => {
-            if (errors.business_name || errors.category_id || errors.city || errors.bio || errors.hourly_rate) {
+            if (errors.business_name || errors.business_type || errors.category_id || errors.city || errors.address_line || errors.bio || errors.hourly_rate) {
                 currentStep.value = 1;
             } else {
                 currentStep.value = 2;
@@ -277,6 +288,54 @@ const submitKyc = () => {
                         </div>
 
                         <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">{{ t('onb_label_business_type') }}</label>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <button
+                                    type="button"
+                                    @click="form.business_type = 'MOBILE_ARTISAN'"
+                                    :class="[
+                                        'p-3.5 rounded-2xl border text-left transition-all',
+                                        form.business_type === 'MOBILE_ARTISAN'
+                                            ? 'bg-[#16222F] border-brand-teal-500 ring-1 ring-brand-teal-500/40 text-white'
+                                            : 'bg-white/[0.03] border-white/10 text-slate-300 hover:border-white/25'
+                                    ]"
+                                >
+                                    <Sparkles class="w-4 h-4 text-brand-teal-400 mb-1.5" />
+                                    <span class="text-xs font-bold block">{{ t('onb_type_mobile_title') }}</span>
+                                    <span class="text-[11px] text-slate-400 mt-0.5 block">{{ t('onb_type_mobile_desc') }}</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    @click="form.business_type = 'PHYSICAL_STORE'"
+                                    :class="[
+                                        'p-3.5 rounded-2xl border text-left transition-all',
+                                        form.business_type === 'PHYSICAL_STORE'
+                                            ? 'bg-[#16222F] border-brand-orange-500 ring-1 ring-brand-orange-500/40 text-white'
+                                            : 'bg-white/[0.03] border-white/10 text-slate-300 hover:border-white/25'
+                                    ]"
+                                >
+                                    <Store class="w-4 h-4 text-brand-orange-400 mb-1.5" />
+                                    <span class="text-xs font-bold block">{{ t('onb_type_store_title') }}</span>
+                                    <span class="text-[11px] text-slate-400 mt-0.5 block">{{ t('onb_type_store_desc') }}</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    @click="form.business_type = 'HYBRID'"
+                                    :class="[
+                                        'p-3.5 rounded-2xl border text-left transition-all',
+                                        form.business_type === 'HYBRID'
+                                            ? 'bg-[#16222F] border-emerald-500 ring-1 ring-emerald-500/40 text-white'
+                                            : 'bg-white/[0.03] border-white/10 text-slate-300 hover:border-white/25'
+                                    ]"
+                                >
+                                    <Truck class="w-4 h-4 text-emerald-400 mb-1.5" />
+                                    <span class="text-xs font-bold block">{{ t('onb_type_hybrid_title') }}</span>
+                                    <span class="text-[11px] text-slate-400 mt-0.5 block">{{ t('onb_type_hybrid_desc') }}</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div>
                             <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">{{ t('onb_label_business_name') }}</label>
                             <input 
                                 v-model="form.business_name" 
@@ -312,14 +371,39 @@ const submitKyc = () => {
                             </div>
                         </div>
 
+                        <div v-if="isPhysicalStoreMode" class="space-y-4 p-4 rounded-2xl bg-white/[0.02] border border-brand-orange-500/25">
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">{{ t('onb_label_store_address') }}</label>
+                                <input
+                                    v-model="form.address_line"
+                                    type="text"
+                                    required
+                                    :placeholder="t('onb_ph_store_address')"
+                                    class="w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white text-sm focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500"
+                                />
+                            </div>
+                            <div class="flex flex-wrap gap-4 text-xs text-slate-200">
+                                <label class="inline-flex items-center gap-2 cursor-pointer">
+                                    <input type="checkbox" v-model="form.offers_pickup" class="rounded accent-brand-orange-500 w-4 h-4" />
+                                    <span>{{ t('onb_offers_pickup') }}</span>
+                                </label>
+                                <label class="inline-flex items-center gap-2 cursor-pointer">
+                                    <input type="checkbox" v-model="form.offers_delivery" class="rounded accent-brand-orange-500 w-4 h-4" />
+                                    <span>{{ t('onb_offers_delivery') }}</span>
+                                </label>
+                            </div>
+                        </div>
+
                         <div>
-                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">{{ t('onb_label_hourly_rate') }}</label>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+                                {{ isPhysicalStoreMode ? t('onb_label_starting_price') : t('onb_label_hourly_rate') }}
+                            </label>
                             <div class="flex items-center gap-3">
                                 <input 
                                     v-model.number="form.hourly_rate" 
                                     type="number" 
-                                    min="15" 
-                                    max="500" 
+                                    min="5" 
+                                    max="5000" 
                                     class="w-36 px-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white text-sm focus:border-brand-teal-500 focus:ring-1 focus:ring-brand-teal-500 font-bold"
                                 />
                                 <span class="text-xs text-slate-400">

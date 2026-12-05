@@ -24,18 +24,24 @@ class EscrowBookingService
     }
 
     /**
-     * Calculate pricing breakdown based on client subscription status.
+     * Calculate pricing breakdown based on client subscription status, vendor type, and quantity.
      */
-    public function calculatePricing(User $client, Service $service): array
+    public function calculatePricing(User $client, Service $service, int $quantity = 1): array
     {
         $hasActiveSubscription = $client->subscriptions()
             ->where('status', 'ACTIVE')
             ->where('tier', '!=', Subscription::TIER_FREE_ACCESS)
             ->exists();
 
+        $qty = max(1, min(50, $quantity));
         $artisan = $service->artisanProfile;
-        $clientFeePercent = PlatformSetting::getClientBookingFeePercent();
-        $basePrice = (float) $service->price_amount;
+        $isPhysicalStore = $artisan && $artisan->isPhysicalStore();
+        $clientFeePercent = $isPhysicalStore
+            ? PlatformSetting::getPhysicalStoreFeePercent()
+            : PlatformSetting::getClientBookingFeePercent();
+
+        $unitPrice = (float) $service->price_amount;
+        $basePrice = round($unitPrice * $qty, 2);
 
         if ($hasActiveSubscription) {
             // Subscribers get ~15% discount on services and 0% platform fee
@@ -55,6 +61,9 @@ class EscrowBookingService
 
         return [
             'is_subscriber' => $isSubscriber,
+            'is_physical_store' => $isPhysicalStore,
+            'quantity' => $qty,
+            'unit_price' => round($unitPrice, 2),
             'currency' => 'EUR',
             'subtotal' => $subtotal,
             'platform_fee' => $platformFee,
@@ -65,7 +74,7 @@ class EscrowBookingService
     }
 
     /**
-     * Create a new escrow-protected booking across Stripe, Paystack, or Flutterwave.
+     * Create a new escrow-protected booking or physical-store order across Stripe, Paystack, or Flutterwave.
      */
     public function createBooking(User $client, array $data): Booking
     {
@@ -73,7 +82,20 @@ class EscrowBookingService
             $service = Service::with('artisanProfile')->findOrFail($data['service_id']);
             $artisan = $service->artisanProfile;
 
-            $pricing = $this->calculatePricing($client, $service);
+            $quantity = max(1, min(50, (int) ($data['quantity'] ?? 1)));
+            $pricing = $this->calculatePricing($client, $service, $quantity);
+
+            $fulfillmentType = strtoupper((string) ($data['fulfillment_type'] ?? ''));
+            if (! in_array($fulfillmentType, ['HOME_VISIT', 'PICKUP', 'DELIVERY'], true)) {
+                $fulfillmentType = $artisan->isPhysicalStore()
+                    ? ($artisan->offers_pickup ? 'PICKUP' : 'DELIVERY')
+                    : 'HOME_VISIT';
+            }
+            if ($fulfillmentType === 'PICKUP' && (! $artisan->isPhysicalStore() || ! $artisan->offers_pickup)) {
+                throw ValidationException::withMessages([
+                    'fulfillment_type' => __('Store pickup is not enabled for this business.'),
+                ]);
+            }
 
             $scheduledStart = Carbon::parse($data['scheduled_start_at']);
             $slotError = $artisan->validateBookingSlot($scheduledStart);
@@ -92,9 +114,18 @@ class EscrowBookingService
                 $chosenGateway = PlatformSetting::getActiveGateway();
             }
 
+            $resolvedAddress = trim((string) ($data['service_address'] ?? ''));
+            if ($fulfillmentType === 'PICKUP') {
+                $storeAddr = trim(collect([$artisan->address_line, $artisan->city, $artisan->country])->filter()->implode(', '));
+                $resolvedAddress = 'Store Pickup: ' . ($storeAddr ?: $artisan->city);
+            } elseif ($resolvedAddress === '') {
+                $resolvedAddress = $artisan->city;
+            }
+
             $reference = 'DP-' . strtoupper(Str::random(6));
             $callbackUrl = route('bookings.callback', ['reference' => $reference]);
             $cancelUrl = route('bookings.callback', ['reference' => $reference, 'cancelled' => 1]);
+            $checkoutTitle = $quantity > 1 ? "{$service->title} (×{$quantity})" : $service->title;
 
             // Initialize hosted payment through unified gateway manager
             $paymentResult = $this->paymentManager->initializePayment([
@@ -104,13 +135,15 @@ class EscrowBookingService
                 'name' => $client->name,
                 'phone' => $client->phone,
                 'reference' => $reference,
-                'title' => $service->title,
+                'title' => $checkoutTitle,
                 'callback_url' => $callbackUrl,
                 'cancel_url' => $cancelUrl,
                 'metadata' => [
                     'client_id' => $client->id,
                     'artisan_profile_id' => $artisan->id,
                     'service_id' => $service->id,
+                    'quantity' => $quantity,
+                    'fulfillment_type' => $fulfillmentType,
                 ],
             ], $chosenGateway);
 
@@ -121,7 +154,9 @@ class EscrowBookingService
                 'service_id' => $service->id,
                 'scheduled_start_at' => $scheduledStart,
                 'scheduled_end_at' => $scheduledEnd,
-                'service_address' => $data['service_address'] ?? $artisan->city,
+                'service_address' => $resolvedAddress,
+                'fulfillment_type' => $fulfillmentType,
+                'quantity' => $quantity,
                 'client_notes' => $data['client_notes'] ?? null,
                 'currency' => $pricing['currency'],
                 'subtotal_amount' => $pricing['subtotal'],

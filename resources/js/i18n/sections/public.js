@@ -11,6 +11,9 @@ export const publicSection = {
         cat_carpenters: 'Carpenters & Handymen',
         cat_drivers: 'Private Chauffeurs & Drivers',
         cat_cleaners: 'Deep Cleaning & Turnover',
+        cat_restaurants: 'Restaurants & Food Spots',
+        cat_grocery: 'African Grocery & Markets',
+        cat_bakeries: 'Bakeries & Pastries',
         cat_specialist: 'Specialist',
 
         // KYC & General Statuses (used by tStatus)
@@ -175,6 +178,7 @@ export const publicSection = {
         ap_modal_reserved_title: 'Booking Slot Reserved!',
         ap_modal_reserved_desc: 'Your booking payment is processed under Secure Payment Protection (funds held safely until job completion) via Stripe Connect, and {owner} is notified instantly to accept the request.',
         ap_modal_close: 'Close',
+        store_badge_physical: 'Physical Store & Takeaway',
 
         // HowItWorks.vue
         hiw_head_title: 'How It Works | DiasporaPlug EU',
@@ -357,6 +361,9 @@ export const publicSection = {
         cat_carpenters: 'Menuisiers & Bricoleurs',
         cat_drivers: 'Chauffeurs privés',
         cat_cleaners: 'Nettoyage complet & Remise en état',
+        cat_restaurants: 'Restaurants & Plats à Emporter',
+        cat_grocery: 'Épiceries & Marchés Africains',
+        cat_bakeries: 'Boulangeries & Pâtisseries',
         cat_specialist: 'Spécialiste',
 
         status_approved: 'Approuvé',
@@ -517,6 +524,7 @@ export const publicSection = {
         ap_modal_reserved_title: 'Créneau réservé !',
         ap_modal_reserved_desc: 'Votre paiement est protégé jusqu’à la fin de la prestation via Stripe Connect, et {owner} est immédiatement notifié pour accepter la demande.',
         ap_modal_close: 'Fermer',
+        store_badge_physical: 'Boutique Physique & À Emporter',
 
         hiw_head_title: 'Comment ça marche | DiasporaPlug EU',
         hiw_badge: 'Transparent & Sûr',
@@ -695,6 +703,9 @@ export const publicSection = {
         cat_carpenters: 'Tischler & Handwerker',
         cat_drivers: 'Private Chauffeure & Fahrer',
         cat_cleaners: 'Grundreinigung & Übergabe',
+        cat_restaurants: 'Restaurants & Imbisse',
+        cat_grocery: 'Afrikanische Lebensmittel & Märkte',
+        cat_bakeries: 'Bäckereien & Konditoreien',
         cat_specialist: 'Spezialist',
 
         status_approved: 'Genehmigt',
@@ -855,6 +866,7 @@ export const publicSection = {
         ap_modal_reserved_title: 'Buchungstermin reserviert!',
         ap_modal_reserved_desc: 'Ihre Zahlung wird über Stripe Connect unter Sicherem Zahlungsschutz verarbeitet und {owner} sofort zur Bestätigung benachrichtigt.',
         ap_modal_close: 'Schließen',
+        store_badge_physical: 'Ladengeschäft & Abholung',
 
         hiw_head_title: 'So funktioniert’s | DiasporaPlug EU',
         hiw_badge: 'Transparent & Sicher',
@@ -1033,6 +1045,9 @@ export const publicSection = {
         cat_carpenters: 'Timmerlieden & Klusjesmannen',
         cat_drivers: 'Privéchauffeurs',
         cat_cleaners: 'Dieptereiniging & Oplevering',
+        cat_restaurants: 'Restaurants & Eethuizen',
+        cat_grocery: 'Afrikaanse Winkels & Markten',
+        cat_bakeries: 'Bakkerijen & Gebak',
         cat_specialist: 'Specialist',
 
         status_approved: 'Goedgekeurd',
@@ -1193,6 +1208,7 @@ export const publicSection = {
         ap_modal_reserved_title: 'Tijdslot gereserveerd!',
         ap_modal_reserved_desc: 'Je betaling wordt verwerkt onder Veilige Betalingsbescherming via Stripe Connect en {owner} ontvangt direct bericht om de aanvraag te accepteren.',
         ap_modal_close: 'Sluiten',
+        store_badge_physical: 'Fysieke Winkel & Afhalen',
 
         hiw_head_title: 'Hoe het werkt | DiasporaPlug EU',
         hiw_badge: 'Transparant & Veilig',
@@ -1371,6 +1387,9 @@ export const publicSection = {
         cat_carpenters: 'Carpinteros y Manitas',
         cat_drivers: 'Chóferes Privados',
         cat_cleaners: 'Limpieza Profunda y Entrega',
+        cat_restaurants: 'Restaurantes y Comida Casera',
+        cat_grocery: 'Tiendas y Mercados Africanos',
+        cat_bakeries: 'Panaderías y Repostería',
         cat_specialist: 'Especialista',
 
         status_approved: 'Aprobado',
@@ -1531,6 +1550,7 @@ export const publicSection = {
         ap_modal_reserved_title: '¡Horario reservado!',
         ap_modal_reserved_desc: 'Tu pago se procesa bajo Protección de Pago Segura vía Stripe Connect, y {owner} recibe una notificación inmediata para aceptar la solicitud.',
         ap_modal_close: 'Cerrar',
+        store_badge_physical: 'Tienda Física y Para Llevar',
 
         hiw_head_title: 'Cómo funciona | DiasporaPlug EU',
         hiw_badge: 'Transparente y Seguro',
@@ -1709,6 +1729,9 @@ export const publicSection = {
         cat_carpenters: 'Carpinteiros e Faz-Tudo',
         cat_drivers: 'Motoristas Privados',
         cat_cleaners: 'Limpeza Profunda e Entrega',
+        cat_restaurants: 'Restaurantes e Comida Caseira',
+        cat_grocery: 'Mercearias e Mercados Africanos',
+        cat_bakeries: 'Padarias e Pastelarias',
         cat_specialist: 'Especialista',
 
         status_approved: 'Aprovado',
@@ -1869,6 +1892,7 @@ export const publicSection = {
         ap_modal_reserved_title: 'Horário reservado!',
         ap_modal_reserved_desc: 'O seu pagamento é processado sob Proteção de Pagamento Segura via Stripe Connect e {owner} é notificado de imediato para aceitar o pedido.',
         ap_modal_close: 'Fechar',
+        store_badge_physical: 'Loja Física e Takeaway',
 
         hiw_head_title: 'Como funciona | DiasporaPlug EU',
         hiw_badge: 'Transparente e Seguro',
@@ -2048,6 +2072,9 @@ export const publicSection = {
         cat_carpenters: 'Falegnami e Tuttofare',
         cat_drivers: 'Autisti e Chauffeur Privati',
         cat_cleaners: 'Pulizie Profonde e Ripristino',
+        cat_restaurants: 'Ristoranti e Gastronomia',
+        cat_grocery: 'Alimentari e Mercati Africani',
+        cat_bakeries: 'Panetterie e Pasticcerie',
         cat_specialist: 'Specialista',
 
         // KYC & General Statuses (used by tStatus)
@@ -2212,6 +2239,7 @@ export const publicSection = {
         ap_modal_reserved_title: 'Fascia oraria riservata!',
         ap_modal_reserved_desc: 'Il pagamento della prenotazione viene elaborato con Protezione Pagamento Sicura (fondi custoditi al sicuro fino al completamento) tramite Stripe Connect, e {owner} viene avvisato immediatamente per accettare la richiesta.',
         ap_modal_close: 'Chiudi',
+        store_badge_physical: 'Negozio Fisico e Asporto',
 
         // HowItWorks.vue
         hiw_head_title: 'Come funziona | DiasporaPlug EU',

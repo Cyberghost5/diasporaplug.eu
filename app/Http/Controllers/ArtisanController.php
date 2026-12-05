@@ -107,10 +107,19 @@ class ArtisanController extends Controller
 
         $request->validate([
             'business_name' => 'required|string|max:150',
+            'business_type' => 'nullable|in:MOBILE_ARTISAN,PHYSICAL_STORE,HYBRID',
             'category_id' => 'required|exists:categories,id',
             'city' => 'required|string|max:100',
+            'address_line' => [
+                Rule::requiredIf(fn () => in_array($request->input('business_type'), ['PHYSICAL_STORE', 'HYBRID'], true)),
+                'nullable',
+                'string',
+                'max:255',
+            ],
+            'offers_pickup' => 'nullable|boolean',
+            'offers_delivery' => 'nullable|boolean',
             'bio' => 'required|string|max:1000',
-            'hourly_rate' => 'required|numeric|min:15|max:500',
+            'hourly_rate' => 'required|numeric|min:5|max:5000',
             'avatar' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:4096',
             'remove_avatar' => 'nullable|boolean',
             'id_doc' => [
@@ -142,9 +151,16 @@ class ArtisanController extends Controller
             $addressPath = $request->file('address_doc')->store('kyc_private/address_docs', 'local');
         }
 
+        $businessType = $request->input('business_type', $profile->business_type ?: 'MOBILE_ARTISAN');
+        $isPhysical = in_array($businessType, ['PHYSICAL_STORE', 'HYBRID'], true);
+
         $profile->update([
             'business_name' => $request->business_name,
+            'business_type' => $businessType,
             'city' => $request->city,
+            'address_line' => $request->filled('address_line') ? trim((string) $request->address_line) : $profile->address_line,
+            'offers_pickup' => $isPhysical ? $request->boolean('offers_pickup', true) : false,
+            'offers_delivery' => $request->boolean('offers_delivery', true),
             'bio' => $request->bio,
             'hourly_rate' => (int) $request->hourly_rate,
             'member_discount_rate' => (int) round($request->hourly_rate * 0.85),
@@ -159,18 +175,20 @@ class ArtisanController extends Controller
             $user->updateAvatarFromUpload($request->file('avatar'));
         }
 
-        // Attach default service if none exists
+        // Attach default service/product item if none exists
         if ($profile->services()->count() === 0) {
             Service::create([
                 'artisan_profile_id' => $profile->id,
                 'category_id' => $request->category_id,
-                'title' => 'Standard Service Consultation & Delivery',
+                'title' => $businessType === 'PHYSICAL_STORE'
+                    ? 'Signature Store Item / Meal'
+                    : 'Standard Service Consultation & Delivery',
                 'description' => $request->bio,
-                'pricing_type' => 'HOURLY',
+                'pricing_type' => $businessType === 'PHYSICAL_STORE' ? 'FIXED' : 'HOURLY',
                 'price_amount' => (int) $request->hourly_rate,
                 'currency' => $profile->currency ?? 'EUR',
-                'duration' => '60 mins',
-                'duration_minutes' => 60,
+                'duration' => $businessType === 'PHYSICAL_STORE' ? 'Ready in 30 mins' : '60 mins',
+                'duration_minutes' => $businessType === 'PHYSICAL_STORE' ? 30 : 60,
                 'is_active' => true,
             ]);
         }
@@ -269,6 +287,8 @@ class ArtisanController extends Controller
                 'service_title' => $b->service?->title ?? 'Custom Booking',
                 'scheduled_start_at' => $b->scheduled_start_at ? $b->scheduled_start_at->toDayDateTimeString() : null,
                 'service_address' => $b->service_address,
+                'fulfillment_type' => $b->fulfillment_type ?? 'HOME_VISIT',
+                'quantity' => (int) ($b->quantity ?? 1),
                 'client_notes' => $b->client_notes,
                 'currency' => $b->currency,
                 'total_amount' => $b->total_amount,

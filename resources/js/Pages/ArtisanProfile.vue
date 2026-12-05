@@ -71,6 +71,8 @@ const selectedDate = ref(tomorrow.toISOString().split('T')[0]);
 const minDate = today.toISOString().split('T')[0];
 const selectedTime = ref('10:00');
 const bookingAddress = ref('');
+const bookingQty = ref(1);
+const bookingFulfillment = ref(props.artisan.is_physical_store ? (props.artisan.offers_pickup ? 'PICKUP' : 'DELIVERY') : 'HOME_VISIT');
 
 const selectedDayWindow = computed(() => {
     if (!selectedDate.value) return null;
@@ -153,7 +155,9 @@ const proceedToCheckout = () => {
         data: {
             date: selectedDate.value,
             time: selectedTime.value || '10:00',
-            address: bookingAddress.value,
+            address: bookingFulfillment.value === 'PICKUP' ? '' : bookingAddress.value,
+            qty: bookingQty.value,
+            fulfillment: bookingFulfillment.value,
         },
     });
 };
@@ -168,7 +172,8 @@ const formatAmount = (val) => {
 };
 
 const modalPricing = computed(() => {
-    const basePrice = Number(selectedService.value?.price || 0);
+    const qty = Math.max(1, Math.min(50, Number(bookingQty.value || 1)));
+    const basePrice = Number(selectedService.value?.price || 0) * qty;
     if (props.isBookingFeeWaived) {
         const subtotal = Math.round(basePrice * 0.85 * 100) / 100;
         return {
@@ -282,8 +287,11 @@ const page = usePage();
                                     </div>
                                     <div class="flex items-center gap-1">
                                         <MapPin class="w-4 h-4 text-brand-orange-400" />
-                                        <span>{{ artisan.city }}, {{ artisan.country }}</span>
+                                        <span>{{ artisan.address_line ? `${artisan.address_line}, ${artisan.city}, ${artisan.country}` : `${artisan.city}, ${artisan.country}` }}</span>
                                     </div>
+                                    <span v-if="artisan.is_physical_store" class="px-2.5 py-0.5 rounded-full bg-brand-teal-500/15 border border-brand-teal-500/30 text-brand-teal-300 font-bold">
+                                        {{ t('store_badge_physical') }}
+                                    </span>
                                     <div class="flex items-center gap-1 text-brand-teal-300">
                                         <Clock class="w-4 h-4" />
                                         <span>{{ t('ap_responds_time', { time: artisan.response_time }) }}</span>
@@ -631,8 +639,45 @@ const page = usePage();
                             </template>
                         </div>
 
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">{{ t('ap_modal_address_label') }}</label>
+                        <div v-if="artisan.is_physical_store" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1.5">{{ t('chk_fulfillment_label') }}</label>
+                                <div class="flex gap-2">
+                                    <button
+                                        v-if="artisan.offers_pickup"
+                                        type="button"
+                                        @click="bookingFulfillment = 'PICKUP'"
+                                        :class="['flex-1 py-2 px-2.5 rounded-xl text-xs font-bold border', bookingFulfillment === 'PICKUP' ? 'bg-brand-orange-500 border-brand-orange-500 text-white' : 'bg-white/[0.04] border-white/10 text-slate-300']"
+                                    >
+                                        {{ t('chk_fulfillment_pickup') }}
+                                    </button>
+                                    <button
+                                        v-if="artisan.offers_delivery"
+                                        type="button"
+                                        @click="bookingFulfillment = 'DELIVERY'"
+                                        :class="['flex-1 py-2 px-2.5 rounded-xl text-xs font-bold border', bookingFulfillment === 'DELIVERY' ? 'bg-brand-orange-500 border-brand-orange-500 text-white' : 'bg-white/[0.04] border-white/10 text-slate-300']"
+                                    >
+                                        {{ t('chk_fulfillment_delivery') }}
+                                    </button>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1.5">{{ t('chk_quantity_label') }}</label>
+                                <div class="flex items-center justify-between p-1 rounded-xl bg-white/[0.05] border border-white/10">
+                                    <button type="button" @click="bookingQty = Math.max(1, bookingQty - 1)" class="w-8 h-7 rounded-lg bg-white/[0.06] text-white font-bold">-</button>
+                                    <span class="text-sm font-bold text-white">{{ bookingQty }}</span>
+                                    <button type="button" @click="bookingQty = Math.min(50, bookingQty + 1)" class="w-8 h-7 rounded-lg bg-white/[0.06] text-white font-bold">+</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div v-if="bookingFulfillment === 'PICKUP' && artisan.is_physical_store" class="p-3 rounded-xl bg-brand-teal-900/15 border border-brand-teal-500/30 text-xs text-slate-200">
+                            <span class="font-bold text-brand-teal-300 block mb-0.5">{{ t('chk_pickup_location_title') }}</span>
+                            <span>{{ [artisan.address_line, artisan.city, artisan.country].filter(Boolean).join(', ') }}</span>
+                        </div>
+
+                        <div v-else>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">{{ bookingFulfillment === 'DELIVERY' ? t('chk_delivery_address_label') : t('ap_modal_address_label') }}</label>
                             <textarea 
                                 v-model="bookingAddress"
                                 rows="2" 

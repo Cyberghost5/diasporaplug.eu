@@ -970,6 +970,7 @@ class AdminController extends Controller
             'gateways' => $gateways,
             'enabledGatewaysList' => PlatformSetting::getEnabledGateways(),
             'clientBookingFeePercent' => PlatformSetting::getClientBookingFeePercent(),
+            'physicalStoreFeePercent' => PlatformSetting::getPhysicalStoreFeePercent(),
         ]);
     }
 
@@ -981,6 +982,7 @@ class AdminController extends Controller
         $validated = $request->validate([
             'active_payment_gateway' => 'required|in:STRIPE,PAYSTACK,FLUTTERWAVE',
             'client_booking_fee_percent' => 'nullable|numeric|min:0|max:50',
+            'physical_store_fee_percent' => 'nullable|numeric|min:0|max:50',
             'stripe_enabled' => 'nullable|boolean',
             'paystack_enabled' => 'nullable|boolean',
             'flutterwave_enabled' => 'nullable|boolean',
@@ -1004,6 +1006,15 @@ class AdminController extends Controller
                 (string) $validated['client_booking_fee_percent'],
                 'pricing',
                 'Platform booking protection fee percentage for Free Access clients'
+            );
+        }
+
+        if (array_key_exists('physical_store_fee_percent', $validated) && $validated['physical_store_fee_percent'] !== null) {
+            PlatformSetting::set(
+                'physical_store_fee_percent',
+                (string) $validated['physical_store_fee_percent'],
+                'pricing',
+                'Platform protection fee percentage for Physical Store & Food Shop orders'
             );
         }
 

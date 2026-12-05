@@ -29,7 +29,8 @@ import {
     Heart,
     Music,
     Car,
-    Home
+    Home,
+    Store
 } from 'lucide-vue-next';
 
 const { t, tCategory } = useLocale();
@@ -123,6 +124,9 @@ const categoryIcons = {
     'carpenters': Hammer,
     'drivers': Car,
     'cleaners': Home,
+    'restaurants': Utensils,
+    'grocery': Store,
+    'bakeries': Sparkles,
 };
 </script>
 

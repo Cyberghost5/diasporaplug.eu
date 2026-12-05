@@ -12,6 +12,7 @@ use App\Services\EscrowBookingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -91,7 +92,9 @@ class BookingController extends Controller
     public function checkout(Request $request, Service $service): Response|RedirectResponse
     {
         $service->load('artisanProfile');
-        $pricing = $this->escrowService->calculatePricing(Auth::user(), $service);
+        $qty = max(1, min(50, (int) $request->query('qty', 1)));
+        $pricing = $this->escrowService->calculatePricing(Auth::user(), $service, $qty);
+        $profile = $service->artisanProfile;
 
         return Inertia::render('Bookings/Checkout', [
             'service' => [
@@ -100,28 +103,37 @@ class BookingController extends Controller
                 'description' => $service->description,
                 'duration' => $service->duration,
                 'price_amount' => $service->price_amount,
+                'pricing_type' => $service->pricing_type,
                 'currency' => $service->currency,
             ],
             'artisan' => [
-                'id' => $service->artisanProfile->id,
-                'business_name' => $service->artisanProfile->business_name,
-                'city' => $service->artisanProfile->city,
-                'avatar' => $service->artisanProfile->user?->avatar_url,
+                'id' => $profile->id,
+                'business_name' => $profile->business_name,
+                'business_type' => $profile->business_type ?? 'MOBILE_ARTISAN',
+                'is_physical_store' => $profile->isPhysicalStore(),
+                'city' => $profile->city,
+                'country' => $profile->country,
+                'address_line' => $profile->address_line,
+                'offers_pickup' => (bool) $profile->offers_pickup,
+                'offers_delivery' => (bool) $profile->offers_delivery,
+                'avatar' => $profile->user?->avatar_url,
             ],
             'pricing' => $pricing,
-            'schedule' => $service->artisanProfile->getScheduleSnapshot(),
+            'schedule' => $profile->getScheduleSnapshot(),
             'activeGateway' => PlatformSetting::getActiveGateway(),
             'enabledGateways' => PlatformSetting::getEnabledGateways(),
             'prefill' => [
                 'date' => $request->query('date'),
                 'time' => $request->query('time'),
                 'address' => $request->query('address'),
+                'qty' => $qty,
+                'fulfillment' => $request->query('fulfillment'),
             ],
         ]);
     }
 
     /**
-     * Store new escrow-protected booking.
+     * Store new escrow-protected booking or store order.
      */
     public function store(Request $request): SymfonyResponse
     {
@@ -129,7 +141,14 @@ class BookingController extends Controller
             'service_id' => 'required|exists:services,id',
             'scheduled_start_at' => 'required|date|after:now',
             'scheduled_end_at' => 'nullable|date|after:scheduled_start_at',
-            'service_address' => 'required|string|max:255',
+            'fulfillment_type' => 'nullable|in:HOME_VISIT,PICKUP,DELIVERY',
+            'quantity' => 'nullable|integer|min:1|max:50',
+            'service_address' => [
+                Rule::requiredIf(fn () => strtoupper((string) $request->input('fulfillment_type')) !== 'PICKUP'),
+                'nullable',
+                'string',
+                'max:255',
+            ],
             'client_notes' => 'nullable|string|max:1000',
             'gateway' => 'nullable|string|in:STRIPE,PAYSTACK,FLUTTERWAVE',
         ]);
@@ -238,6 +257,8 @@ class BookingController extends Controller
                 'artisan_name' => $b->artisanProfile->business_name,
                 'service_title' => $b->service?->title ?? 'Custom Service',
                 'scheduled_start_at' => $b->scheduled_start_at ? $b->scheduled_start_at->toFormattedDateString() : 'Pending',
+                'fulfillment_type' => $b->fulfillment_type ?? 'HOME_VISIT',
+                'quantity' => (int) ($b->quantity ?? 1),
                 'total_amount' => $b->total_amount,
                 'currency' => $b->currency,
                 'status' => $b->status,
@@ -266,6 +287,8 @@ class BookingController extends Controller
                 'reference' => $booking->booking_reference,
                 'scheduled_start_at' => $booking->scheduled_start_at ? $booking->scheduled_start_at->toDayDateTimeString() : '',
                 'service_address' => $booking->service_address,
+                'fulfillment_type' => $booking->fulfillment_type ?? 'HOME_VISIT',
+                'quantity' => (int) ($booking->quantity ?? 1),
                 'client_notes' => $booking->client_notes,
                 'currency' => $booking->currency,
                 'subtotal_amount' => $booking->subtotal_amount,

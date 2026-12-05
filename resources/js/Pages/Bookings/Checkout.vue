@@ -77,12 +77,53 @@ const calculateInitialStart = () => {
     return '';
 };
 
+const defaultFulfillment = () => {
+    if (props.prefill?.fulfillment) return props.prefill.fulfillment;
+    if (props.artisan?.is_physical_store) {
+        return props.artisan.offers_pickup ? 'PICKUP' : 'DELIVERY';
+    }
+    return 'HOME_VISIT';
+};
+
 const form = useForm({
     service_id: props.service.id,
     scheduled_start_at: calculateInitialStart(),
+    fulfillment_type: defaultFulfillment(),
+    quantity: Math.max(1, Math.min(50, Number(props.prefill?.qty || 1))),
     service_address: props.prefill?.address || '',
     client_notes: '',
     gateway: props.activeGateway || 'STRIPE',
+});
+
+const livePricing = computed(() => {
+    const qty = Math.max(1, Math.min(50, Number(form.quantity || 1)));
+    const unitPrice = Number(props.pricing.unit_price ?? props.service.price_amount ?? 0);
+    const lineTotal = Math.round(unitPrice * qty * 100) / 100;
+    const isSubscriber = Boolean(props.pricing.is_subscriber);
+    const feePercent = isSubscriber ? 0 : Number(props.pricing.platform_fee_percent ?? 0);
+
+    if (isSubscriber) {
+        const subtotal = Math.round(lineTotal * 0.85 * 100) / 100;
+        const standardFee = Math.round(lineTotal * (Number(props.pricing.platform_fee_percent ?? 0) / 100) * 100) / 100;
+        return {
+            ...props.pricing,
+            quantity: qty,
+            subtotal,
+            platform_fee: 0,
+            total: subtotal,
+            savings: Math.round((lineTotal - subtotal + standardFee) * 100) / 100,
+        };
+    }
+
+    const platformFee = Math.round(lineTotal * (feePercent / 100) * 100) / 100;
+    return {
+        ...props.pricing,
+        quantity: qty,
+        subtotal: lineTotal,
+        platform_fee: platformFee,
+        total: Math.round((lineTotal + platformFee) * 100) / 100,
+        savings: 0,
+    };
 });
 
 const gatewayDescription = (gw) => {
@@ -192,10 +233,73 @@ const formatAmount = (val) => {
                             </p>
                         </div>
 
-                        <!-- Service Address -->
-                        <div>
+                        <!-- Fulfillment & Quantity for Physical Stores / Fixed Items -->
+                        <div v-if="artisan.is_physical_store" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+                                    {{ t('chk_fulfillment_label') }}
+                                </label>
+                                <div class="grid grid-cols-2 gap-2.5">
+                                    <button
+                                        v-if="artisan.offers_pickup"
+                                        type="button"
+                                        @click="form.fulfillment_type = 'PICKUP'"
+                                        :class="[
+                                            'p-3 rounded-xl border text-xs font-bold transition-all text-left',
+                                            form.fulfillment_type === 'PICKUP'
+                                                ? 'bg-brand-orange-500/15 border-brand-orange-500 text-white'
+                                                : 'bg-white/[0.03] border-white/10 text-slate-300'
+                                        ]"
+                                    >
+                                        {{ t('chk_fulfillment_pickup') }}
+                                    </button>
+                                    <button
+                                        v-if="artisan.offers_delivery"
+                                        type="button"
+                                        @click="form.fulfillment_type = 'DELIVERY'"
+                                        :class="[
+                                            'p-3 rounded-xl border text-xs font-bold transition-all text-left',
+                                            form.fulfillment_type === 'DELIVERY'
+                                                ? 'bg-brand-orange-500/15 border-brand-orange-500 text-white'
+                                                : 'bg-white/[0.03] border-white/10 text-slate-300'
+                                        ]"
+                                    >
+                                        {{ t('chk_fulfillment_delivery') }}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div v-if="artisan.is_physical_store || service.pricing_type === 'FIXED'">
                             <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                                {{ t('chk_address_label') }}
+                                {{ t('chk_quantity_label') }}
+                            </label>
+                            <div class="inline-flex items-center gap-3 p-1.5 rounded-xl bg-white/[0.04] border border-white/10">
+                                <button
+                                    type="button"
+                                    @click="form.quantity = Math.max(1, Number(form.quantity) - 1)"
+                                    class="w-8 h-8 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-white font-bold text-sm"
+                                >-</button>
+                                <span class="w-10 text-center text-sm font-extrabold text-white">{{ form.quantity }}</span>
+                                <button
+                                    type="button"
+                                    @click="form.quantity = Math.min(50, Number(form.quantity) + 1)"
+                                    class="w-8 h-8 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-white font-bold text-sm"
+                                >+</button>
+                            </div>
+                        </div>
+
+                        <!-- Service / Pickup Address -->
+                        <div v-if="form.fulfillment_type === 'PICKUP' && artisan.is_physical_store" class="p-4 rounded-2xl bg-brand-teal-900/15 border border-brand-teal-500/30 text-xs space-y-1">
+                            <span class="font-bold text-brand-teal-300 uppercase tracking-wider text-[10px] block">{{ t('chk_pickup_location_title') }}</span>
+                            <p class="font-semibold text-white">
+                                {{ [artisan.address_line, artisan.city, artisan.country].filter(Boolean).join(', ') }}
+                            </p>
+                        </div>
+
+                        <div v-else>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+                                {{ form.fulfillment_type === 'DELIVERY' ? t('chk_delivery_address_label') : t('chk_address_label') }}
                             </label>
                             <div class="relative">
                                 <MapPin class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
@@ -283,7 +387,7 @@ const formatAmount = (val) => {
                             :disabled="form.processing || Boolean(scheduleWarning)"
                             class="w-full py-4 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 via-orange-500 to-amber-500 hover:from-brand-orange-600 transition-all shadow-xl shadow-brand-orange-500/25 flex items-center justify-center gap-2 disabled:opacity-50"
                         >
-                            <span v-if="!form.processing">{{ t('chk_submit_btn', { gateway: form.gateway, amount: pricing.total }) }}</span>
+                            <span v-if="!form.processing">{{ t('chk_submit_btn', { gateway: form.gateway, amount: formatAmount(livePricing.total) }) }}</span>
                             <span v-else>{{ t('chk_submitting') }}</span>
                             <ArrowRight class="w-4 h-4" />
                         </button>
@@ -304,7 +408,7 @@ const formatAmount = (val) => {
                             />
                         </div>
                         <div>
-                            <h4 class="text-sm font-bold text-white">{{ service.title }}</h4>
+                            <h4 class="text-sm font-bold text-white">{{ service.title }} <span v-if="form.quantity > 1" class="text-brand-orange-400">× {{ form.quantity }}</span></h4>
                             <p class="text-xs text-slate-400 mt-0.5">{{ artisan.business_name }} &bull; {{ artisan.city }}</p>
                             <span class="inline-block mt-2 px-2 py-0.5 rounded text-[10px] font-semibold bg-white/[0.06] text-slate-300">
                                 {{ service.duration }}
@@ -316,33 +420,33 @@ const formatAmount = (val) => {
                     <div class="space-y-3 text-xs">
                         <div class="flex justify-between text-slate-300">
                             <span>{{ t('chk_subtotal') }}</span>
-                            <span class="font-bold text-white">€{{ formatAmount(pricing.subtotal) }}</span>
+                            <span class="font-bold text-white">€{{ formatAmount(livePricing.subtotal) }}</span>
                         </div>
 
                         <div class="flex justify-between items-center text-slate-300">
                             <div class="flex items-center gap-1.5">
-                                <span>{{ t('chk_protection_fee', { percent: pricing.platform_fee_percent ?? 0 }) }}</span>
-                                <span v-if="pricing.is_subscriber" class="text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-400 font-bold">
+                                <span>{{ t('chk_protection_fee', { percent: livePricing.platform_fee_percent ?? 0 }) }}</span>
+                                <span v-if="livePricing.is_subscriber" class="text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-400 font-bold">
                                     {{ t('chk_vip_badge') }}
                                 </span>
                             </div>
-                            <span :class="(pricing.is_subscriber || Number(pricing.platform_fee) === 0) ? 'text-emerald-400 font-bold' : 'text-white font-bold'">
-                                {{ pricing.is_subscriber ? t('chk_fee_waived') : (Number(pricing.platform_fee) === 0 ? t('chk_fee_free') : `€${formatAmount(pricing.platform_fee)}`) }}
+                            <span :class="(livePricing.is_subscriber || Number(livePricing.platform_fee) === 0) ? 'text-emerald-400 font-bold' : 'text-white font-bold'">
+                                {{ livePricing.is_subscriber ? t('chk_fee_waived') : (Number(livePricing.platform_fee) === 0 ? t('chk_fee_free') : `€${formatAmount(livePricing.platform_fee)}`) }}
                             </span>
                         </div>
 
-                        <div v-if="pricing.savings > 0" class="flex justify-between text-brand-orange-400 font-semibold bg-brand-orange-500/10 p-2.5 rounded-xl border border-brand-orange-500/20">
+                        <div v-if="livePricing.savings > 0" class="flex justify-between text-brand-orange-400 font-semibold bg-brand-orange-500/10 p-2.5 rounded-xl border border-brand-orange-500/20">
                             <span class="flex items-center gap-1">
                                 <Sparkles class="w-3.5 h-3.5" />
                                 <span>{{ t('chk_vip_savings') }}</span>
                             </span>
-                            <span>{{ t('chk_save_amount', { amount: formatAmount(pricing.savings) }) }}</span>
+                            <span>{{ t('chk_save_amount', { amount: formatAmount(livePricing.savings) }) }}</span>
                         </div>
 
                         <div class="pt-3 border-t border-white/[0.08] flex justify-between items-baseline text-sm">
                             <span class="font-bold text-white">{{ t('chk_total_due') }}</span>
                             <div class="text-right">
-                                <span class="text-xl font-extrabold text-white">€{{ formatAmount(pricing.total) }}</span>
+                                <span class="text-xl font-extrabold text-white">€{{ formatAmount(livePricing.total) }}</span>
                                 <span class="block text-[10px] text-slate-400 font-normal">{{ t('chk_includes_protection') }}</span>
                             </div>
                         </div>

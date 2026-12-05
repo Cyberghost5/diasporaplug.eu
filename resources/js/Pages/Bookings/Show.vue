@@ -131,6 +131,7 @@ const startChat = () => {
                     </div>
                     <h1 class="text-2xl sm:text-3xl font-extrabold text-white font-display">
                         {{ booking.service_title }}
+                        <span v-if="booking.quantity > 1" class="text-brand-orange-400 text-lg">× {{ booking.quantity }}</span>
                     </h1>
                     <p class="text-xs text-slate-300 mt-1">
                         {{ t('bk_with_label') }} <strong>{{ booking.artisan.business_name }}</strong> ({{ booking.artisan.city }})
