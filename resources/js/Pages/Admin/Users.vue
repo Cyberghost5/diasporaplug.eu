@@ -167,7 +167,15 @@ const roleLabel = (user) => {
                                 <td class="p-4">
                                     <template v-if="user.business_name">
                                         <div class="font-semibold text-white">{{ user.business_name }}</div>
-                                        <span class="text-[10px] text-emerald-400 font-bold">{{ t('adm_usr_kyc_badge', { status: tStatus(user.kyc_status) }) }}</span>
+                                        <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                                            <span class="text-[10px] text-emerald-400 font-bold whitespace-nowrap">{{ t('adm_usr_kyc_badge', { status: tStatus(user.kyc_status) }) }}</span>
+                                            <span
+                                                v-if="user.is_directory_visible === false"
+                                                class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 border border-rose-500/30 text-rose-300 whitespace-nowrap"
+                                            >
+                                                {{ t('adm_kyc_dir_hidden') }}
+                                            </span>
+                                        </div>
                                     </template>
                                     <span v-else class="text-slate-500 text-[11px]">&mdash;</span>
                                 </td>
@@ -206,9 +214,9 @@ const roleLabel = (user) => {
                                     <div class="inline-flex items-center justify-end gap-2">
                                         <Link
                                             :href="route('admin.users.show', user.id)"
-                                            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-slate-200 transition-colors inline-flex items-center gap-1.5"
+                                            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-slate-200 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
                                         >
-                                            <Eye class="w-3.5 h-3.5 text-brand-cyan-400" />
+                                            <Eye class="w-3.5 h-3.5 text-brand-cyan-400 shrink-0" />
                                             <span>{{ t('adm_usr_details') }}</span>
                                         </Link>
 
@@ -217,14 +225,14 @@ const roleLabel = (user) => {
                                             type="button"
                                             @click="toggleSuspension(user)"
                                             :class="[
-                                                'px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors inline-flex items-center gap-1.5',
+                                                'px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0',
                                                 user.is_suspended 
                                                     ? 'bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600/30 border border-emerald-500/30' 
                                                     : 'bg-rose-600/20 text-rose-400 hover:bg-rose-600/30 border border-rose-500/30'
                                             ]"
                                         >
-                                            <UserCheck v-if="user.is_suspended" class="w-3.5 h-3.5" />
-                                            <UserX v-else class="w-3.5 h-3.5" />
+                                            <UserCheck v-if="user.is_suspended" class="w-3.5 h-3.5 shrink-0" />
+                                            <UserX v-else class="w-3.5 h-3.5 shrink-0" />
                                             <span>{{ user.is_suspended ? t('adm_usr_reactivate') : t('adm_usr_suspend') }}</span>
                                         </button>
                                     </div>

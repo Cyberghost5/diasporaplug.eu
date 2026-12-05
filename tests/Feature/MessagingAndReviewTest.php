@@ -82,6 +82,26 @@ class MessagingAndReviewTest extends TestCase
         $response->assertStatus(200);
     }
 
+    public function test_client_with_conversation_loads_messages_without_invalid_artisan_avatar_column(): void
+    {
+        $this->artisanUser->update(['avatar_url' => 'https://example.com/artisan-avatar.jpg']);
+
+        Conversation::create([
+            'client_id' => $this->client->id,
+            'artisan_profile_id' => $this->artisanProfile->id,
+            'booking_id' => $this->booking->id,
+            'last_message_at' => now(),
+        ]);
+
+        $response = $this->actingAs($this->client)->get('/messages');
+
+        $response->assertStatus(200)
+            ->assertInertia(fn ($page) => $page
+                ->component('Messages/Index')
+                ->where('conversations.0.partner_avatar', 'https://example.com/artisan-avatar.jpg')
+            );
+    }
+
     public function test_client_can_start_conversation_with_artisan(): void
     {
         $response = $this->actingAs($this->client)->post('/messages/start', [

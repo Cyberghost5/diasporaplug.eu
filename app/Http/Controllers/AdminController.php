@@ -148,6 +148,8 @@ class AdminController extends Controller
             'country' => $a->country,
             'business_registration_number' => $a->business_registration_number,
             'kyc_status' => $a->kyc_status,
+            'is_active' => (bool) $a->is_active,
+            'is_suspended' => (bool) $a->user?->is_suspended,
             'kyc_document_path' => $a->kyc_id_doc_path,
             'proof_of_address_path' => $a->kyc_address_doc_path,
             'kyc_id_document' => $this->formatKycDocumentMeta($a, $a->kyc_id_doc_path, 'id'),
@@ -502,6 +504,7 @@ class AdminController extends Controller
                 'subscription_expires_at' => $activeSub?->current_period_end?->format('M j, Y'),
                 'business_name' => $u->artisanProfile?->business_name,
                 'kyc_status' => $u->artisanProfile?->kyc_status,
+                'is_directory_visible' => $u->artisanProfile ? (bool) $u->artisanProfile->is_active : null,
                 'created_at' => $u->created_at->format('M j, Y'),
             ];
         });
@@ -683,6 +686,7 @@ class AdminController extends Controller
                     'country' => $artisanProfile->country,
                     'business_registration_number' => $artisanProfile->business_registration_number,
                     'kyc_status' => $artisanProfile->kyc_status,
+                    'is_active' => (bool) $artisanProfile->is_active,
                     'kyc_rejection_reason' => $artisanProfile->kyc_rejection_reason,
                     'average_rating' => $artisanProfile->average_rating,
                     'categories' => $artisanProfile->categories->pluck('name')->values(),
@@ -717,6 +721,34 @@ class AdminController extends Controller
 
         $statusStr = $user->is_suspended ? 'suspended' : 're-activated';
         return redirect()->back()->with('status', "User {$user->name} has been {$statusStr}.");
+    }
+
+    /**
+     * Allow or disallow an artisan profile from appearing in the Explore Directory.
+     */
+    public function toggleArtisanDirectoryVisibility(ArtisanProfile $artisan): RedirectResponse
+    {
+        $artisan->update(['is_active' => ! $artisan->is_active]);
+
+        $statusStr = $artisan->is_active
+            ? "is now allowed to appear in the Explore Directory."
+            : "has been hidden from the Explore Directory.";
+
+        return redirect()->back()->with('status', "Storefront {$artisan->business_name} {$statusStr}");
+    }
+
+    /**
+     * Allow or disallow a user's artisan profile from appearing in the Explore Directory.
+     */
+    public function toggleUserDirectoryVisibility(User $user): RedirectResponse
+    {
+        $artisan = $user->artisanProfile;
+
+        if (! $artisan) {
+            return redirect()->back()->withErrors(['error' => 'This user does not have an artisan storefront profile.']);
+        }
+
+        return $this->toggleArtisanDirectoryVisibility($artisan);
     }
 
     /**

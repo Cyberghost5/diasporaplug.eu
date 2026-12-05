@@ -28,7 +28,7 @@ class AppServiceProvider extends ServiceProvider
             return (new MailMessage)
                 ->subject(__('Verify Your Email Address | DiasporaPlug EU'))
                 ->greeting(__('Hello :name!', ['name' => $notifiable->name]))
-                ->line(__('Welcome to **DiasporaPlug EU** — your trusted hub connecting the African and Caribbean diaspora with vetted cultural specialists, native cooks, master barbers, bespoke tailors, and express logistics across Europe.'))
+                ->line(__('Welcome to **DiasporaPlug EU** - your trusted hub connecting the African and Caribbean diaspora with vetted cultural specialists, native cooks, master barbers, bespoke tailors, and express logistics across Europe.'))
                 ->line(__('To activate your account and start exploring verified services with Secure Payment Protection (funds held safely until job completion), please confirm your email address by clicking the button below:'))
                 ->action(__('Verify Email Address'), $url)
                 ->line(__('This security verification link will expire in 60 minutes.'))

@@ -125,4 +125,66 @@ class PublicPagesTest extends TestCase
             'city' => 'Amsterdam',
         ]);
     }
+
+    public function test_unverified_kyc_artisans_never_show_in_explore_or_public_profile(): void
+    {
+        foreach (['NOT_SUBMITTED', 'PENDING', 'REJECTED'] as $status) {
+            $user = \App\Models\User::factory()->create([
+                'name' => "Unverified {$status}",
+                'role' => 'ARTISAN',
+            ]);
+            $profile = \App\Models\ArtisanProfile::create([
+                'user_id' => $user->id,
+                'business_name' => "Hidden {$status} Studio",
+                'slug' => 'hidden-' . strtolower($status) . '-' . uniqid(),
+                'city' => 'Paris',
+                'country' => 'France',
+                'country_code' => 'FR',
+                'currency' => 'EUR',
+                'kyc_status' => $status,
+                'is_active' => true,
+                'is_featured' => true,
+            ]);
+
+            $this->get('/explore')
+                ->assertStatus(200)
+                ->assertInertia(fn (Assert $page) => $page
+                    ->where('artisans', fn ($artisans) => collect($artisans)->where('id', $profile->id)->isEmpty())
+                );
+
+            $this->get('/')
+                ->assertStatus(200)
+                ->assertInertia(fn (Assert $page) => $page
+                    ->where('featuredArtisans', fn ($artisans) => collect($artisans)->where('id', $profile->id)->isEmpty())
+                );
+
+            $this->get("/artisans/{$profile->slug}")->assertStatus(404);
+        }
+    }
+
+    public function test_admin_disallowed_or_suspended_artisan_is_hidden_from_explore_and_public_profile(): void
+    {
+        $hiddenProfile = \App\Models\ArtisanProfile::where('slug', 'kofi-mensah-chef')->firstOrFail();
+        $hiddenProfile->update(['is_active' => false]);
+
+        $this->get('/explore')
+            ->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('artisans', fn ($artisans) => collect($artisans)->where('id', $hiddenProfile->id)->isEmpty())
+            );
+
+        $this->get("/artisans/{$hiddenProfile->slug}")->assertStatus(404);
+
+        // Re-enable directory visibility, but suspend user account -> still hidden
+        $hiddenProfile->update(['is_active' => true]);
+        $hiddenProfile->user->update(['is_suspended' => true]);
+
+        $this->get('/explore')
+            ->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('artisans', fn ($artisans) => collect($artisans)->where('id', $hiddenProfile->id)->isEmpty())
+            );
+
+        $this->get("/artisans/{$hiddenProfile->slug}")->assertStatus(404);
+    }
 }

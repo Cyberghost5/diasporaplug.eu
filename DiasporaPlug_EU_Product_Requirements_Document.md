@@ -11,7 +11,7 @@
 ## 1. Product Overview & Goals
 
 ### 1.1 Core Problem
-Africans, Caribbeans, and broader diaspora communities living across Europe, Africa, and worldwide face significant friction when trying to find trusted, culturally aligned domestic, personal, and specialized services. Currently, users rely on fragmented WhatsApp groups, unverified referrals, and guesswork—leading to inconsistent quality, hidden markups, and lack of payment protection. Simultaneously, skilled diaspora artisans and service providers lack a dedicated, trustworthy digital marketplace to showcase portfolios, manage bookings, and acquire consistent clientele.
+Africans, Caribbeans, and broader diaspora communities living across Europe, Africa, and worldwide face significant friction when trying to find trusted, culturally aligned domestic, personal, and specialized services. Currently, users rely on fragmented WhatsApp groups, unverified referrals, and guesswork-leading to inconsistent quality, hidden markups, and lack of payment protection. Simultaneously, skilled diaspora artisans and service providers lack a dedicated, trustworthy digital marketplace to showcase portfolios, manage bookings, and acquire consistent clientele.
 
 ### 1.2 Target Audience
 * **Primary Clients (Diaspora Consumers):** African, Caribbean, and global diaspora individuals and households residing in Europe (EU/UK), Africa, and worldwide seeking vetted local and cultural services.
@@ -447,88 +447,88 @@ MAIL_FROM_NAME="DiasporaPlug EU"
 All endpoints are prefixed with `/api/v1` and return standard JSON envelopes: `{ "data": ..., "meta": ..., "message": ... }`.
 
 ### 6.1 Public & Waitlist
-* `POST /waitlist` — Public. Payload: `{ "email": "user@example.com", "referral_source": "tiktok" }`. Returns waitlist position and confirmation.
-* `GET /cms/landing` — Public. Returns active categories, FAQs, promotional banners, and waitlist count.
-* `GET /artisans` — Public. Query params: `lat`, `lng`, `radius_km`, `category_slug`, `min_rating`, `date`, `currency`, `page`. Returns paginated vetted artisans.
-* `GET /artisans/{uuid}` — Public. Returns artisan profile, services, portfolio items, availability slots, and reviews.
+* `POST /waitlist` - Public. Payload: `{ "email": "user@example.com", "referral_source": "tiktok" }`. Returns waitlist position and confirmation.
+* `GET /cms/landing` - Public. Returns active categories, FAQs, promotional banners, and waitlist count.
+* `GET /artisans` - Public. Query params: `lat`, `lng`, `radius_km`, `category_slug`, `min_rating`, `date`, `currency`, `page`. Returns paginated vetted artisans.
+* `GET /artisans/{uuid}` - Public. Returns artisan profile, services, portfolio items, availability slots, and reviews.
 
 ### 6.2 Authentication
-* `POST /auth/register` — Public. Payload: `{ "name", "email", "password", "role", "preferred_currency" }`.
-* `POST /auth/login` — Public. Payload: `{ "email", "password" }`.
-* `GET /auth/{provider}/redirect` & `GET /auth/{provider}/callback` — Public (`google` or `apple`).
-* `POST /auth/logout` — Auth (`CLIENT`, `ARTISAN`, `ADMIN`).
-* `GET /auth/me` — Auth. Returns current user, role profile, and active subscription state.
+* `POST /auth/register` - Public. Payload: `{ "name", "email", "password", "role", "preferred_currency" }`.
+* `POST /auth/login` - Public. Payload: `{ "email", "password" }`.
+* `GET /auth/{provider}/redirect` & `GET /auth/{provider}/callback` - Public (`google` or `apple`).
+* `POST /auth/logout` - Auth (`CLIENT`, `ARTISAN`, `ADMIN`).
+* `GET /auth/me` - Auth. Returns current user, role profile, and active subscription state.
 
 ### 6.3 Client Subscriptions & Bookings
-* `POST /subscriptions/checkout` — Auth (`CLIENT`). Payload: `{ "plan_interval": "MONTHLY" | "ANNUAL", "currency": "EUR" }`. Returns Stripe Checkout URL (auto-applies `WAITLIST30` if eligible).
-* `POST /subscriptions/portal` — Auth (`CLIENT`). Returns Stripe Customer Portal URL for upgrade/downgrade/pause/cancel.
-* `POST /bookings` — Auth (`CLIENT`). Payload: `{ "artisan_profile_id", "service_id", "scheduled_start_at", "service_address", "client_notes" }`. Locks slot and returns Stripe `client_secret`.
-* `GET /bookings` — Auth (`CLIENT` or `ARTISAN`). Lists bookings filtered by status.
-* `POST /bookings/{reference}/complete` — Auth (`CLIENT`). Confirms delivery and triggers escrow release.
-* `POST /bookings/{reference}/reviews` — Auth (`CLIENT`). Payload: `{ "rating": 5, "comment": "..." }`.
-* `POST /bookings/{reference}/disputes` — Auth (`CLIENT` or `ARTISAN`). Payload: `{ "reason", "description", "evidence_urls" }`.
+* `POST /subscriptions/checkout` - Auth (`CLIENT`). Payload: `{ "plan_interval": "MONTHLY" | "ANNUAL", "currency": "EUR" }`. Returns Stripe Checkout URL (auto-applies `WAITLIST30` if eligible).
+* `POST /subscriptions/portal` - Auth (`CLIENT`). Returns Stripe Customer Portal URL for upgrade/downgrade/pause/cancel.
+* `POST /bookings` - Auth (`CLIENT`). Payload: `{ "artisan_profile_id", "service_id", "scheduled_start_at", "service_address", "client_notes" }`. Locks slot and returns Stripe `client_secret`.
+* `GET /bookings` - Auth (`CLIENT` or `ARTISAN`). Lists bookings filtered by status.
+* `POST /bookings/{reference}/complete` - Auth (`CLIENT`). Confirms delivery and triggers escrow release.
+* `POST /bookings/{reference}/reviews` - Auth (`CLIENT`). Payload: `{ "rating": 5, "comment": "..." }`.
+* `POST /bookings/{reference}/disputes` - Auth (`CLIENT` or `ARTISAN`). Payload: `{ "reason", "description", "evidence_urls" }`.
 
 ### 6.4 Artisan Portal
-* `PUT /artisan/profile` — Auth (`ARTISAN`). Updates business bio, address, coordinates, radius.
-* `POST /artisan/kyc` — Auth (`ARTISAN`, `multipart/form-data`). Uploads ID and proof of address to private S3 bucket.
-* `POST /artisan/services` & `PUT /artisan/services/{id}` & `DELETE /artisan/services/{id}` — Auth (`ARTISAN`). CRUD for service offerings.
-* `POST /artisan/portfolio` & `DELETE /artisan/portfolio/{id}` — Auth (`ARTISAN`). Upload/remove portfolio photos.
-* `PUT /artisan/availability` — Auth (`ARTISAN`). Updates weekly schedule and date blackouts.
-* `POST /artisan/bookings/{reference}/respond` — Auth (`ARTISAN`). Payload: `{ "action": "ACCEPT" | "DECLINE" | "RESCHEDULE", "proposed_start_at" }`.
-* `POST /artisan/stripe-connect/onboard` — Auth (`ARTISAN`). Generates Stripe Connect Express onboarding link.
-* `GET /artisan/earnings` & `POST /artisan/payouts` — Auth (`ARTISAN`). Returns escrow/available balance and requests withdrawal.
+* `PUT /artisan/profile` - Auth (`ARTISAN`). Updates business bio, address, coordinates, radius.
+* `POST /artisan/kyc` - Auth (`ARTISAN`, `multipart/form-data`). Uploads ID and proof of address to private S3 bucket.
+* `POST /artisan/services` & `PUT /artisan/services/{id}` & `DELETE /artisan/services/{id}` - Auth (`ARTISAN`). CRUD for service offerings.
+* `POST /artisan/portfolio` & `DELETE /artisan/portfolio/{id}` - Auth (`ARTISAN`). Upload/remove portfolio photos.
+* `PUT /artisan/availability` - Auth (`ARTISAN`). Updates weekly schedule and date blackouts.
+* `POST /artisan/bookings/{reference}/respond` - Auth (`ARTISAN`). Payload: `{ "action": "ACCEPT" | "DECLINE" | "RESCHEDULE", "proposed_start_at" }`.
+* `POST /artisan/stripe-connect/onboard` - Auth (`ARTISAN`). Generates Stripe Connect Express onboarding link.
+* `GET /artisan/earnings` & `POST /artisan/payouts` - Auth (`ARTISAN`). Returns escrow/available balance and requests withdrawal.
 
 ### 6.5 Real-Time Messaging
-* `GET /conversations` — Auth (`CLIENT`, `ARTISAN`). Lists active threads with unread counts.
-* `GET /conversations/{id}/messages` — Auth (`CLIENT`, `ARTISAN`). Paginated message history.
-* `POST /conversations/{id}/messages` — Auth (`CLIENT`, `ARTISAN`). Sends text/attachment and broadcasts via Laravel Reverb.
+* `GET /conversations` - Auth (`CLIENT`, `ARTISAN`). Lists active threads with unread counts.
+* `GET /conversations/{id}/messages` - Auth (`CLIENT`, `ARTISAN`). Paginated message history.
+* `POST /conversations/{id}/messages` - Auth (`CLIENT`, `ARTISAN`). Sends text/attachment and broadcasts via Laravel Reverb.
 
 ### 6.6 Super Admin & Webhooks
-* `POST /webhooks/stripe` — Public (Verified via `Stripe-Signature` header). Handles subscription and PaymentIntent events.
-* `GET /admin/analytics` — Auth (`ADMIN`). Returns MRR, churn rate, active subscribers, GMV, and user growth.
-* `GET /admin/kyc/pending` & `POST /admin/kyc/{artisan_id}/review` — Auth (`ADMIN`). Payload: `{ "decision": "APPROVED" | "REJECTED", "reason" }`.
-* `GET /admin/disputes` & `POST /admin/disputes/{id}/resolve` — Auth (`ADMIN`). Executes refund/release/split in Stripe.
-* `CRUD /admin/cms/{type}` — Auth (`ADMIN`). Manages categories, FAQs, and banners.
+* `POST /webhooks/stripe` - Public (Verified via `Stripe-Signature` header). Handles subscription and PaymentIntent events.
+* `GET /admin/analytics` - Auth (`ADMIN`). Returns MRR, churn rate, active subscribers, GMV, and user growth.
+* `GET /admin/kyc/pending` & `POST /admin/kyc/{artisan_id}/review` - Auth (`ADMIN`). Payload: `{ "decision": "APPROVED" | "REJECTED", "reason" }`.
+* `GET /admin/disputes` & `POST /admin/disputes/{id}/resolve` - Auth (`ADMIN`). Executes refund/release/split in Stripe.
+* `CRUD /admin/cms/{type}` - Auth (`ADMIN`). Manages categories, FAQs, and banners.
 
 ---
 
 ## 7. UI/UX & Screen Inventory
 
 ### 7.1 Design Direction
-* **Visual Theme:** Dark-mode luxury community aesthetic anchored by the live `diasporaplug.eu` waitlist interface—deep charcoal/obsidian surfaces (`#0F1115` / `#161920`), crisp white primary typography, warm coral-orange primary CTAs (`#F25C2A`), and electric cyan accents (`#38BDF8`) for trust badges and subscription highlights.
+* **Visual Theme:** Dark-mode luxury community aesthetic anchored by the live `diasporaplug.eu` waitlist interface-deep charcoal/obsidian surfaces (`#0F1115` / `#161920`), crisp white primary typography, warm coral-orange primary CTAs (`#F25C2A`), and electric cyan accents (`#38BDF8`) for trust badges and subscription highlights.
 * **Responsiveness:** Mobile-first breakpoints (`375px` mobile, `768px` tablet, `1280px+` desktop) so users coming from TikTok and WhatsApp links experience native-app fluidity on mobile browsers.
 * **Global State Handling:**
   * **Loading States:** Skeleton shimmer cards for artisan grids, booking lists, and analytics KPIs.
-  * **Empty States:** Custom illustrated/icon prompts with clear next actions (e.g., *"No artisans match these filters yet — expand your radius or browse all categories"*).
+  * **Empty States:** Custom illustrated/icon prompts with clear next actions (e.g., *"No artisans match these filters yet - expand your radius or browse all categories"*).
   * **Error States:** Non-intrusive toast notifications for API errors and inline field validation messages on forms.
 
 ### 7.2 Screen Inventory
 
 1. **Public & Auth Screens**
-   * `/` — **Pre-Launch / Hero Landing Page:** Waitlist email capture (`30% off first 3 months` badge), featured service categories strip, trust pillars (KYC Verified, Escrow Protected), FAQ accordion, and footer.
-   * `/explore` — **Marketplace Directory & Map View:** Search bar (Google Places), category pills, filter drawer (distance, rating, price, availability), artisan cards, and split-screen map toggle.
-   * `/artisans/:uuid` — **Artisan Storefront Profile:** Cover/avatar, KYC Verified badge, rating summary, bio, portfolio gallery lightbox, service menu with "Book Now" triggers, interactive availability preview, and client reviews.
-   * `/login` & `/register` — **Auth & Onboarding Flow:** Social login buttons (Google, Apple), role selector (Client vs. Artisan), and multi-step Artisan KYC wizard.
+   * `/` - **Pre-Launch / Hero Landing Page:** Waitlist email capture (`30% off first 3 months` badge), featured service categories strip, trust pillars (KYC Verified, Escrow Protected), FAQ accordion, and footer.
+   * `/explore` - **Marketplace Directory & Map View:** Search bar (Google Places), category pills, filter drawer (distance, rating, price, availability), artisan cards, and split-screen map toggle.
+   * `/artisans/:uuid` - **Artisan Storefront Profile:** Cover/avatar, KYC Verified badge, rating summary, bio, portfolio gallery lightbox, service menu with "Book Now" triggers, interactive availability preview, and client reviews.
+   * `/login` & `/register` - **Auth & Onboarding Flow:** Social login buttons (Google, Apple), role selector (Client vs. Artisan), and multi-step Artisan KYC wizard.
 
 2. **Client Portal Screens**
-   * `/client/dashboard` — **Client Home:** Active subscription status banner, upcoming bookings, and recently viewed artisans.
-   * `/client/bookings/:reference/checkout` — **Booking & Escrow Checkout:** Date/time slot picker, address input, fee breakdown (showing `$0` fee for subscribers), and Stripe Elements card/Apple Pay/Google Pay form.
-   * `/client/bookings` — **My Bookings:** Tabs for *Upcoming*, *Completed*, and *Canceled/Disputed*, with buttons for *Confirm Completion*, *Leave Review*, and *Open Dispute*.
-   * `/client/subscription` — **Membership Management:** Current plan details, waitlist discount tracker, and link to Stripe billing portal.
-   * `/messages` — **In-App Chat:** Two-pane conversation list and real-time message thread with image upload and booking context card.
+   * `/client/dashboard` - **Client Home:** Active subscription status banner, upcoming bookings, and recently viewed artisans.
+   * `/client/bookings/:reference/checkout` - **Booking & Escrow Checkout:** Date/time slot picker, address input, fee breakdown (showing `$0` fee for subscribers), and Stripe Elements card/Apple Pay/Google Pay form.
+   * `/client/bookings` - **My Bookings:** Tabs for *Upcoming*, *Completed*, and *Canceled/Disputed*, with buttons for *Confirm Completion*, *Leave Review*, and *Open Dispute*.
+   * `/client/subscription` - **Membership Management:** Current plan details, waitlist discount tracker, and link to Stripe billing portal.
+   * `/messages` - **In-App Chat:** Two-pane conversation list and real-time message thread with image upload and booking context card.
 
 3. **Artisan Portal Screens**
-   * `/artisan/dashboard` — **Provider Overview:** KYC verification status alert, pending booking requests requiring action, today's schedule, and quick earnings summary.
-   * `/artisan/orders` — **Order Management:** Accept/Decline/Reschedule incoming requests and view client notes.
-   * `/artisan/services-portfolio` — **Catalog & Portfolio Editor:** CRUD modals for services/pricing and drag-and-drop portfolio photo manager.
-   * `/artisan/availability` — **Schedule Manager:** Weekly recurring hours matrix and date-picker for blocking unavailable dates.
-   * `/artisan/earnings` — **Earnings & Stripe Payouts:** Pending escrow vs. available balance ledger, Stripe Connect setup status, and withdrawal button.
+   * `/artisan/dashboard` - **Provider Overview:** KYC verification status alert, pending booking requests requiring action, today's schedule, and quick earnings summary.
+   * `/artisan/orders` - **Order Management:** Accept/Decline/Reschedule incoming requests and view client notes.
+   * `/artisan/services-portfolio` - **Catalog & Portfolio Editor:** CRUD modals for services/pricing and drag-and-drop portfolio photo manager.
+   * `/artisan/availability` - **Schedule Manager:** Weekly recurring hours matrix and date-picker for blocking unavailable dates.
+   * `/artisan/earnings` - **Earnings & Stripe Payouts:** Pending escrow vs. available balance ledger, Stripe Connect setup status, and withdrawal button.
 
 4. **Super Admin Screens**
-   * `/admin/dashboard` — **Executive Analytics:** MRR, Churn Rate, Active Subscribers, Total Bookings, and revenue charts.
-   * `/admin/kyc-queue` — **KYC Verification Center:** Side-by-side secure document viewer (signed URLs) with Approve/Reject controls.
-   * `/admin/disputes` — **Dispute & Escrow Console:** Ticket details, read-only chat transcript viewer, and Stripe refund/release action buttons.
-   * `/admin/cms` — **Platform CMS:** Tabs for managing Service Categories, FAQs, and Promotional Banners.
+   * `/admin/dashboard` - **Executive Analytics:** MRR, Churn Rate, Active Subscribers, Total Bookings, and revenue charts.
+   * `/admin/kyc-queue` - **KYC Verification Center:** Side-by-side secure document viewer (signed URLs) with Approve/Reject controls.
+   * `/admin/disputes` - **Dispute & Escrow Console:** Ticket details, read-only chat transcript viewer, and Stripe refund/release action buttons.
+   * `/admin/cms` - **Platform CMS:** Tabs for managing Service Categories, FAQs, and Promotional Banners.
 
 ---
 

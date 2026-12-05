@@ -211,6 +211,7 @@ class ArtisanController extends Controller
                 'city' => $profile->city,
                 'country' => $profile->country,
                 'kyc_status' => $profile->kyc_status,
+                'is_active' => (bool) $profile->is_active,
                 'average_rating' => $profile->average_rating,
                 'total_reviews' => $profile->total_reviews,
                 'hourly_rate' => $profile->hourly_rate,

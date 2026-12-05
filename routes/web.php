@@ -107,6 +107,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
             ->name('kyc.document.download');
         Route::post('/kyc/{artisan}/approve', [AdminController::class, 'approveKyc'])->name('kyc.approve');
         Route::post('/kyc/{artisan}/reject', [AdminController::class, 'rejectKyc'])->name('kyc.reject');
+        Route::post('/kyc/{artisan}/toggle-directory', [AdminController::class, 'toggleArtisanDirectoryVisibility'])->name('kyc.toggle-directory');
     });
 
     Route::middleware('admin:manage_disputes')->group(function () {
@@ -118,6 +119,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         Route::get('/users', [AdminController::class, 'users'])->name('users');
         Route::get('/users/{user}', [AdminController::class, 'showUser'])->name('users.show');
         Route::post('/users/{user}/toggle-suspension', [AdminController::class, 'toggleUserSuspension'])->name('users.toggle-suspension');
+        Route::post('/users/{user}/toggle-directory', [AdminController::class, 'toggleUserDirectoryVisibility'])->name('users.toggle-directory');
     });
 
     Route::middleware('admin:manage_categories')->group(function () {

@@ -193,9 +193,9 @@ const statusBadge = (status) => {
                 <button
                     type="button"
                     @click="openCreateModal"
-                    class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-brand-orange-500 to-amber-500 hover:from-brand-orange-600 text-xs font-bold text-white shadow-lg shadow-brand-orange-500/20 flex items-center gap-1.5 self-start sm:self-auto"
+                    class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-brand-orange-500 to-amber-500 hover:from-brand-orange-600 text-xs font-bold text-white shadow-lg shadow-brand-orange-500/20 inline-flex items-center gap-1.5 self-start sm:self-auto whitespace-nowrap shrink-0"
                 >
-                    <Plus class="w-4 h-4" />
+                    <Plus class="w-4 h-4 shrink-0" />
                     <span>{{ t('adm_aff_add_btn') }}</span>
                 </button>
             </div>
@@ -269,31 +269,31 @@ const statusBadge = (status) => {
             </div>
 
             <!-- Section Tabs -->
-            <div class="flex items-center gap-2 border-b border-white/[0.08] pb-3">
+            <div class="flex flex-wrap items-center gap-2 border-b border-white/[0.08] pb-3">
                 <button
                     type="button"
                     @click="activeTab = 'affiliates'"
                     :class="[
-                        'px-4 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-2',
+                        'px-4 py-2 rounded-xl text-xs font-bold transition-colors inline-flex items-center gap-2 whitespace-nowrap shrink-0',
                         activeTab === 'affiliates'
                             ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
                             : 'text-slate-400 hover:text-white bg-white/[0.03]'
                     ]"
                 >
-                    <Users class="w-4 h-4" />
+                    <Users class="w-4 h-4 shrink-0" />
                     <span>{{ t('adm_aff_tab_partners', { count: affiliates.length }) }}</span>
                 </button>
                 <button
                     type="button"
                     @click="activeTab = 'referrals'"
                     :class="[
-                        'px-4 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-2',
+                        'px-4 py-2 rounded-xl text-xs font-bold transition-colors inline-flex items-center gap-2 whitespace-nowrap shrink-0',
                         activeTab === 'referrals'
                             ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
                             : 'text-slate-400 hover:text-white bg-white/[0.03]'
                     ]"
                 >
-                    <Coins class="w-4 h-4" />
+                    <Coins class="w-4 h-4 shrink-0" />
                     <span>{{ t('adm_aff_tab_referrals', { count: referrals.length }) }}</span>
                 </button>
             </div>
@@ -513,7 +513,7 @@ const statusBadge = (status) => {
                         >
                             <option value="">{{ t('adm_aff_placeholder_select_user') }}</option>
                             <option v-for="u in promotableUsers" :key="u.id" :value="u.id">
-                                {{ u.name }} ({{ u.email }}) — {{ u.role }}
+                                {{ u.name }} ({{ u.email }}) - {{ u.role }}
                             </option>
                         </select>
                         <p v-if="form.errors.user_id" class="text-[11px] text-rose-400 mt-1">{{ form.errors.user_id }}</p>

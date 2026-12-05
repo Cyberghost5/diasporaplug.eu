@@ -255,7 +255,7 @@ class ChatController extends Controller
 
         return Conversation::with([
             'client:id,name,avatar_url',
-            'artisanProfile:id,user_id,business_name,slug,city,avatar_url',
+            'artisanProfile:id,user_id,business_name,slug,city',
             'artisanProfile.user:id,name,avatar_url',
             'booking.service:id,title',
             'messages' => fn($q) => $q->latest()->limit(1),
@@ -290,7 +290,7 @@ class ChatController extends Controller
                 : ($c->client?->name ?? 'Client');
 
             $partnerAvatar = $isClient
-                ? ($c->artisanProfile?->avatar_url ?? $c->artisanProfile?->user?->avatar_url)
+                ? $c->artisanProfile?->user?->avatar_url
                 : $c->client?->avatar_url;
 
             $lastMsg = $c->messages->first();

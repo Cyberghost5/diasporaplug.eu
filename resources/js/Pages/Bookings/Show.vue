@@ -118,9 +118,9 @@ const startChat = () => {
                     <button
                         type="button"
                         @click="startChat"
-                        class="px-4 py-3 rounded-xl text-xs font-semibold bg-white/[0.05] hover:bg-white/[0.1] text-white border border-white/10 transition-colors flex items-center gap-2"
+                        class="px-4 py-3 rounded-xl text-xs font-semibold bg-white/[0.05] hover:bg-white/[0.1] text-white border border-white/10 transition-colors inline-flex items-center gap-2 whitespace-nowrap shrink-0"
                     >
-                        <MessageSquare class="w-4 h-4 text-brand-cyan-400" />
+                        <MessageSquare class="w-4 h-4 text-brand-cyan-400 shrink-0" />
                         <span>{{ t('bk_chat_artisan') }}</span>
                     </button>
 
@@ -129,9 +129,9 @@ const startChat = () => {
                         v-if="['CONFIRMED', 'IN_PROGRESS'].includes(booking.status)"
                         type="button"
                         @click="completeBooking"
-                        class="px-5 py-3 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 transition-all shadow-lg shadow-emerald-500/25 flex items-center gap-2"
+                        class="px-5 py-3 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 transition-all shadow-lg shadow-emerald-500/25 inline-flex items-center gap-2 whitespace-nowrap shrink-0"
                     >
-                        <CheckCircle2 class="w-4 h-4" />
+                        <CheckCircle2 class="w-4 h-4 shrink-0" />
                         <span>{{ t('bk_confirm_completed_btn') }}</span>
                     </button>
 
@@ -140,9 +140,9 @@ const startChat = () => {
                         v-if="booking.status === 'COMPLETED' && !booking.has_review"
                         type="button"
                         @click="reviewModalOpen = true"
-                        class="px-5 py-3 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-amber-500 to-brand-orange-500 hover:from-amber-600 hover:to-brand-orange-600 transition-all shadow-lg shadow-brand-orange-500/25 flex items-center gap-2"
+                        class="px-5 py-3 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-amber-500 to-brand-orange-500 hover:from-amber-600 hover:to-brand-orange-600 transition-all shadow-lg shadow-brand-orange-500/25 inline-flex items-center gap-2 whitespace-nowrap shrink-0"
                     >
-                        <Star class="w-4 h-4 fill-white text-white" />
+                        <Star class="w-4 h-4 fill-white text-white shrink-0" />
                         <span>{{ t('bk_leave_review_btn') }}</span>
                     </button>
 
@@ -151,9 +151,9 @@ const startChat = () => {
                         v-if="['PENDING_ACCEPTANCE', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED'].includes(booking.status) && !booking.has_dispute"
                         type="button"
                         @click="disputeModalOpen = true"
-                        class="px-4 py-3 rounded-xl text-xs font-semibold text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 transition-colors inline-flex items-center gap-1.5"
+                        class="px-4 py-3 rounded-xl text-xs font-semibold text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
                     >
-                        <AlertCircle class="w-4 h-4" />
+                        <AlertCircle class="w-4 h-4 shrink-0" />
                         <span>{{ t('bk_report_dispute_btn') }}</span>
                     </button>
                 </div>

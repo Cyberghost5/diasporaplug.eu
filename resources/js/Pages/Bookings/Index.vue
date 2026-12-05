@@ -151,18 +151,18 @@ const getStatusBadge = (status) => {
                             v-if="b.can_dispute"
                             type="button"
                             @click="openDisputeModal(b)"
-                            class="px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 transition-colors inline-flex items-center gap-1.5"
+                            class="px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
                         >
-                            <AlertCircle class="w-3.5 h-3.5" />
+                            <AlertCircle class="w-3.5 h-3.5 shrink-0" />
                             <span>{{ t('bk_report_issue_btn') }}</span>
                         </button>
 
                         <Link
                             :href="route('bookings.show', b.reference)"
-                            class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-white/[0.08] hover:bg-white/[0.15] transition-colors flex items-center gap-1.5"
+                            class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-white/[0.08] hover:bg-white/[0.15] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
                         >
                             <span>{{ t('bk_manage_booking') }}</span>
-                            <ArrowRight class="w-3.5 h-3.5" />
+                            <ArrowRight class="w-3.5 h-3.5 shrink-0" />
                         </Link>
                     </div>
                 </div>

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -107,6 +108,21 @@ class ArtisanProfile extends Model
     public function reviews(): HasMany
     {
         return $this->hasMany(Review::class)->latest();
+    }
+
+    public function scopePubliclyVisible(Builder $query): Builder
+    {
+        return $query->where('kyc_status', 'APPROVED')
+            ->where('is_active', true)
+            ->whereHas('user', fn (Builder $q) => $q->where('is_suspended', false));
+    }
+
+    public function isPubliclyVisible(): bool
+    {
+        return $this->isApproved()
+            && (bool) $this->is_active
+            && $this->user !== null
+            && ! (bool) $this->user->is_suspended;
     }
 
     public function isApproved(): bool

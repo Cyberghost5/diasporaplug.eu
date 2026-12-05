@@ -62,8 +62,8 @@ const resolvedTitle = computed(() => (props.title === 'Admin Console' ? t('admin
                         </div>
                         <div>
                             <div class="flex items-center gap-2">
-                                <h1 class="text-base font-black text-white tracking-tight">{{ t('admin_operations') }}</h1>
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500/15 text-amber-300 border border-amber-500/30 uppercase tracking-wider">
+                                <h1 class="text-base font-black text-white tracking-tight whitespace-nowrap">{{ t('admin_operations') }}</h1>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500/15 text-amber-300 border border-amber-500/30 uppercase tracking-wider whitespace-nowrap shrink-0">
                                     {{ roleBadgeLabel }}
                                 </span>
                             </div>
@@ -71,27 +71,27 @@ const resolvedTitle = computed(() => (props.title === 'Admin Console' ? t('admin
                         </div>
                     </div>
 
-                    <div class="flex items-center gap-2">
-                        <Link :href="route('dashboard')" class="text-xs font-semibold text-slate-400 hover:text-white px-3 py-1.5 rounded-lg hover:bg-white/[0.05] transition-colors">
+                    <div class="flex items-center gap-2 shrink-0">
+                        <Link :href="route('dashboard')" class="text-xs font-semibold text-slate-400 hover:text-white px-3 py-1.5 rounded-lg hover:bg-white/[0.05] transition-colors whitespace-nowrap shrink-0">
                             &larr; {{ t('standard_dashboard') }}
                         </Link>
                     </div>
                 </div>
 
-                <!-- Admin Tabs (Filtered by Permissions) -->
-                <div class="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+                <!-- Admin Tabs (Filtered by Permissions, clean wrap instead of horizontal clip) -->
+                <div class="flex flex-wrap items-center gap-1.5 pb-3">
                     <Link
                         v-for="item in visibleNavItems"
                         :key="item.routeName"
                         :href="route(item.routeName)"
                         :class="[
-                            'px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap',
+                            'px-3 py-2 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5 whitespace-nowrap shrink-0',
                             route().current(item.activeMatch || item.routeName)
                                 ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
                                 : 'text-slate-400 hover:text-white hover:bg-white/[0.05]'
                         ]"
                     >
-                        <component :is="item.icon" class="w-4 h-4" />
+                        <component :is="item.icon" class="w-3.5 h-3.5 shrink-0" />
                         <span>{{ t(item.key) }}</span>
                     </Link>
                 </div>

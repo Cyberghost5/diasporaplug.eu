@@ -23,7 +23,7 @@ export const publicSection = {
         // Welcome.vue
         welcome_head_title: 'Trusted African & Caribbean Artisans Across Europe & Worldwide',
         welcome_eyebrow_club: 'The Diaspora Service Club',
-        welcome_hero_subtext: 'Find KYC-vetted African & Caribbean cooks, barbers, tailors, and movers across Europe — backed by',
+        welcome_hero_subtext: 'Find KYC-vetted African & Caribbean cooks, barbers, tailors, and movers across Europe - backed by',
         welcome_secure_payment_protection: 'Secure Payment Protection',
         welcome_browse_all_artisans: 'Browse All Artisans',
         welcome_apply_kyc_artisan: 'Apply as a KYC Artisan',
@@ -367,7 +367,7 @@ export const publicSection = {
 
         welcome_head_title: 'Artisans africains et caribéens de confiance en Europe et dans le monde',
         welcome_eyebrow_club: 'Le Club de Services de la Diaspora',
-        welcome_hero_subtext: 'Trouvez des cuisiniers, barbiers, tailleurs et transporteurs africains et caribéens vérifiés KYC partout en Europe — avec',
+        welcome_hero_subtext: 'Trouvez des cuisiniers, barbiers, tailleurs et transporteurs africains et caribéens vérifiés KYC partout en Europe - avec',
         welcome_secure_payment_protection: 'Protection de paiement sécurisée',
         welcome_browse_all_artisans: 'Parcourir tous les artisans',
         welcome_apply_kyc_artisan: 'Postuler en tant qu’artisan KYC',
@@ -705,7 +705,7 @@ export const publicSection = {
 
         welcome_head_title: 'Geprüfte afrikanische & karibische Profis in Europa und weltweit',
         welcome_eyebrow_club: 'Der Diaspora Service-Club',
-        welcome_hero_subtext: 'Finden Sie KYC-geprüfte afrikanische und karibische Köche, Barbiere, Schneider und Umzugshelfer in ganz Europa — abgesichert durch',
+        welcome_hero_subtext: 'Finden Sie KYC-geprüfte afrikanische und karibische Köche, Barbiere, Schneider und Umzugshelfer in ganz Europa - abgesichert durch',
         welcome_secure_payment_protection: 'Sicherer Zahlungsschutz',
         welcome_browse_all_artisans: 'Alle Anbieter durchsuchen',
         welcome_apply_kyc_artisan: 'Als KYC-Anbieter bewerben',
@@ -1043,7 +1043,7 @@ export const publicSection = {
 
         welcome_head_title: 'Betrouwbare Afrikaanse & Caribische vakmensen in Europa en wereldwijd',
         welcome_eyebrow_club: 'De Diaspora Service Club',
-        welcome_hero_subtext: 'Vind KYC-gecontroleerde Afrikaanse en Caribische koks, kappers, kleermakers en verhuizers in heel Europa — beschermd door',
+        welcome_hero_subtext: 'Vind KYC-gecontroleerde Afrikaanse en Caribische koks, kappers, kleermakers en verhuizers in heel Europa - beschermd door',
         welcome_secure_payment_protection: 'Veilige Betalingsbescherming',
         welcome_browse_all_artisans: 'Alle vakmensen bekijken',
         welcome_apply_kyc_artisan: 'Aanmelden als KYC-vakman',
@@ -1381,7 +1381,7 @@ export const publicSection = {
 
         welcome_head_title: 'Profesionales africanos y caribeños de confianza en Europa y el mundo',
         welcome_eyebrow_club: 'El Club de Servicios de la Diáspora',
-        welcome_hero_subtext: 'Encuentra cocineros, barberos, sastres y transportistas africanos y caribeños verificados por KYC en toda Europa — respaldados por',
+        welcome_hero_subtext: 'Encuentra cocineros, barberos, sastres y transportistas africanos y caribeños verificados por KYC en toda Europa - respaldados por',
         welcome_secure_payment_protection: 'Protección de Pago Segura',
         welcome_browse_all_artisans: 'Explorar todos los profesionales',
         welcome_apply_kyc_artisan: 'Postular como profesional KYC',
@@ -1719,7 +1719,7 @@ export const publicSection = {
 
         welcome_head_title: 'Profissionais africanos e caribenhos de confiança na Europa e no mundo',
         welcome_eyebrow_club: 'O Clube de Serviços da Diáspora',
-        welcome_hero_subtext: 'Encontre cozinheiros, barbeiros, alfaiates e transportadores africanos e caribenhos verificados por KYC em toda a Europa — protegidos por',
+        welcome_hero_subtext: 'Encontre cozinheiros, barbeiros, alfaiates e transportadores africanos e caribenhos verificados por KYC em toda a Europa - protegidos por',
         welcome_secure_payment_protection: 'Proteção de Pagamento Segura',
         welcome_browse_all_artisans: 'Explorar todos os prestadores',
         welcome_apply_kyc_artisan: 'Candidatar-se como prestador KYC',

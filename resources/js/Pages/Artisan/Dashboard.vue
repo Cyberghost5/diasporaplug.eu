@@ -109,6 +109,21 @@ const isKycActive = computed(() => props.profile?.kyc_status === 'APPROVED');
             </div>
 
             <div 
+                v-else-if="profile.kyc_status === 'APPROVED' && profile.is_active === false" 
+                class="p-5 rounded-3xl bg-rose-500/15 border border-rose-500/30 text-rose-200 mb-8 flex items-start gap-4 shadow-xl shadow-rose-500/5"
+            >
+                <div class="p-2 rounded-xl bg-rose-500/20 text-rose-400 flex-shrink-0">
+                    <AlertTriangle class="w-5 h-5" />
+                </div>
+                <div>
+                    <h3 class="font-bold text-sm text-white">{{ t('art_dir_hidden_title') }}</h3>
+                    <p class="text-xs text-rose-200/80 mt-1 leading-relaxed">
+                        {{ t('art_dir_hidden_desc') }}
+                    </p>
+                </div>
+            </div>
+
+            <div 
                 v-else-if="profile.kyc_status === 'APPROVED'" 
                 class="p-5 rounded-3xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-200 mb-8 flex items-start gap-4 shadow-xl shadow-emerald-500/5"
             >

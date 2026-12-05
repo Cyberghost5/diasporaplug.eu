@@ -146,7 +146,7 @@ const deleteItem = (item) => {
                                 </td>
 
                                 <td class="p-4 text-slate-400 max-w-sm truncate">
-                                    {{ item.body || '—' }}
+                                    {{ item.body || '-' }}
                                 </td>
 
                                 <td class="p-4 font-mono text-slate-400">

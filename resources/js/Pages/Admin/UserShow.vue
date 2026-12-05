@@ -18,6 +18,7 @@ import {
     ExternalLink,
     Download,
     Eye,
+    EyeOff,
     FileText,
     Globe,
     CheckCircle2,
@@ -66,6 +67,18 @@ const toggleSuspension = () => {
         : t('adm_ushow_confirm_suspend', { name: props.user.name });
     if (confirm(message)) {
         useForm({}).post(route('admin.users.toggle-suspension', props.user.id));
+    }
+};
+
+const toggleDirectory = () => {
+    if (!props.user.artisan_profile) return;
+    const message = props.user.artisan_profile.is_active
+        ? t('adm_kyc_confirm_hide_dir', { name: props.user.artisan_profile.business_name })
+        : t('adm_kyc_confirm_show_dir', { name: props.user.artisan_profile.business_name });
+    if (confirm(message)) {
+        useForm({}).post(route('admin.users.toggle-directory', props.user.id), {
+            preserveScroll: true,
+        });
     }
 };
 
@@ -303,7 +316,7 @@ const statusBadgeClass = (status) => {
                                 </td>
                                 <td class="p-4">
                                     <span class="font-semibold text-white">
-                                        {{ sub.plan_price_eur !== null ? `€${sub.plan_price_eur}` : '—' }}
+                                        {{ sub.plan_price_eur !== null ? `€${sub.plan_price_eur}` : '-' }}
                                     </span>
                                     <span class="text-slate-400 ml-1">/ {{ sub.plan_interval }}</span>
                                 </td>
@@ -383,7 +396,7 @@ const statusBadgeClass = (status) => {
                                 <td class="p-4">
                                     <div class="text-slate-200 font-semibold">{{ tx.gateway }}</div>
                                     <div class="text-[10px] font-mono text-slate-500 truncate max-w-[180px]" :title="tx.gateway_reference">
-                                        {{ tx.gateway_reference || '—' }}
+                                        {{ tx.gateway_reference || '-' }}
                                     </div>
                                 </td>
                                 <td class="p-4">
@@ -410,9 +423,45 @@ const statusBadgeClass = (status) => {
                             {{ user.artisan_profile.business_name }} &bull; {{ user.artisan_profile.city }}, {{ user.artisan_profile.country }}
                         </p>
                     </div>
-                    <span :class="['px-2.5 py-1 rounded-full text-[10px] font-bold border self-start sm:self-auto', statusBadgeClass(user.artisan_profile.kyc_status)]">
-                        {{ t('adm_ushow_kyc_badge', { status: tStatus(user.artisan_profile.kyc_status) }) }}
-                    </span>
+                    <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                        <span :class="['px-2.5 py-1 rounded-full text-[10px] font-bold border whitespace-nowrap shrink-0', statusBadgeClass(user.artisan_profile.kyc_status)]">
+                            {{ t('adm_ushow_kyc_badge', { status: tStatus(user.artisan_profile.kyc_status) }) }}
+                        </span>
+
+                        <span
+                            :class="[
+                                'px-2.5 py-1 rounded-full text-[10px] font-bold border whitespace-nowrap shrink-0',
+                                user.artisan_profile.is_active && user.artisan_profile.kyc_status === 'APPROVED' && !user.is_suspended
+                                    ? 'bg-brand-teal-500/15 border-brand-teal-500/30 text-brand-teal-300'
+                                    : !user.artisan_profile.is_active
+                                        ? 'bg-rose-500/15 border-rose-500/30 text-rose-300'
+                                        : 'bg-white/10 border-white/15 text-slate-400'
+                            ]"
+                        >
+                            {{
+                                user.artisan_profile.is_active && user.artisan_profile.kyc_status === 'APPROVED' && !user.is_suspended
+                                    ? t('adm_kyc_dir_listed')
+                                    : !user.artisan_profile.is_active
+                                        ? t('adm_kyc_dir_hidden')
+                                        : t('adm_kyc_dir_unverified')
+                            }}
+                        </span>
+
+                        <button
+                            type="button"
+                            @click="toggleDirectory"
+                            :class="[
+                                'px-3 py-1.5 rounded-xl text-[11px] font-bold border transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0',
+                                user.artisan_profile.is_active
+                                    ? 'bg-rose-600/15 hover:bg-rose-600/25 border-rose-500/30 text-rose-300'
+                                    : 'bg-brand-teal-500/15 hover:bg-brand-teal-500/25 border-brand-teal-500/30 text-brand-teal-300'
+                            ]"
+                        >
+                            <EyeOff v-if="user.artisan_profile.is_active" class="w-3.5 h-3.5 shrink-0" />
+                            <Eye v-else class="w-3.5 h-3.5 shrink-0" />
+                            <span>{{ user.artisan_profile.is_active ? t('adm_ushow_hide_explore') : t('adm_ushow_show_explore') }}</span>
+                        </button>
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">

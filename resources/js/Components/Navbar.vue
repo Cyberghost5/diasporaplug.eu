@@ -52,75 +52,75 @@ onUnmounted(() => {
             isScrolled ? 'py-3 bg-[#04080C]/90 backdrop-blur-xl border-b border-white/[0.08] shadow-2xl shadow-black/50' : 'py-5 bg-transparent'
         ]"
     >
-        <div class="max-w-7xl mx-auto flex items-center justify-between">
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
             <!-- Left: Brand Logo -->
-            <Link :href="route('home')" class="flex items-center gap-3 group">
+            <Link :href="route('home')" class="flex items-center gap-3 group shrink-0">
                 <ApplicationLogo size="md" />
             </Link>
 
             <!-- Center: Primary Navigation Links (Floating Glass Pill on Desktop) -->
-            <nav class="hidden md:flex items-center gap-1 bg-[#070D12]/80 backdrop-blur-md px-3 py-1.5 rounded-2xl border border-white/10 shadow-lg shadow-black/20">
+            <nav class="hidden lg:flex items-center gap-1 bg-[#070D12]/80 backdrop-blur-md px-2.5 py-1.5 rounded-2xl border border-white/10 shadow-lg shadow-black/20">
                 <Link 
                     :href="route('explore')" 
                     :class="[
-                        'px-3.5 py-1.5 text-xs font-semibold rounded-xl transition-all flex items-center gap-1.5',
+                        'px-3 py-1.5 text-xs font-semibold rounded-xl transition-all inline-flex items-center gap-1.5 whitespace-nowrap shrink-0',
                         route().current('explore') 
                             ? 'bg-white/10 text-white shadow-sm' 
                             : 'text-slate-300 hover:text-white hover:bg-white/[0.05]'
                     ]"
                 >
-                    <Compass class="w-3.5 h-3.5 text-brand-teal-400" />
+                    <Compass class="w-3.5 h-3.5 text-brand-teal-400 shrink-0" />
                     <span>{{ t('explore_directory') }}</span>
                 </Link>
 
                 <Link 
                     :href="route('pricing')" 
                     :class="[
-                        'px-3.5 py-1.5 text-xs font-semibold rounded-xl transition-all flex items-center gap-1.5',
+                        'px-3 py-1.5 text-xs font-semibold rounded-xl transition-all inline-flex items-center gap-1.5 whitespace-nowrap shrink-0',
                         route().current('pricing') 
                             ? 'bg-white/10 text-white shadow-sm' 
                             : 'text-slate-300 hover:text-white hover:bg-white/[0.05]'
                     ]"
                 >
-                    <CreditCard class="w-3.5 h-3.5 text-brand-orange-400" />
+                    <CreditCard class="w-3.5 h-3.5 text-brand-orange-400 shrink-0" />
                     <span>{{ t('membership_pricing') }}</span>
                 </Link>
 
                 <Link 
                     :href="route('how-it-works')" 
                     :class="[
-                        'px-3.5 py-1.5 text-xs font-semibold rounded-xl transition-all flex items-center gap-1.5',
+                        'px-3 py-1.5 text-xs font-semibold rounded-xl transition-all inline-flex items-center gap-1.5 whitespace-nowrap shrink-0',
                         route().current('how-it-works') 
                             ? 'bg-white/10 text-white shadow-sm' 
                             : 'text-slate-300 hover:text-white hover:bg-white/[0.05]'
                     ]"
                 >
-                    <HelpCircle class="w-3.5 h-3.5 text-brand-cyan" />
+                    <HelpCircle class="w-3.5 h-3.5 text-brand-cyan shrink-0" />
                     <span>{{ t('how_it_works') }}</span>
                 </Link>
 
                 <Link 
                     :href="route('artisan.apply')" 
                     :class="[
-                        'px-3.5 py-1.5 text-xs font-semibold rounded-xl transition-all flex items-center gap-1.5',
+                        'px-3 py-1.5 text-xs font-semibold rounded-xl transition-all inline-flex items-center gap-1.5 whitespace-nowrap shrink-0',
                         route().current('artisan.apply') 
                             ? 'bg-brand-teal-500/20 text-brand-teal-300 shadow-sm' 
                             : 'text-brand-teal-300 hover:text-white hover:bg-white/[0.05]'
                     ]"
                 >
-                    <ShieldCheck class="w-3.5 h-3.5 text-brand-teal-400" />
+                    <ShieldCheck class="w-3.5 h-3.5 text-brand-teal-400 shrink-0" />
                     <span>{{ t('become_an_artisan') }}</span>
                 </Link>
             </nav>
 
             <!-- Right: Action CTAs -->
-            <div class="hidden md:flex items-center gap-2.5">
+            <div class="hidden lg:flex items-center gap-2.5 shrink-0">
                 <LanguageSwitcher />
 
                 <Link
                     v-if="$page.props.auth?.user"
                     :href="route('dashboard')"
-                    class="px-4 py-2 text-xs font-bold rounded-xl bg-white/[0.08] hover:bg-white/[0.12] text-white border border-white/10 transition-colors shadow-sm whitespace-nowrap"
+                    class="px-4 py-2 text-xs font-bold rounded-xl bg-white/[0.08] hover:bg-white/[0.12] text-white border border-white/10 transition-colors shadow-sm whitespace-nowrap shrink-0"
                 >
                     {{ t('dashboard') }}
                 </Link>
@@ -129,7 +129,7 @@ onUnmounted(() => {
                     <Link
                         v-if="canLogin"
                         :href="route('login')"
-                        class="px-3.5 py-2 text-xs font-semibold text-slate-300 hover:text-white rounded-xl hover:bg-white/[0.05] transition-colors whitespace-nowrap"
+                        class="px-3.5 py-2 text-xs font-semibold text-slate-300 hover:text-white rounded-xl hover:bg-white/[0.05] transition-colors whitespace-nowrap shrink-0"
                     >
                         {{ t('sign_in') }}
                     </Link>
@@ -137,7 +137,7 @@ onUnmounted(() => {
                     <Link
                         v-if="canRegister"
                         :href="route('register')"
-                        class="px-4 py-2 text-xs font-bold text-white rounded-xl bg-gradient-to-r from-brand-orange-500 to-amber-500 hover:from-brand-orange-600 shadow-lg shadow-brand-orange-500/20 transition-all whitespace-nowrap"
+                        class="px-4 py-2 text-xs font-bold text-white rounded-xl bg-gradient-to-r from-brand-orange-500 to-amber-500 hover:from-brand-orange-600 shadow-lg shadow-brand-orange-500/20 transition-all whitespace-nowrap shrink-0"
                     >
                         {{ t('create_free_account') }}
                     </Link>
@@ -145,7 +145,7 @@ onUnmounted(() => {
             </div>
 
             <!-- Mobile Right Controls (Clean, single-row, no cramped CTA button) -->
-            <div class="flex md:hidden items-center gap-2">
+            <div class="flex lg:hidden items-center gap-2 shrink-0">
                 <LanguageSwitcher />
 
                 <Link
@@ -179,7 +179,7 @@ onUnmounted(() => {
         <!-- Mobile Drawer Menu (No Launching Banner) -->
         <div 
             v-if="mobileMenuOpen" 
-            class="md:hidden mt-3 p-4 rounded-2xl bg-[#070D12] border border-white/10 shadow-2xl backdrop-blur-2xl flex flex-col gap-2 animate-in fade-in slide-in-from-top-4 duration-200"
+            class="lg:hidden mt-3 p-4 rounded-2xl bg-[#070D12] border border-white/10 shadow-2xl backdrop-blur-2xl flex flex-col gap-2 animate-in fade-in slide-in-from-top-4 duration-200"
         >
             <Link 
                 :href="route('explore')" 

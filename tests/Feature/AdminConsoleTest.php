@@ -275,4 +275,31 @@ class AdminConsoleTest extends TestCase
         $responseDelete->assertSessionHas('status');
         $this->assertDatabaseMissing('cms_contents', ['id' => $cms->id]);
     }
+
+    public function test_admin_can_toggle_artisan_explore_directory_visibility(): void
+    {
+        $this->artisanProfile->update(['kyc_status' => 'APPROVED', 'is_active' => true]);
+
+        // Hide via KYC Queue directory toggle
+        $responseHide = $this->actingAs($this->adminUser)->post("/admin/kyc/{$this->artisanProfile->id}/toggle-directory");
+        $responseHide->assertSessionHas('status');
+        $this->assertFalse((bool) $this->artisanProfile->fresh()->is_active);
+
+        $this->get('/explore')
+            ->assertStatus(200)
+            ->assertInertia(fn ($page) => $page
+                ->where('artisans', fn ($artisans) => collect($artisans)->where('id', $this->artisanProfile->id)->isEmpty())
+            );
+
+        // Re-allow via User Details directory toggle
+        $responseShow = $this->actingAs($this->adminUser)->post("/admin/users/{$this->artisanUser->id}/toggle-directory");
+        $responseShow->assertSessionHas('status');
+        $this->assertTrue((bool) $this->artisanProfile->fresh()->is_active);
+
+        $this->get('/explore')
+            ->assertStatus(200)
+            ->assertInertia(fn ($page) => $page
+                ->where('artisans', fn ($artisans) => collect($artisans)->where('id', $this->artisanProfile->id)->isNotEmpty())
+            );
+    }
 }

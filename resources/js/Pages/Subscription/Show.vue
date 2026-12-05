@@ -186,7 +186,7 @@ const handleCancel = () => {
                 </div>
             </div>
 
-            <!-- Tier 1: Free Access Summary Card (Everyday Clients — Vendor Billing Hidden) -->
+            <!-- Tier 1: Free Access Summary Card (Everyday Clients - Vendor Billing Hidden) -->
             <template v-if="user?.role === 'CLIENT'">
                 <div class="p-8 rounded-3xl glass-panel border border-brand-teal-500/40 space-y-5">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -238,7 +238,7 @@ const handleCancel = () => {
                 </div>
             </template>
 
-            <!-- Paid Vendor Tiers Selector (Only for Artisans & Businesses — Upgrade / Downgrade / Subscribe) -->
+            <!-- Paid Vendor Tiers Selector (Only for Artisans & Businesses - Upgrade / Downgrade / Subscribe) -->
             <div v-else class="p-8 sm:p-10 rounded-3xl glass-panel border border-white/10 shadow-2xl space-y-6">
                 <!-- Early-Access Launch Offer Banner -->
                 <div class="p-4 rounded-2xl bg-brand-orange-500/15 border border-brand-orange-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

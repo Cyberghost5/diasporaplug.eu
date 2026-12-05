@@ -7,6 +7,21 @@
         @apply bg-[#04080C] text-slate-100 antialiased selection:bg-brand-orange-500 selection:text-white;
         font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
     }
+
+    nav a,
+    nav button,
+    header a,
+    header button,
+    th {
+        white-space: nowrap;
+    }
+
+    td button,
+    td a,
+    td span[class*="rounded-"],
+    span[class*="rounded-full"][class*="px-"] {
+        white-space: nowrap;
+    }
 }
 
 /* Glassmorphism helpers */

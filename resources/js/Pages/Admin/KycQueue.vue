@@ -9,6 +9,7 @@ import {
     Check, 
     X, 
     Eye, 
+    EyeOff,
     FileText, 
     MapPin, 
     Phone, 
@@ -115,6 +116,17 @@ const changeFilter = (status) => {
         preserveScroll: true,
     });
 };
+
+const toggleDirectory = (artisan) => {
+    const msg = artisan.is_active
+        ? t('adm_kyc_confirm_hide_dir', { name: artisan.business_name })
+        : t('adm_kyc_confirm_show_dir', { name: artisan.business_name });
+    if (confirm(msg)) {
+        useForm({}).post(route('admin.kyc.toggle-directory', artisan.id), {
+            preserveScroll: true,
+        });
+    }
+};
 </script>
 
 <template>
@@ -133,12 +145,12 @@ const changeFilter = (status) => {
                 </div>
 
                 <!-- Status Filter Badges -->
-                <div class="flex items-center gap-2 bg-[#070D12] p-1 rounded-2xl border border-white/10">
+                <div class="flex flex-wrap items-center gap-1.5 bg-[#070D12] p-1 rounded-2xl border border-white/10">
                     <button
                         type="button"
                         @click="changeFilter('ALL')"
                         :class="[
-                            'px-3 py-1.5 rounded-xl text-xs font-bold transition-all',
+                            'px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0',
                             filterStatus === 'ALL' ? 'bg-white/10 text-white' : 'text-slate-400 hover:text-white'
                         ]"
                     >
@@ -148,7 +160,7 @@ const changeFilter = (status) => {
                         type="button"
                         @click="changeFilter('PENDING')"
                         :class="[
-                            'px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5',
+                            'px-3 py-1.5 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5 whitespace-nowrap shrink-0',
                             filterStatus === 'PENDING' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'text-slate-400 hover:text-white'
                         ]"
                     >
@@ -159,7 +171,7 @@ const changeFilter = (status) => {
                         type="button"
                         @click="changeFilter('APPROVED')"
                         :class="[
-                            'px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5',
+                            'px-3 py-1.5 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5 whitespace-nowrap shrink-0',
                             filterStatus === 'APPROVED' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'text-slate-400 hover:text-white'
                         ]"
                     >
@@ -170,7 +182,7 @@ const changeFilter = (status) => {
                         type="button"
                         @click="changeFilter('REJECTED')"
                         :class="[
-                            'px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5',
+                            'px-3 py-1.5 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5 whitespace-nowrap shrink-0',
                             filterStatus === 'REJECTED' ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30' : 'text-slate-400 hover:text-white'
                         ]"
                     >
@@ -192,12 +204,13 @@ const changeFilter = (status) => {
                                 <th class="p-4 font-semibold">{{ t('adm_kyc_col_reg_no') }}</th>
                                 <th class="p-4 font-semibold">{{ t('adm_kyc_col_documents') }}</th>
                                 <th class="p-4 font-semibold">{{ t('adm_kyc_col_status') }}</th>
+                                <th class="p-4 font-semibold">{{ t('adm_kyc_col_directory') }}</th>
                                 <th class="p-4 font-semibold text-right">{{ t('adm_kyc_col_actions') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-white/[0.05]">
                             <tr v-if="artisans.data.length === 0">
-                                <td colspan="7" class="p-8 text-center text-slate-500">
+                                <td colspan="8" class="p-8 text-center text-slate-500">
                                     {{ t('adm_kyc_empty', { status: filterStatus === 'ALL' ? t('adm_kyc_filter_all') : tStatus(filterStatus) }) }}
                                 </td>
                             </tr>
@@ -217,18 +230,18 @@ const changeFilter = (status) => {
                                 </td>
 
                                 <td class="p-4">
-                                    <div class="flex flex-wrap gap-1 max-w-[200px]">
+                                    <div class="flex flex-wrap gap-1.5">
                                         <span 
                                             v-for="cat in artisan.categories" 
                                             :key="cat"
-                                            class="px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/5 text-[10px] text-slate-300"
+                                            class="px-2.5 py-0.5 rounded-md bg-white/[0.04] border border-white/5 text-[10px] text-slate-300 whitespace-nowrap"
                                         >
                                             {{ tCategory(cat) }}
                                         </span>
                                     </div>
                                 </td>
 
-                                <td class="p-4 font-mono text-slate-300">
+                                <td class="p-4 font-mono text-slate-300 whitespace-nowrap">
                                     {{ artisan.business_registration_number || t('adm_kyc_na_sole_trader') }}
                                 </td>
 
@@ -236,9 +249,9 @@ const changeFilter = (status) => {
                                     <button
                                         type="button"
                                         @click="openInspector(artisan)"
-                                        class="px-2.5 py-1 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-brand-cyan-400 text-xs font-semibold flex items-center gap-1 transition-colors"
+                                        class="px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-brand-cyan-400 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
                                     >
-                                        <Eye class="w-3.5 h-3.5" />
+                                        <Eye class="w-3.5 h-3.5 shrink-0" />
                                         <span>{{ t('adm_kyc_inspect_files', { count: uploadedDocCount(artisan) }) }}</span>
                                     </button>
                                 </td>
@@ -246,7 +259,7 @@ const changeFilter = (status) => {
                                 <td class="p-4">
                                     <span 
                                         :class="[
-                                            'px-2.5 py-0.5 rounded-full text-[10px] font-bold border inline-block',
+                                            'px-2.5 py-0.5 rounded-full text-[10px] font-bold border inline-block whitespace-nowrap',
                                             artisan.kyc_status === 'APPROVED' ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300' :
                                             artisan.kyc_status === 'PENDING' ? 'bg-amber-500/15 border-amber-500/30 text-amber-300' :
                                             artisan.kyc_status === 'REJECTED' ? 'bg-rose-500/15 border-rose-500/30 text-rose-300' :
@@ -257,8 +270,45 @@ const changeFilter = (status) => {
                                     </span>
                                 </td>
 
+                                <td class="p-4">
+                                    <span
+                                        v-if="artisan.kyc_status === 'APPROVED' && artisan.is_active && !artisan.is_suspended"
+                                        class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border bg-brand-teal-500/15 border-brand-teal-500/30 text-brand-teal-300 inline-flex items-center gap-1 whitespace-nowrap"
+                                    >
+                                        {{ t('adm_kyc_dir_listed') }}
+                                    </span>
+                                    <span
+                                        v-else-if="!artisan.is_active"
+                                        class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border bg-rose-500/15 border-rose-500/30 text-rose-300 inline-flex items-center gap-1 whitespace-nowrap"
+                                    >
+                                        {{ t('adm_kyc_dir_hidden') }}
+                                    </span>
+                                    <span
+                                        v-else
+                                        class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border bg-white/10 border-white/10 text-slate-400 inline-flex items-center gap-1 whitespace-nowrap"
+                                    >
+                                        {{ t('adm_kyc_dir_unverified') }}
+                                    </span>
+                                </td>
+
                                 <td class="p-4 text-right">
                                     <div class="inline-flex items-center gap-2">
+                                        <button
+                                            type="button"
+                                            @click="toggleDirectory(artisan)"
+                                            :class="[
+                                                'px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition-colors inline-flex items-center gap-1 whitespace-nowrap shrink-0',
+                                                artisan.is_active
+                                                    ? 'bg-white/[0.05] hover:bg-rose-500/15 border-white/10 hover:border-rose-500/30 text-slate-300 hover:text-rose-300'
+                                                    : 'bg-brand-teal-500/15 hover:bg-brand-teal-500/25 border-brand-teal-500/30 text-brand-teal-300'
+                                            ]"
+                                            :title="artisan.is_active ? t('adm_kyc_hide_dir_title') : t('adm_kyc_show_dir_title')"
+                                        >
+                                            <EyeOff v-if="artisan.is_active" class="w-3.5 h-3.5 shrink-0" />
+                                            <Eye v-else class="w-3.5 h-3.5 shrink-0" />
+                                            <span>{{ artisan.is_active ? t('adm_kyc_hide_dir_btn') : t('adm_kyc_show_dir_btn') }}</span>
+                                        </button>
+
                                         <button
                                             v-if="artisan.kyc_status !== 'APPROVED'"
                                             type="button"

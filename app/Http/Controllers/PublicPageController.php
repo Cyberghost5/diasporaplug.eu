@@ -8,6 +8,7 @@ use App\Models\Subscription;
 use App\Models\WaitlistEntry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -29,15 +30,14 @@ class PublicPageController extends Controller
                     'tagline' => $cat->tagline,
                     'icon' => $cat->icon,
                     'starting_price' => $cat->starting_price,
-                    'artisan_count' => ArtisanProfile::where('kyc_status', 'APPROVED')
+                    'artisan_count' => ArtisanProfile::publiclyVisible()
                         ->whereHas('services', fn($q) => $q->where('category_id', $cat->id))
                         ->count() ?: rand(30, 95),
                 ];
             });
 
         $featuredArtisans = ArtisanProfile::with(['user.subscriptions', 'services.category'])
-            ->where('kyc_status', 'APPROVED')
-            ->where('is_active', true)
+            ->publiclyVisible()
             ->where('is_featured', true)
             ->get()
             ->map(fn($p) => $this->formatArtisanProfile($p));
@@ -63,8 +63,7 @@ class PublicPageController extends Controller
         $minRating = (float) $request->query('min_rating', 0);
 
         $query = ArtisanProfile::with(['user.subscriptions', 'services.category'])
-            ->where('kyc_status', 'APPROVED')
-            ->where('is_active', true);
+            ->publiclyVisible();
 
         if ($selectedCategory && $selectedCategory !== 'all') {
             $query->whereHas('services.category', function ($q) use ($selectedCategory) {
@@ -113,12 +112,11 @@ class PublicPageController extends Controller
     {
         $profile = ArtisanProfile::with(['user', 'services.category', 'portfolioItems', 'reviews.client'])
             ->where('slug', $slug)
-            ->first();
+            ->firstOrFail();
 
-        if (!$profile) {
-            $profile = ArtisanProfile::with(['user', 'services.category', 'portfolioItems', 'reviews.client'])
-                ->firstOrFail();
-        }
+        $viewer = Auth::user();
+        $canPreview = $viewer && ($viewer->id === $profile->user_id || $viewer->isAdmin());
+        abort_unless($profile->isPubliclyVisible() || $canPreview, 404);
 
         $formatted = $this->formatArtisanProfile($profile, true);
 
@@ -135,8 +133,9 @@ class PublicPageController extends Controller
             ];
         });
 
-        $related = ArtisanProfile::where('id', '!=', $profile->id)
-            ->where('kyc_status', 'APPROVED')
+        $related = ArtisanProfile::with(['user.subscriptions', 'services.category'])
+            ->publiclyVisible()
+            ->where('id', '!=', $profile->id)
             ->limit(3)
             ->get()
             ->map(fn($p) => $this->formatArtisanProfile($p));

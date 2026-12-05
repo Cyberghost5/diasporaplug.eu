@@ -174,14 +174,14 @@ const submitReply = (reviewId) => {
                                 <span class="text-[10px] text-emerald-400 block font-semibold">{{ t('ord_payment_protected') }}</span>
                             </div>
 
-                            <div class="flex items-center gap-2">
+                            <div class="flex flex-wrap items-center gap-2">
                                 <!-- Chat with Client Button -->
                                 <button
                                     type="button"
                                     @click="chatWithClient(order.reference)"
-                                    class="px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-300 bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 transition-colors flex items-center gap-1.5"
+                                    class="px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-300 bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
                                 >
-                                    <MessageSquare class="w-3.5 h-3.5 text-brand-cyan-400" />
+                                    <MessageSquare class="w-3.5 h-3.5 text-brand-cyan-400 shrink-0" />
                                     <span>{{ t('ord_btn_chat') }}</span>
                                 </button>
 
@@ -190,16 +190,16 @@ const submitReply = (reviewId) => {
                                     <button
                                         type="button"
                                         @click="respondToOrder(order.reference, 'ACCEPT')"
-                                        class="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors flex items-center gap-1.5 shadow-md shadow-emerald-600/20"
+                                        class="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors inline-flex items-center gap-1.5 shadow-md shadow-emerald-600/20 whitespace-nowrap shrink-0"
                                     >
-                                        <Check class="w-4 h-4" />
+                                        <Check class="w-4 h-4 shrink-0" />
                                         <span>{{ t('ord_btn_accept') }}</span>
                                     </button>
 
                                     <button
                                         type="button"
                                         @click="respondToOrder(order.reference, 'DECLINE')"
-                                        class="px-3.5 py-2.5 rounded-xl text-xs font-semibold text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 transition-colors"
+                                        class="px-3.5 py-2.5 rounded-xl text-xs font-semibold text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 transition-colors whitespace-nowrap shrink-0"
                                     >
                                         {{ t('ord_btn_decline') }}
                                     </button>
@@ -209,9 +209,9 @@ const submitReply = (reviewId) => {
                                     v-if="order.can_dispute"
                                     type="button"
                                     @click="openDisputeModal(order)"
-                                    class="px-3.5 py-2.5 rounded-xl text-xs font-semibold text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 transition-colors inline-flex items-center gap-1.5"
+                                    class="px-3.5 py-2.5 rounded-xl text-xs font-semibold text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
                                 >
-                                    <AlertCircle class="w-3.5 h-3.5" />
+                                    <AlertCircle class="w-3.5 h-3.5 shrink-0" />
                                     <span>{{ t('ord_btn_report_issue') }}</span>
                                 </button>
                                 <span
