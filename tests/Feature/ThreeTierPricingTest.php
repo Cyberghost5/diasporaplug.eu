@@ -569,4 +569,186 @@ class ThreeTierPricingTest extends TestCase
 
         $this->assertDatabaseMissing('subscriptions', ['user_id' => $artisan->id]);
     }
+
+    public function test_due_active_subscriptions_renew_when_current_period_end_passes_across_all_gateways(): void
+    {
+        PlatformSetting::set('stripe_secret_key', 'sk_test_stripe_renew_123');
+        PlatformSetting::set('paystack_secret_key', 'sk_test_paystack_renew_123');
+        PlatformSetting::set('flutterwave_secret_key', 'FLWSECK_TEST_renew_123');
+
+        Http::fake([
+            'https://api.stripe.com/v1/payment_intents' => Http::response([
+                'id' => 'pi_renew_001',
+                'status' => 'succeeded',
+                'amount' => 299,
+            ], 200),
+            'https://api.paystack.co/transaction/charge_authorization' => Http::response([
+                'status' => true,
+                'data' => [
+                    'status' => 'success',
+                    'reference' => 'pst_renew_001',
+                    'amount' => 4499,
+                ],
+            ], 200),
+            'https://api.flutterwave.com/v3/tokenized-charges' => Http::response([
+                'status' => 'success',
+                'data' => [
+                    'id' => 881122,
+                    'status' => 'successful',
+                    'amount' => 4.99,
+                ],
+            ], 200),
+        ]);
+
+        $stripeUser = User::factory()->create(['role' => 'ARTISAN', 'email_verified_at' => now()]);
+        $paystackUser = User::factory()->create(['role' => 'ARTISAN', 'email_verified_at' => now()]);
+        $flwUser = User::factory()->create(['role' => 'ARTISAN', 'email_verified_at' => now()]);
+        $futureUser = User::factory()->create(['role' => 'ARTISAN', 'email_verified_at' => now()]);
+        $canceledUser = User::factory()->create(['role' => 'ARTISAN', 'email_verified_at' => now()]);
+
+        $stripeSub = Subscription::create([
+            'user_id' => $stripeUser->id,
+            'tier' => Subscription::TIER_STANDARD_VENDOR,
+            'region' => 'EUR',
+            'gateway' => 'STRIPE',
+            'gateway_customer_id' => 'cus_renew_01',
+            'gateway_payment_method_token' => 'pm_renew_01',
+            'stripe_subscription_id' => 'sub_renew_01',
+            'plan_interval' => 'MONTHLY',
+            'status' => 'ACTIVE',
+            'current_period_start' => now()->subMonth(),
+            'current_period_end' => now()->subMinute(),
+            'trial_charged_at' => now()->subDays(27),
+            'next_charge_amount' => 2.09, // discounted trial should normalize to €2.99 on renewal
+        ]);
+
+        $paystackSub = Subscription::create([
+            'user_id' => $paystackUser->id,
+            'tier' => Subscription::TIER_PRO_BUSINESS,
+            'region' => 'EUR',
+            'gateway' => 'PAYSTACK',
+            'gateway_payment_method_token' => 'AUTH_renew_02',
+            'gateway_customer_email' => $paystackUser->email,
+            'stripe_subscription_id' => 'sub_renew_02',
+            'plan_interval' => 'ANNUAL',
+            'status' => 'ACTIVE',
+            'current_period_start' => now()->subYear(),
+            'current_period_end' => now()->subHours(2),
+            'next_charge_amount' => 44.99,
+        ]);
+
+        $flwSub = Subscription::create([
+            'user_id' => $flwUser->id,
+            'tier' => Subscription::TIER_PRO_BUSINESS,
+            'region' => 'EUR',
+            'gateway' => 'FLUTTERWAVE',
+            'gateway_payment_method_token' => 'flw-tok-03',
+            'gateway_customer_email' => $flwUser->email,
+            'stripe_subscription_id' => 'sub_renew_03',
+            'plan_interval' => 'MONTHLY',
+            'status' => 'ACTIVE',
+            'current_period_start' => now()->subMonth(),
+            'current_period_end' => now()->subMinutes(10),
+            'next_charge_amount' => 4.99,
+        ]);
+
+        $futureEnd = now()->addDays(10);
+        $futureSub = Subscription::create([
+            'user_id' => $futureUser->id,
+            'tier' => Subscription::TIER_STANDARD_VENDOR,
+            'region' => 'EUR',
+            'gateway' => 'STRIPE',
+            'gateway_customer_id' => 'cus_future',
+            'gateway_payment_method_token' => 'pm_future',
+            'stripe_subscription_id' => 'sub_future_01',
+            'plan_interval' => 'MONTHLY',
+            'status' => 'ACTIVE',
+            'current_period_start' => now()->subDays(20),
+            'current_period_end' => $futureEnd,
+            'next_charge_amount' => 2.99,
+        ]);
+
+        $canceledSub = Subscription::create([
+            'user_id' => $canceledUser->id,
+            'tier' => Subscription::TIER_STANDARD_VENDOR,
+            'region' => 'EUR',
+            'gateway' => 'STRIPE',
+            'gateway_customer_id' => 'cus_cancel',
+            'gateway_payment_method_token' => 'pm_cancel',
+            'stripe_subscription_id' => 'sub_cancel_01',
+            'plan_interval' => 'MONTHLY',
+            'status' => 'CANCELED',
+            'current_period_start' => now()->subMonth(),
+            'current_period_end' => now()->subDay(),
+            'canceled_at' => now()->subDays(5),
+            'next_charge_amount' => 2.99,
+        ]);
+
+        $this->artisan('subscriptions:renew-due')->assertExitCode(0);
+
+        $stripeSub->refresh();
+        $paystackSub->refresh();
+        $flwSub->refresh();
+        $futureSub->refresh();
+        $canceledSub->refresh();
+
+        $this->assertTrue($stripeSub->current_period_end->isAfter(now()->addDays(25)));
+        $this->assertEquals('pi_renew_001', $stripeSub->stripe_subscription_id);
+        $this->assertEquals(2.99, (float) $stripeSub->next_charge_amount);
+
+        $this->assertTrue($paystackSub->current_period_end->isAfter(now()->addMonths(11)));
+        $this->assertEquals('pst_renew_001', $paystackSub->stripe_subscription_id);
+
+        $this->assertTrue($flwSub->current_period_end->isAfter(now()->addDays(25)));
+        $this->assertEquals('881122', $flwSub->stripe_subscription_id);
+
+        $this->assertEquals($futureEnd->timestamp, $futureSub->current_period_end->timestamp);
+        $this->assertEquals('CANCELED', $canceledSub->status);
+
+        // Idempotent second run should not send any additional gateway charge requests
+        Http::assertSentCount(3);
+        $this->artisan('subscriptions:renew-due')->assertExitCode(0);
+        Http::assertSentCount(3);
+    }
+
+    public function test_failed_period_renewal_marks_subscription_past_due_and_disables_featured(): void
+    {
+        PlatformSetting::set('stripe_secret_key', 'sk_test_stripe_fail_123');
+
+        Http::fake([
+            'https://api.stripe.com/v1/payment_intents' => Http::response([
+                'error' => ['message' => 'Your card has insufficient funds.'],
+            ], 402),
+        ]);
+
+        $artisan = User::factory()->create(['role' => 'ARTISAN', 'email_verified_at' => now()]);
+        $profile = ArtisanProfile::create([
+            'user_id' => $artisan->id,
+            'business_name' => 'Kente Bespoke Tailors',
+            'slug' => 'kente-bespoke-tailors',
+            'city' => 'Amsterdam',
+            'kyc_status' => 'APPROVED',
+            'is_featured' => true,
+        ]);
+
+        $sub = Subscription::create([
+            'user_id' => $artisan->id,
+            'tier' => Subscription::TIER_PRO_BUSINESS,
+            'region' => 'EUR',
+            'gateway' => 'STRIPE',
+            'gateway_customer_id' => 'cus_fail_01',
+            'gateway_payment_method_token' => 'pm_fail_01',
+            'stripe_subscription_id' => 'sub_fail_01',
+            'plan_interval' => 'MONTHLY',
+            'status' => 'ACTIVE',
+            'current_period_start' => now()->subMonth(),
+            'current_period_end' => now()->subHour(),
+            'next_charge_amount' => 4.99,
+        ]);
+
+        $this->artisan('subscriptions:renew-due')->assertExitCode(0);
+
+        $this->assertEquals('PAST_DUE', $sub->fresh()->status);
+        $this->assertFalse((bool) $profile->fresh()->is_featured);
+    }
 }
