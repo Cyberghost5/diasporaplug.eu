@@ -45,7 +45,19 @@ const props = defineProps({
     },
     waitlistCount: {
         type: Number,
-        default: 3428,
+        default: 0,
+    },
+    averageRating: {
+        type: Number,
+        default: null,
+    },
+    totalReviews: {
+        type: Number,
+        default: 0,
+    },
+    recentMembers: {
+        type: Array,
+        default: () => [],
     },
     canLogin: {
         type: Boolean,
@@ -56,6 +68,9 @@ const props = defineProps({
         default: true,
     },
 });
+
+const heroPrimary = computed(() => props.featuredArtisans?.[0] || null);
+const heroSecondary = computed(() => props.featuredArtisans?.[1] || null);
 
 // Search form state
 const searchCity = ref('');
@@ -226,11 +241,19 @@ const categoryIcons = {
                         <!-- Compact Trust & Social Proof Strip -->
                         <div class="mt-6 pt-5 border-t border-white/[0.08] flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-3 text-xs text-slate-400">
                             <div class="flex items-center gap-2">
-                                <div class="flex -space-x-2">
-                                    <img class="inline-block h-7 w-7 rounded-full ring-2 ring-[#0B1117] object-cover" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80" :alt="t('welcome_member_alt')" />
-                                    <img class="inline-block h-7 w-7 rounded-full ring-2 ring-[#0B1117] object-cover" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&q=80" :alt="t('welcome_member_alt')" />
-                                    <img class="inline-block h-7 w-7 rounded-full ring-2 ring-[#0B1117] object-cover" src="https://images.unsplash.com/photo-1583394293214-28ded15ee548?auto=format&fit=crop&w=100&q=80" :alt="t('welcome_member_alt')" />
-                                    <img class="inline-block h-7 w-7 rounded-full ring-2 ring-[#0B1117] object-cover" src="https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=100&q=80" :alt="t('welcome_member_alt')" />
+                                <div v-if="recentMembers.length > 0" class="flex -space-x-2">
+                                    <div
+                                        v-for="(member, idx) in recentMembers"
+                                        :key="idx"
+                                        class="h-7 w-7 rounded-full ring-2 ring-[#0B1117] overflow-hidden bg-[#111A22]"
+                                    >
+                                        <UserAvatar
+                                            :src="member.avatar_url"
+                                            :name="member.name"
+                                            :alt="member.name"
+                                            text-class="text-[10px]"
+                                        />
+                                    </div>
                                 </div>
                                 <div>
                                     <span class="font-bold text-white">{{ t('welcome_joined_count', { count: waitlistCount }) }}</span>
@@ -238,11 +261,11 @@ const categoryIcons = {
                                 </div>
                             </div>
 
-                            <div class="flex items-center gap-1.5">
+                            <div v-if="averageRating" class="flex items-center gap-1.5">
                                 <div class="flex text-amber-400">
                                     <Star v-for="i in 5" :key="i" class="w-3.5 h-3.5 fill-current" />
                                 </div>
-                                <span class="font-bold text-white">4.97 / 5</span>
+                                <span class="font-bold text-white">{{ averageRating }} / 5</span>
                             </div>
 
                             <div class="flex items-center gap-1.5 text-brand-teal-300">
@@ -252,22 +275,23 @@ const categoryIcons = {
                         </div>
                     </div>
 
-                    <!-- Right Hero Visual / Floating Mockups -->
+                    <!-- Right Hero Visual -->
                     <div class="lg:col-span-5 relative">
-                        <!-- Main Featured Card Mockup -->
-                        <div class="relative mx-auto max-w-sm rounded-3xl p-1 bg-gradient-to-b from-brand-orange-500/40 via-brand-teal-500/30 to-white/10 shadow-2xl shadow-brand-orange-500/10">
+                        <!-- Main Featured Artisan Card (Live from DB) -->
+                        <div v-if="heroPrimary" class="relative mx-auto max-w-sm rounded-3xl p-1 bg-gradient-to-b from-brand-orange-500/40 via-brand-teal-500/30 to-white/10 shadow-2xl shadow-brand-orange-500/10">
                             <div class="rounded-[22px] bg-[#0B1117] p-5 overflow-hidden">
-                                <div class="relative h-48 rounded-xl overflow-hidden mb-4">
-                                    <img 
-                                        src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=800&q=80" 
-                                        alt="Chef Kofi" 
+                                <div class="relative h-48 rounded-xl overflow-hidden mb-4 bg-gradient-to-br from-[#0F2430] via-[#0B1520] to-[#1D1422]">
+                                    <img
+                                        v-if="heroPrimary.cover_image"
+                                        :src="heroPrimary.cover_image"
+                                        :alt="heroPrimary.business_name"
                                         class="w-full h-full object-cover transform hover:scale-105 transition-transform duration-500"
                                     />
                                     <div class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/20 text-xs font-semibold text-white flex items-center gap-1">
                                         <Sparkles class="w-3 h-3 text-brand-orange-400" />
-                                        <span>{{ tCategory('cooks', 'Cooks & Catering') }}</span>
+                                        <span>{{ tCategory(heroPrimary.category_slug || heroPrimary.category_name, heroPrimary.category_name) }}</span>
                                     </div>
-                                    <div class="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-emerald-500/90 text-xs font-bold text-white flex items-center gap-1">
+                                    <div v-if="heroPrimary.kyc_verified" class="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-emerald-500/90 text-xs font-bold text-white flex items-center gap-1">
                                         <ShieldCheck class="w-3 h-3" />
                                         <span>{{ t('welcome_kyc_verified') }}</span>
                                     </div>
@@ -275,26 +299,26 @@ const categoryIcons = {
 
                                 <div class="flex items-start justify-between">
                                     <div>
-                                        <h3 class="text-lg font-bold text-white">Chef Kofi Afro-Fusion</h3>
+                                        <h3 class="text-lg font-bold text-white">{{ heroPrimary.business_name }}</h3>
                                         <p class="text-xs text-slate-400 flex items-center gap-1 mt-0.5">
                                             <MapPin class="w-3 h-3 text-brand-orange-400" />
-                                            <span>{{ t('welcome_mockup_location') }}</span>
+                                            <span>{{ heroPrimary.city }}, {{ heroPrimary.country }}</span>
                                         </p>
                                     </div>
                                     <div class="flex items-center gap-1 px-2 py-1 rounded-lg bg-white/[0.05] border border-white/10 text-xs font-bold text-amber-300">
                                         <Star class="w-3.5 h-3.5 fill-current" />
-                                        <span>4.98 (142)</span>
+                                        <span>{{ heroPrimary.rating }} ({{ heroPrimary.total_reviews }})</span>
                                     </div>
                                 </div>
 
                                 <div class="mt-3 pt-3 border-t border-white/[0.08] flex items-center justify-between text-xs">
                                     <div>
                                         <span class="text-slate-400 block text-[11px]">{{ t('welcome_member_price') }}</span>
-                                        <span class="text-base font-extrabold text-white">€38<span class="text-xs font-normal text-slate-400">/{{ t('welcome_per_hr') }}</span></span>
-                                        <span class="text-[10px] text-slate-400 line-through ml-1">€45</span>
+                                        <span class="text-base font-extrabold text-white">{{ heroPrimary.currency_symbol }}{{ heroPrimary.member_discount_rate }}<span class="text-xs font-normal text-slate-400">/{{ t('welcome_per_hr') }}</span></span>
+                                        <span class="text-[10px] text-slate-400 line-through ml-1">{{ heroPrimary.currency_symbol }}{{ heroPrimary.hourly_rate }}</span>
                                     </div>
-                                    <Link 
-                                        :href="route('artisan.show', 'kofi-mensah-chef')"
+                                    <Link
+                                        :href="route('artisan.show', heroPrimary.slug)"
                                         class="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-brand-orange-500 hover:bg-brand-orange-600 transition-colors flex items-center gap-1"
                                     >
                                         <span>{{ t('welcome_view_store') }}</span>
@@ -304,17 +328,55 @@ const categoryIcons = {
                             </div>
                         </div>
 
-                        <!-- Floating Badge 1 (Tailor in Berlin) -->
-                        <div class="absolute -bottom-6 -left-4 sm:-left-10 p-3.5 rounded-2xl glass-panel border border-white/15 shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-bottom-6 duration-700">
-                            <img class="w-10 h-10 rounded-xl object-cover ring-1 ring-white/20" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80" alt="Chioma" />
-                            <div>
-                                <div class="text-xs font-bold text-white flex items-center gap-1">
-                                    <span>Chioma Atelier</span>
-                                    <span class="text-[10px] px-1.5 rounded bg-brand-teal-900/60 text-brand-teal-300 font-normal">Berlin</span>
+                        <!-- Live Empty Directory Showcase Card (when no verified artisans exist yet) -->
+                        <div v-else class="relative mx-auto max-w-sm rounded-3xl p-1 bg-gradient-to-b from-brand-orange-500/40 via-brand-teal-500/30 to-white/10 shadow-2xl">
+                            <div class="rounded-[22px] bg-[#0B1117] p-6 space-y-4">
+                                <div class="w-12 h-12 rounded-2xl bg-brand-teal-500/15 border border-brand-teal-500/30 flex items-center justify-center text-brand-teal-300">
+                                    <ShieldCheck class="w-6 h-6" />
                                 </div>
-                                <div class="text-[11px] text-brand-orange-400 font-semibold mt-0.5">{{ t('welcome_mockup_tailor_specialty') }}</div>
+                                <h3 class="text-lg font-bold text-white font-display">{{ t('welcome_secure_payment_protection') }}</h3>
+                                <p class="text-xs text-slate-400 leading-relaxed">{{ t('welcome_funds_held_lower') }}</p>
+                                <div class="pt-2 flex gap-2">
+                                    <Link
+                                        :href="route('explore')"
+                                        class="flex-1 py-2.5 px-3 rounded-xl text-xs font-bold text-center text-white bg-brand-orange-500 hover:bg-brand-orange-600 transition-colors"
+                                    >
+                                        {{ t('cli_explore_directory') }}
+                                    </Link>
+                                    <Link
+                                        :href="route('artisan.apply')"
+                                        class="flex-1 py-2.5 px-3 rounded-xl text-xs font-bold text-center text-white bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 transition-colors"
+                                    >
+                                        {{ t('welcome_apply_kyc_artisan') }}
+                                    </Link>
+                                </div>
                             </div>
                         </div>
+
+                        <!-- Floating Badge 1 (Second Featured Artisan from DB) -->
+                        <Link
+                            v-if="heroSecondary"
+                            :href="route('artisan.show', heroSecondary.slug)"
+                            class="absolute -bottom-6 -left-4 sm:-left-10 p-3.5 rounded-2xl glass-panel border border-white/15 shadow-2xl flex items-center gap-3 hover:border-brand-orange-500/40 transition-colors"
+                        >
+                            <div class="w-10 h-10 rounded-xl overflow-hidden ring-1 ring-white/20 bg-[#0B1117]">
+                                <UserAvatar
+                                    :src="heroSecondary.avatar"
+                                    :name="heroSecondary.business_name || heroSecondary.owner_name"
+                                    :alt="heroSecondary.owner_name"
+                                    text-class="text-xs"
+                                />
+                            </div>
+                            <div>
+                                <div class="text-xs font-bold text-white flex items-center gap-1">
+                                    <span>{{ heroSecondary.business_name }}</span>
+                                    <span class="text-[10px] px-1.5 rounded bg-brand-teal-900/60 text-brand-teal-300 font-normal">{{ heroSecondary.city }}</span>
+                                </div>
+                                <div class="text-[11px] text-brand-orange-400 font-semibold mt-0.5">
+                                    {{ tCategory(heroSecondary.category_slug || heroSecondary.category_name, heroSecondary.category_name) }}
+                                </div>
+                            </div>
+                        </Link>
 
                         <!-- Floating Badge 2 (Payment Protection) -->
                         <div class="absolute -top-4 -right-2 sm:-right-6 p-3 rounded-2xl glass-panel border border-white/15 shadow-2xl flex items-center gap-2.5">
@@ -483,8 +545,9 @@ const categoryIcons = {
                         class="rounded-3xl glass-panel overflow-hidden flex flex-col group hover:border-white/20 transition-all duration-300"
                     >
                         <!-- Cover Image -->
-                        <div class="relative h-44 overflow-hidden">
+                        <div class="relative h-44 overflow-hidden bg-gradient-to-br from-[#0F2430] via-[#0B1520] to-[#1D1422]">
                             <img 
+                                v-if="artisan.cover_image"
                                 :src="artisan.cover_image" 
                                 :alt="artisan.business_name" 
                                 class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"

@@ -297,6 +297,22 @@ const startChat = () => {
                 <!-- Financial Ledger & Audit Trail -->
                 <div class="p-6 rounded-3xl glass-panel border border-white/10 space-y-4">
                     <h3 class="text-base font-bold text-white font-display">{{ t('bk_audit_trail_title') }}</h3>
+                    <div class="p-3.5 rounded-2xl bg-[#111A22] border border-white/10 space-y-1.5 text-xs">
+                        <div class="flex justify-between text-slate-400">
+                            <span>{{ t('chk_subtotal') }}</span>
+                            <span class="text-white font-semibold">€{{ booking.subtotal_amount }}</span>
+                        </div>
+                        <div class="flex justify-between text-slate-400">
+                            <span>{{ t('chk_protection_fee', { percent: booking.subtotal_amount > 0 ? Math.round((booking.platform_fee_amount / booking.subtotal_amount) * 1000) / 10 : 0 }) }}</span>
+                            <span :class="Number(booking.platform_fee_amount || 0) === 0 ? 'text-emerald-400 font-bold' : 'text-white font-semibold'">
+                                {{ Number(booking.platform_fee_amount || 0) === 0 ? t('chk_fee_free') : `€${booking.platform_fee_amount}` }}
+                            </span>
+                        </div>
+                        <div class="flex justify-between text-sm font-extrabold text-white pt-1.5 border-t border-white/[0.08]">
+                            <span>{{ t('chk_total_due') }}</span>
+                            <span>€{{ booking.total_amount }}</span>
+                        </div>
+                    </div>
                     <div class="space-y-2.5">
                         <div 
                             v-for="tx in transactions" 

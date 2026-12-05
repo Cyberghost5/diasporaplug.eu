@@ -7,17 +7,25 @@ use App\Models\ArtisanProfile;
 use App\Models\AvailabilitySchedule;
 use App\Models\Booking;
 use App\Models\Category;
+use App\Models\PlatformSetting;
+use App\Models\PortfolioItem;
 use App\Models\Service;
 use App\Models\Transaction;
 use App\Services\AffiliateService;
 use App\Services\EscrowBookingService;
+use App\Services\Payment\FlutterwaveGateway;
 use App\Services\Payment\PaymentManager;
+use App\Services\Payment\PaystackGateway;
+use App\Services\Payment\StripeGateway;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class ArtisanController extends Controller
 {
@@ -251,6 +259,7 @@ class ArtisanController extends Controller
 
         $orders = Booking::with(['client', 'service', 'review', 'dispute'])
             ->where('artisan_profile_id', $profile->id)
+            ->whereNotIn('status', ['PENDING_PAYMENT', 'PAYMENT_FAILED'])
             ->latest()
             ->get()
             ->map(fn($b) => [
@@ -366,18 +375,143 @@ class ArtisanController extends Controller
             ]);
 
         return Inertia::render('Artisan/Earnings', [
-            'availableBalance' => $availableBalance,
-            'escrowPending' => $escrowPending,
-            'totalEarnings' => $released,
+            'availableBalance' => round((float) $availableBalance, 2),
+            'escrowPending' => round((float) $escrowPending, 2),
+            'totalEarnings' => round((float) $released, 2),
             'currency' => $profile->currency ?? 'EUR',
             'transactions' => $transactions,
+            'activeGateway' => PlatformSetting::getActiveGateway(),
+            'enabledGateways' => PlatformSetting::getEnabledGateways(),
             'stripeConnected' => (bool) $profile->stripe_connect_id,
-            'stripeConnectId' => $profile->stripe_connect_id,
+            'stripeConnectId' => $profile->stripe_connect_id ?? '',
+            'stripePayoutsEnabled' => (bool) $profile->stripe_payouts_enabled,
+            'payoutSettings' => [
+                'payout_method' => $profile->payout_method ?? PlatformSetting::getActiveGateway(),
+                'paystack_recipient_code' => $profile->paystack_recipient_code ?? '',
+                'bank_code' => $profile->payout_bank_code ?? '',
+                'bank_name' => $profile->payout_bank_name ?? '',
+                'account_number' => $profile->payout_account_number ?? '',
+                'account_name' => $profile->payout_account_name ?? $user->name,
+                'has_bank_payout' => ! empty($profile->payout_account_number) && ! empty($profile->payout_bank_code),
+            ],
         ]);
     }
 
     /**
-     * Save or update Stripe Connect Express payout account ID.
+     * Initiate Stripe Express Connect onboarding for artisan payouts.
+     */
+    public function connectStripeExpress(): SymfonyResponse
+    {
+        $user = Auth::user();
+        if (! $user->isArtisan() || ! $user->artisanProfile) {
+            return redirect()->route('dashboard');
+        }
+
+        $profile = $user->artisanProfile;
+        if (! $profile->isApproved()) {
+            return redirect()->route('artisan.dashboard')->withErrors([
+                'kyc' => __('KYC verification approval is required before managing payouts.'),
+            ]);
+        }
+
+        try {
+            $stripe = $this->paymentManager->getGateway('STRIPE');
+            if (! $stripe instanceof StripeGateway) {
+                throw new PaymentGatewayException('Stripe gateway is unavailable.');
+            }
+
+            $res = $stripe->createExpressConnectLink([
+                'account_id' => $profile->stripe_connect_id,
+                'email' => $user->email,
+                'country' => $profile->country_code,
+                'artisan_profile_id' => $profile->id,
+                'refresh_url' => route('artisan.earnings'),
+                'return_url' => route('artisan.payout.stripe.return'),
+            ]);
+        } catch (PaymentGatewayException $e) {
+            return redirect()->back()->withErrors([
+                'stripe_connect_id' => $e->getMessage(),
+            ]);
+        }
+
+        $profile->update([
+            'stripe_connect_id' => $res['account_id'],
+            'payout_method' => 'STRIPE',
+        ]);
+
+        return Inertia::location($res['url']);
+    }
+
+    /**
+     * Handle return callback from Stripe Express Connect onboarding.
+     */
+    public function stripeConnectReturn(): RedirectResponse
+    {
+        $user = Auth::user();
+        $profile = $user?->artisanProfile;
+        if (! $user || ! $user->isArtisan() || ! $profile || empty($profile->stripe_connect_id)) {
+            return redirect()->route('artisan.earnings')->withErrors([
+                'stripe_connect_id' => __('Stripe Connect onboarding session could not be verified.'),
+            ]);
+        }
+
+        try {
+            $stripe = $this->paymentManager->getGateway('STRIPE');
+            if (! $stripe instanceof StripeGateway) {
+                throw new PaymentGatewayException('Stripe gateway is unavailable.');
+            }
+
+            $account = $stripe->retrieveConnectAccount($profile->stripe_connect_id);
+        } catch (PaymentGatewayException $e) {
+            return redirect()->route('artisan.earnings')->withErrors([
+                'stripe_connect_id' => $e->getMessage(),
+            ]);
+        }
+
+        $ready = (bool) ($account['payouts_enabled'] || $account['details_submitted']);
+        $profile->update([
+            'stripe_payouts_enabled' => $ready,
+            'payout_method' => 'STRIPE',
+        ]);
+
+        return redirect()->route('artisan.earnings')->with(
+            'status',
+            $ready
+                ? __('Stripe Express payout account connected and verified!')
+                : __('Stripe onboarding was started, but additional verification details are still pending.')
+        );
+    }
+
+    /**
+     * Fetch live banks list from Paystack or Flutterwave for payout configuration.
+     */
+    public function listPayoutBanks(Request $request): JsonResponse
+    {
+        $user = Auth::user();
+        if (! $user?->isArtisan() || ! $user->artisanProfile) {
+            return response()->json(['banks' => [], 'error' => 'Unauthorized'], 403);
+        }
+
+        $gatewayName = strtoupper((string) $request->query('gateway', 'PAYSTACK'));
+        $currency = strtoupper((string) $request->query('currency', 'NGN'));
+        $country = strtoupper((string) $request->query('country', 'NG'));
+
+        try {
+            $gateway = $this->paymentManager->getGateway($gatewayName);
+            $banks = match (true) {
+                $gateway instanceof PaystackGateway => $gateway->listBanks($currency),
+                $gateway instanceof FlutterwaveGateway => $gateway->listBanks($country),
+                default => [],
+            };
+
+            return response()->json(['banks' => $banks]);
+        } catch (PaymentGatewayException $e) {
+            return response()->json(['banks' => [], 'error' => $e->getMessage()], 422);
+        }
+    }
+
+    /**
+     * Save or update artisan payout destination for Stripe, Paystack, or Flutterwave.
      */
     public function updatePayoutSettings(Request $request): RedirectResponse
     {
@@ -386,22 +520,87 @@ class ArtisanController extends Controller
             return redirect()->route('dashboard');
         }
 
-        if (! $user->artisanProfile->isApproved()) {
+        $profile = $user->artisanProfile;
+        if (! $profile->isApproved()) {
             return redirect()->route('artisan.dashboard')->withErrors([
                 'kyc' => __('KYC verification approval is required before managing payouts.'),
             ]);
         }
 
+        $method = strtoupper((string) $request->input('payout_method', 'STRIPE'));
+        if (! in_array($method, ['STRIPE', 'PAYSTACK', 'FLUTTERWAVE'], true)) {
+            $method = 'STRIPE';
+        }
+
+        if ($method === 'STRIPE') {
+            $validated = $request->validate([
+                'stripe_connect_id' => 'required|string|min:6|max:120',
+            ]);
+
+            $profile->update([
+                'payout_method' => 'STRIPE',
+                'stripe_connect_id' => trim($validated['stripe_connect_id']),
+                'stripe_payouts_enabled' => true,
+            ]);
+
+            return redirect()->back()->with('status', __('Stripe Connect payout account saved!'));
+        }
+
         $validated = $request->validate([
-            'stripe_connect_id' => 'required|string|min:6|max:120',
+            'bank_code' => 'required|string|min:2|max:40',
+            'bank_name' => 'nullable|string|max:120',
+            'account_number' => 'required|string|min:6|max:40',
+            'account_name' => 'required|string|min:2|max:120',
+            'bank_currency' => 'nullable|string|size:3',
         ]);
 
-        $user->artisanProfile->update([
-            'stripe_connect_id' => trim($validated['stripe_connect_id']),
-            'stripe_payouts_enabled' => true,
+        if ($method === 'PAYSTACK') {
+            try {
+                $paystack = $this->paymentManager->getGateway('PAYSTACK');
+                if (! $paystack instanceof PaystackGateway) {
+                    throw new PaymentGatewayException('Paystack gateway is unavailable.');
+                }
+
+                $recipient = $paystack->createTransferRecipient([
+                    'name' => trim($validated['account_name']),
+                    'account_number' => trim($validated['account_number']),
+                    'bank_code' => trim($validated['bank_code']),
+                    'bank_name' => $validated['bank_name'] ?? '',
+                    'currency' => strtoupper((string) ($validated['bank_currency'] ?? 'NGN')),
+                ]);
+            } catch (PaymentGatewayException $e) {
+                return redirect()->back()->withInput()->withErrors([
+                    'account_number' => $e->getMessage(),
+                ]);
+            }
+
+            if (empty($recipient['recipient_code'])) {
+                return redirect()->back()->withInput()->withErrors([
+                    'account_number' => __('Paystack did not return a transfer recipient code.'),
+                ]);
+            }
+
+            $profile->update([
+                'payout_method' => 'PAYSTACK',
+                'paystack_recipient_code' => $recipient['recipient_code'],
+                'payout_bank_code' => trim($validated['bank_code']),
+                'payout_bank_name' => trim((string) ($validated['bank_name'] ?: $recipient['bank_name'])),
+                'payout_account_number' => trim($validated['account_number']),
+                'payout_account_name' => trim((string) ($recipient['account_name'] ?: $validated['account_name'])),
+            ]);
+
+            return redirect()->back()->with('status', __('Paystack bank payout recipient verified and saved!'));
+        }
+
+        $profile->update([
+            'payout_method' => 'FLUTTERWAVE',
+            'payout_bank_code' => trim($validated['bank_code']),
+            'payout_bank_name' => trim((string) ($validated['bank_name'] ?? '')),
+            'payout_account_number' => trim($validated['account_number']),
+            'payout_account_name' => trim($validated['account_name']),
         ]);
 
-        return redirect()->back()->with('status', __('Stripe Connect payout account saved!'));
+        return redirect()->back()->with('status', __('Flutterwave payout bank details saved!'));
     }
 
     /**
@@ -442,14 +641,125 @@ class ArtisanController extends Controller
 
         $categories = Category::where('is_active', true)->orderBy('sort_order')->get(['id', 'name', 'slug']);
 
+        $portfolioItems = $profile->portfolioItems()
+            ->orderBy('sort_order')
+            ->latest()
+            ->get()
+            ->map(fn ($item) => [
+                'id' => $item->id,
+                'media_url' => $item->media_url,
+                'caption' => $item->caption,
+            ]);
+
         return Inertia::render('Artisan/Services', [
             'services' => $services,
             'categories' => $categories,
+            'portfolioItems' => $portfolioItems,
             'profile' => [
                 'business_name' => $profile->business_name,
                 'currency' => $profile->currency ?? 'EUR',
+                'cover_image' => $profile->cover_image,
             ],
         ]);
+    }
+
+    /**
+     * Upload or replace artisan storefront cover banner image.
+     */
+    public function updateCoverImage(Request $request): RedirectResponse
+    {
+        $user = Auth::user();
+        $profile = $user?->artisanProfile;
+        if (! $user?->isArtisan() || ! $profile || ! $profile->isApproved()) {
+            return redirect()->route('artisan.dashboard');
+        }
+
+        $validated = $request->validate([
+            'cover_image' => 'required|image|mimes:jpg,jpeg,png,webp|max:5120',
+        ]);
+
+        if ($profile->cover_image && str_starts_with($profile->cover_image, '/storage/storefronts/')) {
+            $oldPath = str_replace('/storage/', '', $profile->cover_image);
+            Storage::disk('public')->delete($oldPath);
+        }
+
+        $path = $validated['cover_image']->store('storefronts', 'public');
+        $profile->update(['cover_image' => '/storage/' . $path]);
+
+        return redirect()->back()->with('status', __('Storefront cover photo updated!'));
+    }
+
+    /**
+     * Remove custom storefront cover photo.
+     */
+    public function deleteCoverImage(): RedirectResponse
+    {
+        $profile = Auth::user()?->artisanProfile;
+        if (! $profile) {
+            return redirect()->route('dashboard');
+        }
+
+        if ($profile->cover_image && str_starts_with($profile->cover_image, '/storage/storefronts/')) {
+            $oldPath = str_replace('/storage/', '', $profile->cover_image);
+            Storage::disk('public')->delete($oldPath);
+        }
+
+        $profile->update(['cover_image' => null]);
+
+        return redirect()->back()->with('status', __('Storefront cover photo removed.'));
+    }
+
+    /**
+     * Upload a new work sample to the artisan's public portfolio gallery.
+     */
+    public function storePortfolioItem(Request $request): RedirectResponse
+    {
+        $user = Auth::user();
+        $profile = $user?->artisanProfile;
+        if (! $user?->isArtisan() || ! $profile || ! $profile->isApproved()) {
+            return redirect()->route('artisan.dashboard');
+        }
+
+        if ($profile->portfolioItems()->count() >= 12) {
+            return redirect()->back()->withErrors([
+                'image' => __('You can display up to 12 portfolio photos.'),
+            ]);
+        }
+
+        $validated = $request->validate([
+            'image' => 'required|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'caption' => 'nullable|string|max:255',
+        ]);
+
+        $path = $validated['image']->store('portfolio', 'public');
+
+        $profile->portfolioItems()->create([
+            'media_url' => '/storage/' . $path,
+            'caption' => $validated['caption'] ?? null,
+            'sort_order' => (int) ($profile->portfolioItems()->max('sort_order') ?? 0) + 1,
+        ]);
+
+        return redirect()->back()->with('status', __('Portfolio photo added!'));
+    }
+
+    /**
+     * Remove a portfolio photo from the artisan's gallery.
+     */
+    public function deletePortfolioItem(PortfolioItem $portfolioItem): RedirectResponse
+    {
+        $profile = Auth::user()?->artisanProfile;
+        if (! $profile || (int) $portfolioItem->artisan_profile_id !== (int) $profile->id) {
+            abort(403);
+        }
+
+        if ($portfolioItem->media_url && str_starts_with($portfolioItem->media_url, '/storage/portfolio/')) {
+            $oldPath = str_replace('/storage/', '', $portfolioItem->media_url);
+            Storage::disk('public')->delete($oldPath);
+        }
+
+        $portfolioItem->delete();
+
+        return redirect()->back()->with('status', __('Portfolio photo removed.'));
     }
 
     public function storeService(Request $request): RedirectResponse
@@ -673,7 +983,10 @@ class ArtisanController extends Controller
             return redirect()->back()->withErrors(['amount' => 'Minimum withdrawal amount is €20.00 equivalent.']);
         }
 
-        $gateway = \App\Models\PlatformSetting::getActiveGateway();
+        $gateway = strtoupper((string) ($request->input('gateway') ?: ($profile->payout_method ?: PlatformSetting::getActiveGateway())));
+        if (! in_array($gateway, ['STRIPE', 'PAYSTACK', 'FLUTTERWAVE'], true)) {
+            $gateway = PlatformSetting::getActiveGateway();
+        }
         $currency = $profile->currency ?? 'EUR';
 
         try {
@@ -681,6 +994,9 @@ class ArtisanController extends Controller
                 $gateway,
                 [
                     'stripe_connect_id' => $profile->stripe_connect_id,
+                    'paystack_recipient_code' => $profile->paystack_recipient_code,
+                    'bank_account_number' => $profile->payout_account_number,
+                    'bank_code' => $profile->payout_bank_code,
                     'user_id' => $profile->user_id,
                 ],
                 (float) $availableBalance,

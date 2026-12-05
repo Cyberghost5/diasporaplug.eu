@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
 import UserAvatar from '@/Components/UserAvatar.vue';
@@ -34,6 +34,18 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
+    clientBookingFeePercent: {
+        type: Number,
+        default: 10,
+    },
+    isBookingFeeWaived: {
+        type: Boolean,
+        default: false,
+    },
+    schedule: {
+        type: Object,
+        default: () => ({ weekly: {}, blocked_dates: [] }),
+    },
 });
 
 const { t, tCategory } = useLocale();
@@ -52,19 +64,81 @@ const profileTabs = computed(() => [
 ]);
 
 // Interactive Booking Form State
-const quickTimeSlots = computed(() => [
-    { label: t('ap_slot_10'), value: '10:00' },
-    { label: t('ap_slot_14'), value: '14:00' },
-    { label: t('ap_slot_1730'), value: '17:30' },
-]);
-const selectedTime = ref('10:00');
-
 const today = new Date();
 const tomorrow = new Date(today);
 tomorrow.setDate(tomorrow.getDate() + 1);
 const selectedDate = ref(tomorrow.toISOString().split('T')[0]);
 const minDate = today.toISOString().split('T')[0];
+const selectedTime = ref('10:00');
 const bookingAddress = ref('');
+
+const selectedDayWindow = computed(() => {
+    if (!selectedDate.value) return null;
+    const d = new Date(`${selectedDate.value}T12:00:00`);
+    const dayOfWeek = d.getDay();
+    const blockedDates = props.schedule?.blocked_dates || [];
+    if (blockedDates.includes(selectedDate.value)) {
+        return { unavailable: true, reason: t('ap_slot_blocked_date') };
+    }
+    const rule = props.schedule?.weekly?.[dayOfWeek] || props.schedule?.weekly?.[String(dayOfWeek)];
+    if (rule && rule.is_blocked) {
+        return { unavailable: true, reason: t('ap_slot_day_closed') };
+    }
+    if (rule) {
+        return {
+            unavailable: false,
+            start_time: rule.start_time || '09:00',
+            end_time: rule.end_time || '18:00',
+        };
+    }
+    return { unavailable: false, start_time: null, end_time: null };
+});
+
+const toMinutes = (hhmm) => {
+    const [h, m] = String(hhmm || '00:00').split(':').map((n) => parseInt(n, 10) || 0);
+    return h * 60 + m;
+};
+
+const toHHMM = (mins) => {
+    const h = String(Math.floor(mins / 60)).padStart(2, '0');
+    const m = String(mins % 60).padStart(2, '0');
+    return `${h}:${m}`;
+};
+
+const quickTimeSlots = computed(() => {
+    const win = selectedDayWindow.value;
+    if (win?.unavailable) return [];
+    if (win?.start_time && win?.end_time) {
+        const startM = toMinutes(win.start_time);
+        const endM = Math.max(startM + 30, toMinutes(win.end_time) - 30);
+        const midM = Math.round((startM + endM) / 2 / 30) * 30;
+        const raw = Array.from(new Set([toHHMM(startM), toHHMM(midM), toHHMM(endM)]));
+        return raw.map((v) => ({ label: v, value: v }));
+    }
+    return [
+        { label: t('ap_slot_10'), value: '10:00' },
+        { label: t('ap_slot_14'), value: '14:00' },
+        { label: t('ap_slot_1730'), value: '17:30' },
+    ];
+});
+
+const isSelectedTimeValid = computed(() => {
+    const win = selectedDayWindow.value;
+    if (!win || win.unavailable) return false;
+    if (!selectedTime.value) return false;
+    if (win.start_time && win.end_time) {
+        return selectedTime.value >= win.start_time && selectedTime.value < win.end_time;
+    }
+    return true;
+});
+
+watch(selectedDayWindow, (win) => {
+    if (win && !win.unavailable && win.start_time && win.end_time) {
+        if (selectedTime.value < win.start_time || selectedTime.value >= win.end_time) {
+            selectedTime.value = win.start_time;
+        }
+    }
+}, { immediate: true });
 
 const selectTimeSlot = (slotValue) => {
     selectedTime.value = slotValue;
@@ -87,6 +161,34 @@ const proceedToCheckout = () => {
 const selectService = (service) => {
     selectedService.value = service;
 };
+
+const formatAmount = (val) => {
+    const num = Number(val || 0);
+    return Number.isInteger(num) ? String(num) : num.toFixed(2);
+};
+
+const modalPricing = computed(() => {
+    const basePrice = Number(selectedService.value?.price || 0);
+    if (props.isBookingFeeWaived) {
+        const subtotal = Math.round(basePrice * 0.85 * 100) / 100;
+        return {
+            subtotal,
+            feePercent: 0,
+            platformFee: 0,
+            total: subtotal,
+            isWaived: true,
+        };
+    }
+    const feePercent = Number(props.clientBookingFeePercent ?? 10);
+    const platformFee = Math.round(basePrice * (feePercent / 100) * 100) / 100;
+    return {
+        subtotal: Math.round(basePrice * 100) / 100,
+        feePercent,
+        platformFee,
+        total: Math.round((basePrice + platformFee) * 100) / 100,
+        isWaived: false,
+    };
+});
 
 const openBooking = (service) => {
     selectedService.value = service;
@@ -126,8 +228,9 @@ const page = usePage();
 
             <!-- Header Cover Banner -->
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="relative h-64 sm:h-80 lg:h-96 rounded-3xl overflow-hidden glass-panel border border-white/10 shadow-2xl">
+                <div class="relative h-64 sm:h-80 lg:h-96 rounded-3xl overflow-hidden glass-panel border border-white/10 shadow-2xl bg-gradient-to-br from-[#0F2430] via-[#0B1520] to-[#1D1422]">
                     <img 
+                        v-if="artisan.cover_image"
                         :src="artisan.cover_image" 
                         :alt="artisan.business_name" 
                         class="w-full h-full object-cover"
@@ -489,30 +592,43 @@ const page = usePage();
 
                         <div>
                             <label class="block text-xs font-semibold text-slate-300 mb-1.5">{{ t('ap_modal_select_time') }}</label>
-                            <div class="relative mb-2.5">
-                                <input 
-                                    v-model="selectedTime"
-                                    type="time" 
-                                    required
-                                    class="w-full py-2.5 px-4 rounded-xl bg-white/[0.05] border border-white/10 text-white text-sm focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500 [color-scheme:dark]" 
-                                />
+                            <div
+                                v-if="selectedDayWindow?.unavailable"
+                                class="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs font-semibold text-rose-300"
+                            >
+                                {{ selectedDayWindow.reason }}
                             </div>
-                            <div class="grid grid-cols-3 gap-2">
-                                <button 
-                                    v-for="slot in quickTimeSlots"
-                                    :key="slot.value"
-                                    type="button" 
-                                    @click="selectTimeSlot(slot.value)"
-                                    :class="[
-                                        'py-2 px-2 rounded-xl text-xs font-bold transition-all border',
-                                        selectedTime === slot.value
-                                            ? 'bg-brand-orange-500 border-brand-orange-500 text-white shadow-lg shadow-brand-orange-500/30 ring-2 ring-brand-orange-500/30'
-                                            : 'bg-white/[0.05] border-white/5 text-slate-300 hover:text-white hover:bg-white/[0.09]'
-                                    ]"
-                                >
-                                    {{ slot.label }}
-                                </button>
-                            </div>
+                            <template v-else>
+                                <div class="relative mb-2.5">
+                                    <input 
+                                        v-model="selectedTime"
+                                        type="time" 
+                                        :min="selectedDayWindow?.start_time || undefined"
+                                        :max="selectedDayWindow?.end_time || undefined"
+                                        required
+                                        class="w-full py-2.5 px-4 rounded-xl bg-white/[0.05] border border-white/10 text-white text-sm focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500 [color-scheme:dark]" 
+                                    />
+                                </div>
+                                <p v-if="selectedDayWindow?.start_time && selectedDayWindow?.end_time" class="text-[11px] text-slate-400 mb-2">
+                                    {{ t('chk_working_hours_hint', { start: selectedDayWindow.start_time, end: selectedDayWindow.end_time }) }}
+                                </p>
+                                <div class="grid grid-cols-3 gap-2">
+                                    <button 
+                                        v-for="slot in quickTimeSlots"
+                                        :key="slot.value"
+                                        type="button" 
+                                        @click="selectTimeSlot(slot.value)"
+                                        :class="[
+                                            'py-2 px-2 rounded-xl text-xs font-bold transition-all border',
+                                            selectedTime === slot.value
+                                                ? 'bg-brand-orange-500 border-brand-orange-500 text-white shadow-lg shadow-brand-orange-500/30 ring-2 ring-brand-orange-500/30'
+                                                : 'bg-white/[0.05] border-white/5 text-slate-300 hover:text-white hover:bg-white/[0.09]'
+                                        ]"
+                                    >
+                                        {{ slot.label }}
+                                    </button>
+                                </div>
+                            </template>
                         </div>
 
                         <div>
@@ -528,22 +644,25 @@ const page = usePage();
                         <div class="p-4 rounded-2xl bg-[#111A22] border border-white/10 space-y-1.5 text-xs">
                             <div class="flex justify-between text-slate-400">
                                 <span>{{ t('ap_modal_subtotal') }}</span>
-                                <span class="text-white">{{ artisan.currency_symbol }}{{ selectedService?.price }}</span>
+                                <span class="text-white">{{ artisan.currency_symbol }}{{ formatAmount(modalPricing.subtotal) }}</span>
                             </div>
                             <div class="flex justify-between text-slate-400">
-                                <span>{{ t('ap_modal_platform_fee') }}</span>
-                                <span class="text-emerald-400 font-bold">{{ t('ap_modal_zero_fee') }}</span>
+                                <span>{{ t('chk_protection_fee', { percent: modalPricing.feePercent }) }}</span>
+                                <span :class="(modalPricing.isWaived || modalPricing.platformFee === 0) ? 'text-emerald-400 font-bold' : 'text-white font-bold'">
+                                    {{ modalPricing.isWaived ? t('chk_fee_waived') : (modalPricing.platformFee === 0 ? t('chk_fee_free') : `${artisan.currency_symbol}${formatAmount(modalPricing.platformFee)}`) }}
+                                </span>
                             </div>
                             <div class="flex justify-between text-sm font-extrabold text-white pt-2 border-t border-white/[0.08]">
                                 <span>{{ t('ap_modal_total') }}</span>
-                                <span>{{ artisan.currency_symbol }}{{ selectedService?.price }}</span>
+                                <span>{{ artisan.currency_symbol }}{{ formatAmount(modalPricing.total) }}</span>
                             </div>
                         </div>
 
                         <button
                             type="button"
                             @click="proceedToCheckout"
-                            class="w-full py-3.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 to-amber-500 hover:from-brand-orange-600 transition-all flex items-center justify-center gap-2 shadow-lg shadow-brand-orange-500/25"
+                            :disabled="!isSelectedTimeValid"
+                            class="w-full py-3.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 to-amber-500 hover:from-brand-orange-600 transition-all flex items-center justify-center gap-2 shadow-lg shadow-brand-orange-500/25 disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                             <span>{{ t('ap_modal_continue') }}</span>
                             <ArrowRight class="w-4 h-4" />

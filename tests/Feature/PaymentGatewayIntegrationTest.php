@@ -35,10 +35,14 @@ class PaymentGatewayIntegrationTest extends TestCase
         PlatformSetting::set('flutterwave_secret_key', 'FLWSECK_TEST_configured_123');
 
         Http::fake([
-            'https://api.stripe.com/v1/payment_intents*' => Http::response([
-                'id' => 'pi_test_stripe_001',
-                'client_secret' => 'pi_test_stripe_001_secret',
-                'status' => 'succeeded',
+            'https://api.stripe.com/v1/checkout/sessions*' => Http::response([
+                'id' => 'cs_test_stripe_001',
+                'url' => 'https://checkout.stripe.com/pay/cs_test_stripe_001',
+                'status' => 'complete',
+                'payment_status' => 'paid',
+                'amount_total' => 8800,
+                'currency' => 'eur',
+                'payment_intent' => 'pi_test_stripe_001',
             ], 200),
             'https://api.stripe.com/v1/refunds*' => Http::response([
                 'id' => 're_test_stripe_001',
@@ -52,6 +56,19 @@ class PaymentGatewayIntegrationTest extends TestCase
                     'authorization_url' => 'https://checkout.paystack.com/test001',
                 ],
             ], 200),
+            'https://api.paystack.co/transaction/verify/*' => function ($request) {
+                $parts = explode('/', parse_url($request->url(), PHP_URL_PATH));
+                $ref = end($parts);
+                return Http::response([
+                    'status' => true,
+                    'data' => [
+                        'status' => 'success',
+                        'reference' => $ref,
+                        'amount' => 8800,
+                        'currency' => 'EUR',
+                    ],
+                ], 200);
+            },
             'https://api.paystack.co/refund' => Http::response([
                 'status' => true,
                 'data' => ['id' => 98765, 'amount' => 8800],
@@ -59,6 +76,15 @@ class PaymentGatewayIntegrationTest extends TestCase
             'https://api.flutterwave.com/v3/payments' => Http::response([
                 'status' => 'success',
                 'data' => ['link' => 'https://checkout.flutterwave.com/v3/test001'],
+            ], 200),
+            'https://api.flutterwave.com/v3/transactions/*/verify*' => Http::response([
+                'status' => 'success',
+                'data' => [
+                    'status' => 'successful',
+                    'amount' => 88,
+                    'currency' => 'EUR',
+                    'id' => 123456,
+                ],
             ], 200),
         ]);
 
@@ -168,6 +194,20 @@ class PaymentGatewayIntegrationTest extends TestCase
         $fiveFeePricing = $escrowService->calculatePricing($this->client, $this->service);
         $this->assertEquals(4, $fiveFeePricing['platform_fee']); // 5% of 80 = 4
         $this->assertEquals(84, $fiveFeePricing['total']);
+
+        // 3. Fractional booking fee preserves 2-decimal precision (e.g. 5% of €35 = €1.75)
+        $oddPriceService = Service::create([
+            'artisan_profile_id' => $this->artisanProfile->id,
+            'category_id' => $this->service->category_id,
+            'title' => 'Express Braids',
+            'slug' => 'express-braids',
+            'price_amount' => 35,
+            'duration' => '1 hour',
+        ]);
+
+        $fractionalPricing = $escrowService->calculatePricing($this->client, $oddPriceService);
+        $this->assertEquals(1.75, $fractionalPricing['platform_fee']);
+        $this->assertEquals(36.75, $fractionalPricing['total']);
     }
 
     public function test_checkout_defaults_to_active_gateway(): void
@@ -237,6 +277,13 @@ class PaymentGatewayIntegrationTest extends TestCase
         ]);
 
         $booking = Booking::where('client_id', $this->client->id)->first();
+        $this->actingAs($this->client)->get(route('bookings.callback', [
+            'reference' => $booking->booking_reference,
+            'trxref' => $booking->booking_reference,
+        ]));
+
+        $booking->refresh();
+        $this->assertEquals('PENDING_ACCEPTANCE', $booking->status);
 
         // Artisan declines
         $response = $this->actingAs($this->artisanUser)->post("/artisan/orders/{$booking->booking_reference}/respond", [

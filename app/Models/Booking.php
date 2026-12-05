@@ -38,9 +38,9 @@ class Booking extends Model
         'scheduled_start_at' => 'datetime',
         'scheduled_end_at' => 'datetime',
         'completed_at' => 'datetime',
-        'subtotal_amount' => 'integer',
-        'platform_fee_amount' => 'integer',
-        'total_amount' => 'integer',
+        'subtotal_amount' => 'float',
+        'platform_fee_amount' => 'float',
+        'total_amount' => 'float',
     ];
 
     protected static function booted(): void

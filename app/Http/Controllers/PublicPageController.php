@@ -4,7 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\ArtisanProfile;
 use App\Models\Category;
+use App\Models\PlatformSetting;
+use App\Models\Review;
 use App\Models\Subscription;
+use App\Models\User;
 use App\Models\WaitlistEntry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -32,22 +35,50 @@ class PublicPageController extends Controller
                     'starting_price' => $cat->starting_price,
                     'artisan_count' => ArtisanProfile::publiclyVisible()
                         ->whereHas('services', fn($q) => $q->where('category_id', $cat->id))
-                        ->count() ?: rand(30, 95),
+                        ->count(),
                 ];
             });
 
         $featuredArtisans = ArtisanProfile::with(['user.subscriptions', 'services.category'])
             ->publiclyVisible()
             ->where('is_featured', true)
-            ->get()
-            ->map(fn($p) => $this->formatArtisanProfile($p));
+            ->orderByDesc('average_rating')
+            ->limit(4)
+            ->get();
 
-        $waitlistCount = 3400 + WaitlistEntry::count();
+        if ($featuredArtisans->isEmpty()) {
+            $featuredArtisans = ArtisanProfile::with(['user.subscriptions', 'services.category'])
+                ->publiclyVisible()
+                ->orderByDesc('average_rating')
+                ->limit(4)
+                ->get();
+        }
+
+        $featuredArtisans = $featuredArtisans->map(fn ($p) => $this->formatArtisanProfile($p));
+
+        $waitlistCount = User::count() + WaitlistEntry::count();
+        $totalReviews = Review::count();
+        $avgRaw = $totalReviews > 0
+            ? Review::avg('rating')
+            : ArtisanProfile::publiclyVisible()->where('total_reviews', '>', 0)->avg('average_rating');
+        $averageRating = $avgRaw ? round((float) $avgRaw, 2) : null;
+
+        $recentMembers = User::where('is_suspended', false)
+            ->latest()
+            ->limit(4)
+            ->get()
+            ->map(fn ($u) => [
+                'name' => $u->name,
+                'avatar_url' => $u->avatar_url,
+            ]);
 
         return Inertia::render('Welcome', [
             'categories' => $categories,
             'featuredArtisans' => $featuredArtisans,
             'waitlistCount' => $waitlistCount,
+            'averageRating' => $averageRating,
+            'totalReviews' => $totalReviews,
+            'recentMembers' => $recentMembers,
             'canLogin' => true,
             'canRegister' => true,
         ]);
@@ -140,10 +171,18 @@ class PublicPageController extends Controller
             ->get()
             ->map(fn($p) => $this->formatArtisanProfile($p));
 
+        $isBookingFeeWaived = (bool) ($viewer && $viewer->subscriptions()
+            ->where('status', 'ACTIVE')
+            ->where('tier', '!=', Subscription::TIER_FREE_ACCESS)
+            ->exists());
+
         return Inertia::render('ArtisanProfile', [
             'artisan' => $formatted,
             'reviews' => $reviews,
             'relatedArtisans' => $related,
+            'clientBookingFeePercent' => PlatformSetting::getClientBookingFeePercent(),
+            'isBookingFeeWaived' => $isBookingFeeWaived,
+            'schedule' => $profile->getScheduleSnapshot(),
         ]);
     }
 
@@ -169,7 +208,7 @@ class PublicPageController extends Controller
             ]
         );
 
-        $position = 380 + $entry->id;
+        $position = WaitlistEntry::where('id', '<=', $entry->id)->count();
 
         return response()->json([
             'success' => true,
@@ -253,13 +292,15 @@ class PublicPageController extends Controller
             'city' => $p->city,
             'country' => $p->country,
             'country_code' => $p->country_code,
+            'latitude' => $p->latitude !== null ? (float) $p->latitude : null,
+            'longitude' => $p->longitude !== null ? (float) $p->longitude : null,
             'rating' => (float) $p->average_rating,
             'total_reviews' => $p->total_reviews,
             'kyc_verified' => $p->isApproved(),
             'years_active' => $p->years_active,
             'response_time' => $p->response_time,
             'avatar' => $p->user?->avatar_url,
-            'cover_image' => $p->cover_image ?? 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80',
+            'cover_image' => $p->cover_image,
             'hourly_rate' => $p->hourly_rate,
             'member_discount_rate' => $p->member_discount_rate,
             'currency' => 'EUR',

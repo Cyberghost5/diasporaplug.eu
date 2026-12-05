@@ -1,6 +1,7 @@
 <script setup>
 import { ref } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import UserAvatar from '@/Components/UserAvatar.vue';
 import { useLocale } from '@/composables/useLocale';
@@ -50,6 +51,10 @@ const props = defineProps({
         type: Object,
         default: () => ({}),
     },
+    schedule: {
+        type: Object,
+        default: () => ({ weekly: {}, blocked_dates: [] }),
+    },
 });
 
 const calculateInitialStart = () => {
@@ -90,7 +95,42 @@ const gatewayDescription = (gw) => {
 };
 
 const submitBooking = () => {
+    if (scheduleWarning.value) return;
     form.post(route('bookings.store'));
+};
+
+const scheduleWarning = computed(() => {
+    if (!form.scheduled_start_at || !String(form.scheduled_start_at).includes('T')) return null;
+    const [dateStr, timeRaw] = String(form.scheduled_start_at).split('T');
+    const timeStr = String(timeRaw || '').slice(0, 5);
+    if (!dateStr || !timeStr) return null;
+
+    const blockedDates = props.schedule?.blocked_dates || [];
+    if (blockedDates.includes(dateStr)) {
+        return t('ap_slot_blocked_date');
+    }
+
+    const d = new Date(`${dateStr}T12:00:00`);
+    const dayOfWeek = d.getDay();
+    const rule = props.schedule?.weekly?.[dayOfWeek] || props.schedule?.weekly?.[String(dayOfWeek)];
+    if (!rule) return null;
+
+    if (rule.is_blocked) {
+        return t('ap_slot_day_closed');
+    }
+
+    const startStr = rule.start_time || '09:00';
+    const endStr = rule.end_time || '18:00';
+    if (timeStr < startStr || timeStr >= endStr) {
+        return t('chk_outside_hours', { start: startStr, end: endStr });
+    }
+
+    return null;
+});
+
+const formatAmount = (val) => {
+    const num = Number(val || 0);
+    return Number.isInteger(num) ? String(num) : num.toFixed(2);
 };
 </script>
 
@@ -144,6 +184,9 @@ const submitBooking = () => {
                                 required
                                 class="w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white text-sm focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500 [color-scheme:dark]"
                             />
+                            <p v-if="form.errors.scheduled_start_at || scheduleWarning" class="text-xs font-semibold text-rose-400 mt-1.5">
+                                {{ form.errors.scheduled_start_at || scheduleWarning }}
+                            </p>
                             <p class="text-[11px] text-slate-400 mt-1">
                                 {{ t('chk_duration_hint', { duration: service.duration }) }}
                             </p>
@@ -164,6 +207,9 @@ const submitBooking = () => {
                                     class="w-full pl-10 pr-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white text-sm focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500"
                                 />
                             </div>
+                            <p v-if="form.errors.service_address" class="text-xs font-semibold text-rose-400 mt-1.5">
+                                {{ form.errors.service_address }}
+                            </p>
                         </div>
 
                         <!-- Client Notes -->
@@ -234,7 +280,7 @@ const submitBooking = () => {
 
                         <button 
                             type="submit" 
-                            :disabled="form.processing"
+                            :disabled="form.processing || Boolean(scheduleWarning)"
                             class="w-full py-4 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 via-orange-500 to-amber-500 hover:from-brand-orange-600 transition-all shadow-xl shadow-brand-orange-500/25 flex items-center justify-center gap-2 disabled:opacity-50"
                         >
                             <span v-if="!form.processing">{{ t('chk_submit_btn', { gateway: form.gateway, amount: pricing.total }) }}</span>
@@ -270,7 +316,7 @@ const submitBooking = () => {
                     <div class="space-y-3 text-xs">
                         <div class="flex justify-between text-slate-300">
                             <span>{{ t('chk_subtotal') }}</span>
-                            <span class="font-bold text-white">€{{ pricing.subtotal }}</span>
+                            <span class="font-bold text-white">€{{ formatAmount(pricing.subtotal) }}</span>
                         </div>
 
                         <div class="flex justify-between items-center text-slate-300">
@@ -280,8 +326,8 @@ const submitBooking = () => {
                                     {{ t('chk_vip_badge') }}
                                 </span>
                             </div>
-                            <span :class="(pricing.is_subscriber || pricing.platform_fee === 0) ? 'text-emerald-400 font-bold' : 'text-white font-bold'">
-                                {{ pricing.is_subscriber ? t('chk_fee_waived') : (pricing.platform_fee === 0 ? t('chk_fee_free') : `€${pricing.platform_fee}`) }}
+                            <span :class="(pricing.is_subscriber || Number(pricing.platform_fee) === 0) ? 'text-emerald-400 font-bold' : 'text-white font-bold'">
+                                {{ pricing.is_subscriber ? t('chk_fee_waived') : (Number(pricing.platform_fee) === 0 ? t('chk_fee_free') : `€${formatAmount(pricing.platform_fee)}`) }}
                             </span>
                         </div>
 
@@ -290,13 +336,13 @@ const submitBooking = () => {
                                 <Sparkles class="w-3.5 h-3.5" />
                                 <span>{{ t('chk_vip_savings') }}</span>
                             </span>
-                            <span>{{ t('chk_save_amount', { amount: pricing.savings }) }}</span>
+                            <span>{{ t('chk_save_amount', { amount: formatAmount(pricing.savings) }) }}</span>
                         </div>
 
                         <div class="pt-3 border-t border-white/[0.08] flex justify-between items-baseline text-sm">
                             <span class="font-bold text-white">{{ t('chk_total_due') }}</span>
                             <div class="text-right">
-                                <span class="text-xl font-extrabold text-white">€{{ pricing.total }}</span>
+                                <span class="text-xl font-extrabold text-white">€{{ formatAmount(pricing.total) }}</span>
                                 <span class="block text-[10px] text-slate-400 font-normal">{{ t('chk_includes_protection') }}</span>
                             </div>
                         </div>

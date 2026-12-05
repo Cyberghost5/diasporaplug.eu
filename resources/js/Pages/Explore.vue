@@ -111,6 +111,75 @@ const resetFilters = () => {
     selectedCategory.value = 'all';
     minRating.value = 0;
     sortBy.value = 'rating_desc';
+    activeMapPin.value = null;
+};
+
+const cityMapPins = computed(() => {
+    const groups = new Map();
+    for (const artisan of filteredArtisans.value) {
+        const key = artisan.city || artisan.country || 'Location';
+        if (!groups.has(key)) {
+            groups.set(key, {
+                city: key,
+                artisans: [],
+                lats: [],
+                lngs: [],
+            });
+        }
+        const entry = groups.get(key);
+        entry.artisans.push(artisan);
+        if (artisan.latitude !== null && artisan.longitude !== null) {
+            entry.lats.push(Number(artisan.latitude));
+            entry.lngs.push(Number(artisan.longitude));
+        }
+    }
+
+    const items = Array.from(groups.values());
+    const coords = items.filter((g) => g.lats.length > 0 && g.lngs.length > 0);
+    const minLat = coords.length ? Math.min(...coords.map((c) => c.lats[0])) : 40;
+    const maxLat = coords.length ? Math.max(...coords.map((c) => c.lats[0])) : 56;
+    const minLng = coords.length ? Math.min(...coords.map((c) => c.lngs[0])) : -4;
+    const maxLng = coords.length ? Math.max(...coords.map((c) => c.lngs[0])) : 18;
+    const latSpan = Math.max(2, maxLat - minLat);
+    const lngSpan = Math.max(4, maxLng - minLng);
+
+    return items.map((g, idx) => {
+        let topPct;
+        let leftPct;
+        if (g.lats.length > 0 && g.lngs.length > 0) {
+            const avgLat = g.lats.reduce((a, b) => a + b, 0) / g.lats.length;
+            const avgLng = g.lngs.reduce((a, b) => a + b, 0) / g.lngs.length;
+            leftPct = Math.min(82, Math.max(18, 18 + ((avgLng - minLng) / lngSpan) * 64));
+            topPct = Math.min(78, Math.max(20, 78 - ((avgLat - minLat) / latSpan) * 58));
+        } else {
+            const cols = Math.min(4, Math.max(2, Math.ceil(Math.sqrt(items.length))));
+            const row = Math.floor(idx / cols);
+            const col = idx % cols;
+            leftPct = 22 + (col * (56 / Math.max(1, cols - 1)));
+            topPct = 28 + (row * 22);
+        }
+
+        return {
+            city: g.city,
+            count: g.artisans.length,
+            artisans: g.artisans,
+            primary: g.artisans[0],
+            style: {
+                top: `${topPct.toFixed(1)}%`,
+                left: `${leftPct.toFixed(1)}%`,
+            },
+        };
+    });
+});
+
+const selectCityPin = (pin) => {
+    if (!pin.artisans.length) return;
+    if (activeMapPin.value && pin.artisans.some((a) => a.id === activeMapPin.value.id)) {
+        const currentIndex = pin.artisans.findIndex((a) => a.id === activeMapPin.value.id);
+        activeMapPin.value = pin.artisans[(currentIndex + 1) % pin.artisans.length];
+    } else {
+        activeMapPin.value = pin.primary;
+    }
 };
 </script>
 
@@ -268,8 +337,9 @@ const resetFilters = () => {
                             ]"
                         >
                             <!-- Cover & Badges -->
-                            <div class="relative h-48 overflow-hidden">
+                            <div class="relative h-48 overflow-hidden bg-gradient-to-br from-[#0F2430] via-[#0B1520] to-[#1D1422]">
                                 <img 
+                                    v-if="artisan.cover_image"
                                     :src="artisan.cover_image" 
                                     :alt="artisan.business_name" 
                                     class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
@@ -459,82 +529,35 @@ const resetFilters = () => {
                             <span>{{ t('explore_map_label') }}</span>
                         </div>
 
-                        <!-- Pins container -->
-                        <div class="relative w-full h-full">
-                            <!-- Pin: Paris (Chef Kofi & Emeka) -->
-                            <div 
-                                @click="activeMapPin = filteredArtisans.find(a => a.city === 'Paris')" 
-                                class="absolute top-1/2 left-[38%] -translate-x-1/2 -translate-y-1/2 cursor-pointer group"
+                        <!-- Dynamic City Pins from Filtered Artisans -->
+                        <div v-if="cityMapPins.length > 0" class="relative w-full h-full">
+                            <div
+                                v-for="pin in cityMapPins"
+                                :key="pin.city"
+                                @click="selectCityPin(pin)"
+                                :style="pin.style"
+                                class="absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer group"
                             >
                                 <div class="relative flex flex-col items-center">
-                                    <span class="px-2 py-0.5 rounded-md bg-[#0B1117] border border-white/20 text-[10px] font-bold text-white mb-1 shadow-md group-hover:scale-110 transition-transform">
-                                        Paris (2)
-                                    </span>
-                                    <div class="w-6 h-6 rounded-full bg-brand-orange-500 border-2 border-white shadow-lg flex items-center justify-center animate-pulse">
-                                        <Utensils class="w-3 h-3 text-white" />
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Pin: London (Ade Carpentry) -->
-                            <div 
-                                @click="activeMapPin = filteredArtisans.find(a => a.city === 'London')" 
-                                class="absolute top-[38%] left-[32%] -translate-x-1/2 -translate-y-1/2 cursor-pointer group"
-                            >
-                                <div class="relative flex flex-col items-center">
-                                    <span class="px-2 py-0.5 rounded-md bg-[#0B1117] border border-white/20 text-[10px] font-bold text-white mb-1 shadow-md group-hover:scale-110 transition-transform">
-                                        London (1)
-                                    </span>
-                                    <div class="w-6 h-6 rounded-full bg-brand-teal-500 border-2 border-white shadow-lg flex items-center justify-center">
-                                        <Hammer class="w-3 h-3 text-white" />
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Pin: Berlin (Chioma Atelier) -->
-                            <div 
-                                @click="activeMapPin = filteredArtisans.find(a => a.city === 'Berlin')" 
-                                class="absolute top-[34%] left-[58%] -translate-x-1/2 -translate-y-1/2 cursor-pointer group"
-                            >
-                                <div class="relative flex flex-col items-center">
-                                    <span class="px-2 py-0.5 rounded-md bg-[#0B1117] border border-white/20 text-[10px] font-bold text-white mb-1 shadow-md group-hover:scale-110 transition-transform">
-                                        Berlin (1)
+                                    <span
+                                        :class="[
+                                            'px-2.5 py-0.5 rounded-md border text-[10px] font-bold mb-1 shadow-md group-hover:scale-110 transition-transform whitespace-nowrap',
+                                            activeMapPin && pin.artisans.some(a => a.id === activeMapPin.id)
+                                                ? 'bg-brand-orange-500 border-white text-white'
+                                                : 'bg-[#0B1117] border-white/20 text-white'
+                                        ]"
+                                    >
+                                        {{ pin.city }} ({{ pin.count }})
                                     </span>
                                     <div class="w-6 h-6 rounded-full bg-brand-orange-500 border-2 border-white shadow-lg flex items-center justify-center">
-                                        <Shirt class="w-3 h-3 text-white" />
+                                        <MapPin class="w-3 h-3 text-white" />
                                     </div>
                                 </div>
                             </div>
+                        </div>
 
-                            <!-- Pin: Amsterdam (Tariq Barber) -->
-                            <div 
-                                @click="activeMapPin = filteredArtisans.find(a => a.city === 'Amsterdam')" 
-                                class="absolute top-[34%] left-[42%] -translate-x-1/2 -translate-y-1/2 cursor-pointer group"
-                            >
-                                <div class="relative flex flex-col items-center">
-                                    <span class="px-2 py-0.5 rounded-md bg-[#0B1117] border border-white/20 text-[10px] font-bold text-white mb-1 shadow-md group-hover:scale-110 transition-transform">
-                                        Amsterdam (1)
-                                    </span>
-                                    <div class="w-6 h-6 rounded-full bg-brand-cyan border-2 border-white shadow-lg flex items-center justify-center">
-                                        <Scissors class="w-3 h-3 text-black" />
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Pin: Brussels (Amina Braids) -->
-                            <div 
-                                @click="activeMapPin = filteredArtisans.find(a => a.city === 'Brussels')" 
-                                class="absolute top-[44%] left-[42%] -translate-x-1/2 -translate-y-1/2 cursor-pointer group"
-                            >
-                                <div class="relative flex flex-col items-center">
-                                    <span class="px-2 py-0.5 rounded-md bg-[#0B1117] border border-white/20 text-[10px] font-bold text-white mb-1 shadow-md group-hover:scale-110 transition-transform">
-                                        Brussels (1)
-                                    </span>
-                                    <div class="w-6 h-6 rounded-full bg-purple-500 border-2 border-white shadow-lg flex items-center justify-center">
-                                        <Sparkles class="w-3 h-3 text-white" />
-                                    </div>
-                                </div>
-                            </div>
+                        <div v-else class="text-center text-xs text-slate-400">
+                            {{ t('explore_empty_title') }}
                         </div>
 
                         <!-- Active Pin Detail Popover -->

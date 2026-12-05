@@ -58,6 +58,8 @@ class PublicPagesTest extends TestCase
 
     public function test_artisan_profile_can_be_rendered(): void
     {
+        \App\Models\PlatformSetting::set('client_booking_fee_percent', '12');
+
         $response = $this->get('/artisans/kofi-mensah-chef');
 
         $response->assertStatus(200);
@@ -65,6 +67,8 @@ class PublicPagesTest extends TestCase
             ->component('ArtisanProfile')
             ->has('artisan')
             ->has('reviews')
+            ->where('clientBookingFeePercent', 12)
+            ->where('isBookingFeeWaived', false)
         );
     }
 
@@ -186,5 +190,36 @@ class PublicPagesTest extends TestCase
             );
 
         $this->get("/artisans/{$hiddenProfile->slug}")->assertStatus(404);
+    }
+
+    public function test_homepage_uses_real_live_counts_without_mock_inflation(): void
+    {
+        $realTotal = \App\Models\User::count() + \App\Models\WaitlistEntry::count();
+        $emptyCat = \App\Models\Category::where('is_active', true)
+            ->whereDoesntHave('services')
+            ->first();
+
+        $this->get('/')
+            ->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Welcome')
+                ->where('waitlistCount', $realTotal)
+                ->when($emptyCat !== null, fn ($p) => $p->where(
+                    'categories',
+                    fn ($cats) => (collect($cats)->firstWhere('id', $emptyCat->id)['artisan_count'] ?? null) === 0
+                ))
+            );
+
+        $waitlistRes = $this->postJson('/waitlist', [
+            'email' => 'real_counter_test@example.com',
+            'city' => 'Berlin',
+            'role_interest' => 'CLIENT',
+        ]);
+
+        $waitlistRes->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'queue_position' => \App\Models\WaitlistEntry::count(),
+            ]);
     }
 }

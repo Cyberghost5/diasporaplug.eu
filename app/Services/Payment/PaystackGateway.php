@@ -167,6 +167,79 @@ class PaystackGateway extends AbstractPaymentGateway
         ];
     }
 
+    /**
+     * List supported payout banks from Paystack for the given currency.
+     */
+    public function listBanks(string $currency = 'NGN'): array
+    {
+        $secretKey = $this->requireSecretKey('paystack_secret_key', config('services.paystack.secret_key'), 'Paystack');
+
+        try {
+            $response = Http::withToken($secretKey)
+                ->acceptJson()
+                ->get("{$this->baseUrl}/bank", [
+                    'currency' => strtoupper($currency),
+                    'perPage' => 100,
+                ]);
+        } catch (\Throwable $e) {
+            throw new PaymentGatewayException('Unable to load Paystack banks: ' . $e->getMessage(), 0, $e);
+        }
+
+        if (! $response->successful() || $response->json('status') === false) {
+            $this->failApiError('Paystack', $response->json('message') ?? 'Failed to fetch banks from Paystack.');
+        }
+
+        return collect($response->json('data') ?? [])
+            ->map(fn ($b) => [
+                'name' => (string) ($b['name'] ?? ''),
+                'code' => (string) ($b['code'] ?? ''),
+            ])
+            ->filter(fn ($b) => $b['name'] !== '' && $b['code'] !== '')
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Register a Paystack Transfer Recipient and return its recipient_code.
+     */
+    public function createTransferRecipient(array $params): array
+    {
+        $secretKey = $this->requireSecretKey('paystack_secret_key', config('services.paystack.secret_key'), 'Paystack');
+        $currency = strtoupper((string) ($params['currency'] ?? 'NGN'));
+        $type = $params['type'] ?? match ($currency) {
+            'GHS' => 'ghipss',
+            'KES' => 'mobile_money',
+            'ZAR' => 'basa',
+            default => 'nuban',
+        };
+
+        try {
+            $response = Http::withToken($secretKey)
+                ->acceptJson()
+                ->post("{$this->baseUrl}/transferrecipient", [
+                    'type' => $type,
+                    'name' => $params['name'],
+                    'account_number' => $params['account_number'],
+                    'bank_code' => $params['bank_code'],
+                    'currency' => $currency,
+                ]);
+        } catch (\Throwable $e) {
+            throw new PaymentGatewayException('Unable to connect to Paystack Transfer Recipient API: ' . $e->getMessage(), 0, $e);
+        }
+
+        if (! $response->successful() || $response->json('status') === false) {
+            $this->failApiError('Paystack', $response->json('message') ?? 'Failed to register Paystack transfer recipient.');
+        }
+
+        $data = $response->json('data') ?? [];
+
+        return [
+            'recipient_code' => (string) ($data['recipient_code'] ?? ''),
+            'account_name' => (string) ($data['details']['account_name'] ?? $params['name']),
+            'bank_name' => (string) ($data['details']['bank_name'] ?? ($params['bank_name'] ?? '')),
+        ];
+    }
+
     public function initializeSubscriptionCheckout(array $params): array
     {
         $secretKey = $this->requireSecretKey('paystack_secret_key', config('services.paystack.secret_key'), 'Paystack');

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 class ArtisanProfile extends Model
@@ -38,6 +39,12 @@ class ArtisanProfile extends Model
         'kyc_rejection_reason',
         'stripe_connect_id',
         'stripe_payouts_enabled',
+        'payout_method',
+        'paystack_recipient_code',
+        'payout_bank_code',
+        'payout_bank_name',
+        'payout_account_number',
+        'payout_account_name',
         'average_rating',
         'total_reviews',
         'is_featured',
@@ -133,5 +140,81 @@ class ArtisanProfile extends Model
     public function isPending(): bool
     {
         return $this->kyc_status === 'PENDING';
+    }
+
+    /**
+     * Build serializable weekly working hours and blocked dates for frontend booking pickers.
+     */
+    public function getScheduleSnapshot(): array
+    {
+        $entries = $this->relationLoaded('availabilitySchedules')
+            ? $this->availabilitySchedules
+            : $this->availabilitySchedules()->get();
+
+        $weekly = [];
+        $blockedDates = [];
+
+        foreach ($entries as $entry) {
+            if ($entry->specific_date) {
+                if ($entry->is_blocked) {
+                    $blockedDates[] = $entry->specific_date->format('Y-m-d');
+                }
+            } elseif ($entry->day_of_week !== null) {
+                $weekly[(int) $entry->day_of_week] = [
+                    'day_of_week' => (int) $entry->day_of_week,
+                    'start_time' => $entry->start_time ? substr((string) $entry->start_time, 0, 5) : '09:00',
+                    'end_time' => $entry->end_time ? substr((string) $entry->end_time, 0, 5) : '18:00',
+                    'is_blocked' => (bool) $entry->is_blocked,
+                ];
+            }
+        }
+
+        return [
+            'weekly' => $weekly,
+            'blocked_dates' => array_values(array_unique($blockedDates)),
+        ];
+    }
+
+    /**
+     * Return a human-readable validation message if the requested start time violates saved availability rules.
+     */
+    public function validateBookingSlot(\Carbon\Carbon $start): ?string
+    {
+        $entries = $this->relationLoaded('availabilitySchedules')
+            ? $this->availabilitySchedules
+            : $this->availabilitySchedules()->get();
+
+        if ($entries->isEmpty()) {
+            return null;
+        }
+
+        $dateStr = $start->toDateString();
+        $specific = $entries->first(fn ($e) => $e->specific_date && $e->specific_date->format('Y-m-d') === $dateStr);
+        if ($specific && $specific->is_blocked) {
+            return __('This artisan is unavailable on :date.', ['date' => $start->toFormattedDateString()]);
+        }
+
+        $weeklyRule = $entries->first(fn ($e) => $e->specific_date === null && (int) $e->day_of_week === (int) $start->dayOfWeek);
+        if (! $weeklyRule) {
+            return null;
+        }
+
+        if ($weeklyRule->is_blocked) {
+            return __('This artisan is closed on :day.', ['day' => $start->englishDayOfWeek . 's']);
+        }
+
+        $timeStr = $start->format('H:i');
+        $startStr = $weeklyRule->start_time ? substr((string) $weeklyRule->start_time, 0, 5) : '09:00';
+        $endStr = $weeklyRule->end_time ? substr((string) $weeklyRule->end_time, 0, 5) : '18:00';
+
+        if ($timeStr < $startStr || $timeStr >= $endStr) {
+            return __('Bookings on :day are available between :start and :end.', [
+                'day' => $start->englishDayOfWeek,
+                'start' => $startStr,
+                'end' => $endStr,
+            ]);
+        }
+
+        return null;
     }
 }

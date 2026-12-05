@@ -7,12 +7,14 @@ use App\Models\Booking;
 use App\Models\Dispute;
 use App\Models\PlatformSetting;
 use App\Models\Service;
+use App\Models\Subscription;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\Payment\PaymentManager;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class EscrowBookingService
 {
@@ -28,26 +30,28 @@ class EscrowBookingService
     {
         $hasActiveSubscription = $client->subscriptions()
             ->where('status', 'ACTIVE')
+            ->where('tier', '!=', Subscription::TIER_FREE_ACCESS)
             ->exists();
 
         $artisan = $service->artisanProfile;
         $clientFeePercent = PlatformSetting::getClientBookingFeePercent();
+        $basePrice = (float) $service->price_amount;
 
         if ($hasActiveSubscription) {
             // Subscribers get ~15% discount on services and 0% platform fee
-            $subtotal = (int) round($service->price_amount * 0.85);
-            $platformFee = 0;
+            $subtotal = round($basePrice * 0.85, 2);
+            $platformFee = 0.0;
             $isSubscriber = true;
             $effectiveFeePercent = 0;
         } else {
             // Free Access clients pay standard price + admin-configured platform escrow fee
-            $subtotal = $service->price_amount;
-            $platformFee = (int) round($subtotal * ($clientFeePercent / 100));
+            $subtotal = round($basePrice, 2);
+            $platformFee = round($subtotal * ($clientFeePercent / 100), 2);
             $isSubscriber = false;
             $effectiveFeePercent = $clientFeePercent;
         }
 
-        $total = $subtotal + $platformFee;
+        $total = round($subtotal + $platformFee, 2);
 
         return [
             'is_subscriber' => $isSubscriber,
@@ -56,7 +60,7 @@ class EscrowBookingService
             'platform_fee' => $platformFee,
             'platform_fee_percent' => $effectiveFeePercent,
             'total' => $total,
-            'savings' => $isSubscriber ? ($service->price_amount - $subtotal + (int) round($service->price_amount * ($clientFeePercent / 100))) : 0,
+            'savings' => $isSubscriber ? round($basePrice - $subtotal + round($basePrice * ($clientFeePercent / 100), 2), 2) : 0,
         ];
     }
 
@@ -72,6 +76,13 @@ class EscrowBookingService
             $pricing = $this->calculatePricing($client, $service);
 
             $scheduledStart = Carbon::parse($data['scheduled_start_at']);
+            $slotError = $artisan->validateBookingSlot($scheduledStart);
+            if ($slotError !== null) {
+                throw ValidationException::withMessages([
+                    'scheduled_start_at' => $slotError,
+                ]);
+            }
+
             $scheduledEnd = !empty($data['scheduled_end_at']) 
                 ? Carbon::parse($data['scheduled_end_at']) 
                 : $scheduledStart->copy()->addMinutes($service->duration_minutes ?? 60);
@@ -82,8 +93,10 @@ class EscrowBookingService
             }
 
             $reference = 'DP-' . strtoupper(Str::random(6));
+            $callbackUrl = route('bookings.callback', ['reference' => $reference]);
+            $cancelUrl = route('bookings.callback', ['reference' => $reference, 'cancelled' => 1]);
 
-            // Initialize payment through unified gateway manager
+            // Initialize hosted payment through unified gateway manager
             $paymentResult = $this->paymentManager->initializePayment([
                 'amount' => $pricing['total'],
                 'currency' => $pricing['currency'],
@@ -92,7 +105,8 @@ class EscrowBookingService
                 'phone' => $client->phone,
                 'reference' => $reference,
                 'title' => $service->title,
-                'callback_url' => url("/bookings/{$reference}"),
+                'callback_url' => $callbackUrl,
+                'cancel_url' => $cancelUrl,
                 'metadata' => [
                     'client_id' => $client->id,
                     'artisan_profile_id' => $artisan->id,
@@ -113,11 +127,11 @@ class EscrowBookingService
                 'subtotal_amount' => $pricing['subtotal'],
                 'platform_fee_amount' => $pricing['platform_fee'],
                 'total_amount' => $pricing['total'],
-                'status' => 'PENDING_ACCEPTANCE',
+                'status' => 'PENDING_PAYMENT',
             ]);
 
-            // Create Escrow Hold Transaction with designated gateway
-            $transaction = Transaction::create([
+            // Record PENDING Escrow Hold Transaction until gateway callback verifies payment
+            Transaction::create([
                 'booking_id' => $booking->id,
                 'artisan_profile_id' => $artisan->id,
                 'type' => 'ESCROW_HOLD',
@@ -126,7 +140,7 @@ class EscrowBookingService
                 'gateway' => $chosenGateway,
                 'gateway_reference' => $paymentResult['gateway_reference'] ?? $reference,
                 'stripe_payment_intent_id' => $chosenGateway === 'STRIPE' ? ($paymentResult['gateway_reference'] ?? null) : null,
-                'status' => 'SUCCEEDED',
+                'status' => 'PENDING',
             ]);
 
             // Attach transient gateway properties
@@ -135,6 +149,84 @@ class EscrowBookingService
             $booking->payment_gateway = $chosenGateway;
 
             return $booking;
+        });
+    }
+
+    /**
+     * Verify a hosted booking payment on callback and activate escrow hold.
+     */
+    public function verifyBookingPayment(Booking $booking, string $verifyIdentifier): bool
+    {
+        return DB::transaction(function () use ($booking, $verifyIdentifier) {
+            $locked = Booking::where('id', $booking->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->status !== 'PENDING_PAYMENT') {
+                return in_array($locked->status, ['PENDING_ACCEPTANCE', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED'], true);
+            }
+
+            $tx = Transaction::where('booking_id', $locked->id)
+                ->where('type', 'ESCROW_HOLD')
+                ->latest()
+                ->first();
+
+            $gateway = $tx?->gateway ?: PlatformSetting::getActiveGateway();
+            $verified = $this->paymentManager->verifyPayment($gateway, $verifyIdentifier);
+
+            $raw = $verified['raw']['data'] ?? ($verified['raw'] ?? []);
+            $refMatch = empty($verified['reference']) || $verified['reference'] === $locked->booking_reference;
+            if ($gateway === 'FLUTTERWAVE' && ! empty($raw['tx_ref'])) {
+                $refMatch = $raw['tx_ref'] === $locked->booking_reference;
+            }
+            if ($gateway === 'PAYSTACK' && ! empty($verified['gateway_reference'])) {
+                $refMatch = $verified['gateway_reference'] === $locked->booking_reference;
+            }
+
+            $isPaid = ! empty($verified['success'])
+                && $refMatch
+                && strtoupper($verified['currency'] ?? 'EUR') === strtoupper($locked->currency)
+                && (((float) ($verified['amount'] ?? 0) + 0.001) >= (float) $locked->total_amount);
+
+            if (! $isPaid) {
+                if ($tx) {
+                    $tx->update(['status' => 'FAILED']);
+                }
+                $locked->update(['status' => 'PAYMENT_FAILED']);
+                return false;
+            }
+
+            $gatewayRef = (string) ($verified['gateway_reference'] ?? ($tx?->gateway_reference ?? $locked->booking_reference));
+
+            if ($tx) {
+                $tx->update([
+                    'status' => 'SUCCEEDED',
+                    'gateway_reference' => $gatewayRef,
+                    'stripe_payment_intent_id' => $gateway === 'STRIPE' ? $gatewayRef : $tx->stripe_payment_intent_id,
+                ]);
+            }
+
+            $locked->update(['status' => 'PENDING_ACCEPTANCE']);
+
+            return true;
+        });
+    }
+
+    /**
+     * Mark an unconfirmed booking payment as failed/canceled.
+     */
+    public function failBookingPayment(Booking $booking): void
+    {
+        DB::transaction(function () use ($booking) {
+            $locked = Booking::where('id', $booking->id)->lockForUpdate()->first();
+            if (! $locked || $locked->status !== 'PENDING_PAYMENT') {
+                return;
+            }
+
+            Transaction::where('booking_id', $locked->id)
+                ->where('type', 'ESCROW_HOLD')
+                ->where('status', 'PENDING')
+                ->update(['status' => 'FAILED']);
+
+            $locked->update(['status' => 'PAYMENT_FAILED']);
         });
     }
 
@@ -209,6 +301,9 @@ class EscrowBookingService
                 $gateway,
                 [
                     'stripe_connect_id' => $booking->artisanProfile->stripe_connect_id,
+                    'paystack_recipient_code' => $booking->artisanProfile->paystack_recipient_code,
+                    'bank_account_number' => $booking->artisanProfile->payout_account_number,
+                    'bank_code' => $booking->artisanProfile->payout_bank_code,
                     'user_id' => $booking->artisanProfile->user_id,
                 ],
                 (float) $booking->subtotal_amount,

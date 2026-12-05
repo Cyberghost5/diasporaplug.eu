@@ -38,7 +38,7 @@ Route::get('/privacy', [PublicPageController::class, 'privacy'])->name('privacy'
 Route::get('/terms', [PublicPageController::class, 'terms'])->name('terms');
 Route::get('/cookies', [PublicPageController::class, 'cookies'])->name('cookies');
 
-// Fallback media route for uploaded user/artisan avatars when storage symlink is unavailable
+// Fallback media routes for uploaded media when storage symlink is unavailable
 Route::get('/storage/avatars/{filename}', function (string $filename) {
     $safeName = basename($filename);
     abort_unless(preg_match('/^[A-Za-z0-9._-]+$/', $safeName) === 1, 404);
@@ -49,15 +49,34 @@ Route::get('/storage/avatars/{filename}', function (string $filename) {
     return \Illuminate\Support\Facades\Storage::disk('public')->response($relativePath);
 })->name('avatars.show');
 
+Route::get('/storage/storefronts/{filename}', function (string $filename) {
+    $safeName = basename($filename);
+    abort_unless(preg_match('/^[A-Za-z0-9._-]+$/', $safeName) === 1, 404);
+
+    $relativePath = 'storefronts/' . $safeName;
+    abort_unless(\Illuminate\Support\Facades\Storage::disk('public')->exists($relativePath), 404);
+
+    return \Illuminate\Support\Facades\Storage::disk('public')->response($relativePath);
+})->name('storefronts.show');
+
+Route::get('/storage/portfolio/{filename}', function (string $filename) {
+    $safeName = basename($filename);
+    abort_unless(preg_match('/^[A-Za-z0-9._-]+$/', $safeName) === 1, 404);
+
+    $relativePath = 'portfolio/' . $safeName;
+    abort_unless(\Illuminate\Support\Facades\Storage::disk('public')->exists($relativePath), 404);
+
+    return \Illuminate\Support\Facades\Storage::disk('public')->response($relativePath);
+})->name('portfolio.show');
+
 // Authenticated Client & Provider Routes (Email Verification Required)
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('/dashboard', function () {
-        return Inertia::render('Dashboard');
-    })->name('dashboard');
+    Route::get('/dashboard', [BookingController::class, 'clientDashboard'])->name('dashboard');
 
     // Client Bookings & Escrow
     Route::get('/bookings/checkout/{service}', [BookingController::class, 'checkout'])->name('bookings.checkout');
     Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
+    Route::get('/bookings/callback', [BookingController::class, 'callback'])->name('bookings.callback');
     Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');
     Route::get('/bookings/{reference}', [BookingController::class, 'show'])->name('bookings.show');
     Route::post('/bookings/{reference}/complete', [BookingController::class, 'complete'])->name('bookings.complete');
@@ -88,12 +107,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/artisan/services', [ArtisanController::class, 'storeService'])->name('artisan.services.store');
     Route::put('/artisan/services/{service}', [ArtisanController::class, 'updateService'])->name('artisan.services.update');
     Route::delete('/artisan/services/{service}', [ArtisanController::class, 'deleteService'])->name('artisan.services.delete');
+    Route::post('/artisan/storefront/cover', [ArtisanController::class, 'updateCoverImage'])->name('artisan.storefront.cover');
+    Route::delete('/artisan/storefront/cover', [ArtisanController::class, 'deleteCoverImage'])->name('artisan.storefront.cover.delete');
+    Route::post('/artisan/portfolio', [ArtisanController::class, 'storePortfolioItem'])->name('artisan.portfolio.store');
+    Route::delete('/artisan/portfolio/{portfolioItem}', [ArtisanController::class, 'deletePortfolioItem'])->name('artisan.portfolio.delete');
     Route::get('/artisan/schedule', [ArtisanController::class, 'schedule'])->name('artisan.schedule');
     Route::post('/artisan/schedule', [ArtisanController::class, 'saveSchedule'])->name('artisan.schedule.save');
     Route::delete('/artisan/schedule/{schedule}', [ArtisanController::class, 'deleteSchedule'])->name('artisan.schedule.delete');
     Route::get('/artisan/orders', [ArtisanController::class, 'orders'])->name('artisan.orders');
     Route::post('/artisan/orders/{reference}/respond', [ArtisanController::class, 'respondToOrder'])->name('artisan.orders.respond');
     Route::get('/artisan/earnings', [ArtisanController::class, 'earnings'])->name('artisan.earnings');
+    Route::get('/artisan/payout-banks', [ArtisanController::class, 'listPayoutBanks'])->name('artisan.payout.banks');
+    Route::post('/artisan/payout-settings/stripe/connect', [ArtisanController::class, 'connectStripeExpress'])->name('artisan.payout.stripe.connect');
+    Route::get('/artisan/payout-settings/stripe/return', [ArtisanController::class, 'stripeConnectReturn'])->name('artisan.payout.stripe.return');
     Route::post('/artisan/payout-settings', [ArtisanController::class, 'updatePayoutSettings'])->name('artisan.payout.settings');
     Route::post('/artisan/payout', [ArtisanController::class, 'requestPayout'])->name('artisan.payout.request');
 

@@ -174,6 +174,36 @@ class FlutterwaveGateway extends AbstractPaymentGateway
         ];
     }
 
+    /**
+     * List supported payout banks from Flutterwave for the given 2-letter country code.
+     */
+    public function listBanks(string $countryCode = 'NG'): array
+    {
+        $secretKey = $this->requireSecretKey('flutterwave_secret_key', config('services.flutterwave.secret_key'), 'Flutterwave');
+        $country = strtoupper(substr(trim($countryCode), 0, 2) ?: 'NG');
+
+        try {
+            $response = Http::withToken($secretKey)
+                ->acceptJson()
+                ->get("{$this->baseUrl}/banks/{$country}");
+        } catch (\Throwable $e) {
+            throw new PaymentGatewayException('Unable to load Flutterwave banks: ' . $e->getMessage(), 0, $e);
+        }
+
+        if (! $response->successful() || $response->json('status') === 'error') {
+            $this->failApiError('Flutterwave', $response->json('message') ?? 'Failed to fetch banks from Flutterwave.');
+        }
+
+        return collect($response->json('data') ?? [])
+            ->map(fn ($b) => [
+                'name' => (string) ($b['name'] ?? ''),
+                'code' => (string) ($b['code'] ?? ''),
+            ])
+            ->filter(fn ($b) => $b['name'] !== '' && $b['code'] !== '')
+            ->values()
+            ->all();
+    }
+
     public function initializeSubscriptionCheckout(array $params): array
     {
         $isTrial = (bool) ($params['is_trial'] ?? false);

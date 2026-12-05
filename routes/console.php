@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('subscriptions:charge-due-trials')->hourly();
+Schedule::command('escrow:auto-release')->hourly();
