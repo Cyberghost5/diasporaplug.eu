@@ -66,7 +66,7 @@ const handleQuickJoin = () => {
                                 type="submit"
                                 class="px-6 py-3 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 to-amber-500 hover:from-brand-orange-600 hover:to-orange-500 shadow-lg shadow-brand-orange-500/25 transition-all flex items-center justify-center gap-2 whitespace-nowrap"
                             >
-                                <span>Get Started</span>
+                                <span>Join Free</span>
                                 <ArrowRight class="w-4 h-4" />
                             </button>
                         </form>

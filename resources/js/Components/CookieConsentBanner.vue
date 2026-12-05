@@ -139,51 +139,49 @@ onUnmounted(() => {
             v-if="showBanner && !preferencesOpen"
             role="region"
             aria-label="Cookie consent"
-            class="fixed bottom-4 left-4 right-4 z-[70] max-w-5xl mx-auto rounded-3xl bg-[#091118]/95 backdrop-blur-2xl border border-white/15 shadow-2xl shadow-black/80 p-5 sm:p-6"
+            class="fixed bottom-3 left-3 right-3 z-[70] max-w-4xl mx-auto rounded-2xl bg-[#091118]/95 backdrop-blur-2xl border border-white/15 shadow-2xl shadow-black/80 px-4 py-3.5 sm:px-6 sm:py-4"
         >
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                <div class="flex items-start gap-3.5">
-                    <div class="w-10 h-10 rounded-2xl bg-brand-teal-500/15 border border-brand-teal-500/30 flex items-center justify-center text-brand-teal-400 flex-shrink-0 mt-0.5">
-                        <Cookie class="w-5 h-5" />
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-5">
+                <div class="flex items-start gap-3">
+                    <div class="w-8 h-8 rounded-xl bg-brand-teal-500/15 border border-brand-teal-500/30 flex items-center justify-center text-brand-teal-400 flex-shrink-0 mt-0.5">
+                        <Cookie class="w-4 h-4" />
                     </div>
-                    <div class="space-y-1">
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <h3 class="text-sm font-extrabold text-white font-display">Your Privacy & Cookie Choices (EU GDPR)</h3>
-                            <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-bold text-emerald-300">
-                                GDPR Compliant
+                    <div class="space-y-0.5">
+                        <div class="flex items-center gap-2">
+                            <h3 class="text-xs sm:text-sm font-bold text-white font-display">Privacy &amp; Cookie Settings</h3>
+                            <span class="px-1.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[9px] font-bold text-emerald-300">
+                                GDPR
                             </span>
                         </div>
-                        <p class="text-xs text-slate-300 leading-relaxed max-w-2xl">
-                            We use strictly necessary cookies to keep your sessions, bookings, and Stripe Connect payments secure. Optional preference and analytics cookies help remember your language and improve platform reliability. Read our
-                            <Link :href="route('cookies')" class="text-brand-teal-300 hover:text-white underline font-semibold">Cookie Policy</Link>
-                            and
-                            <Link :href="route('privacy')" class="text-brand-teal-300 hover:text-white underline font-semibold">Privacy Policy</Link>.
+                        <p class="text-[11px] sm:text-xs text-slate-300 leading-snug max-w-xl">
+                            We use essential cookies for security and Stripe Connect payments, plus optional preferences.
+                            <Link :href="route('cookies')" class="text-brand-teal-300 hover:text-white underline font-semibold ml-1">Cookie Policy</Link>
                         </p>
                     </div>
                 </div>
 
-                <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5 flex-shrink-0">
+                <div class="grid grid-cols-3 sm:flex items-center gap-2 flex-shrink-0">
                     <button
                         type="button"
                         @click="essentialOnly"
-                        class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition-colors whitespace-nowrap"
+                        class="px-3 py-2 rounded-xl text-[11px] sm:text-xs font-semibold text-slate-300 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition-colors text-center whitespace-nowrap"
                     >
-                        Essential Only
+                        Essential
                     </button>
                     <button
                         type="button"
                         @click="preferencesOpen = true"
-                        class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-200 hover:text-white bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
+                        class="px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold text-slate-200 hover:text-white bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 transition-colors inline-flex items-center justify-center gap-1 whitespace-nowrap"
                     >
-                        <SlidersHorizontal class="w-3.5 h-3.5 text-brand-cyan-400" />
-                        <span>Manage Preferences</span>
+                        <SlidersHorizontal class="w-3 h-3 text-brand-cyan-400 hidden sm:inline" />
+                        <span>Manage</span>
                     </button>
                     <button
                         type="button"
                         @click="acceptAll"
-                        class="px-5 py-2.5 rounded-xl text-xs font-black text-white bg-gradient-to-r from-brand-orange-500 via-orange-500 to-amber-500 hover:from-brand-orange-600 shadow-lg shadow-brand-orange-500/25 transition-all inline-flex items-center gap-1.5 whitespace-nowrap"
+                        class="px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-black text-white bg-gradient-to-r from-brand-orange-500 to-amber-500 hover:from-brand-orange-600 shadow-lg shadow-brand-orange-500/20 transition-all inline-flex items-center justify-center gap-1 whitespace-nowrap"
                     >
-                        <Check class="w-3.5 h-3.5" />
+                        <Check class="w-3 h-3 hidden sm:inline" />
                         <span>Accept All</span>
                     </button>
                 </div>

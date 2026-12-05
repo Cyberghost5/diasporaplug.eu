@@ -117,29 +117,29 @@ const categoryIcons = {
         <!-- ========================================== -->
         <!-- 1. HERO SECTION -->
         <!-- ========================================== -->
-        <section class="relative min-h-[90vh] flex items-center pt-8 pb-20 overflow-hidden">
+        <section class="relative lg:min-h-[86vh] flex items-center pt-6 sm:pt-10 pb-14 sm:pb-20 overflow-hidden">
             <!-- Background mesh lighting blurs -->
-            <div class="absolute top-10 left-1/2 -translate-x-1/2 w-[800px] h-[450px] bg-gradient-to-tr from-brand-teal-700/20 via-brand-orange-500/15 to-brand-cyan/10 rounded-full blur-[140px] pointer-events-none"></div>
-            <div class="absolute -top-20 -left-20 w-72 h-72 bg-brand-teal-600/15 rounded-full blur-[100px] pointer-events-none"></div>
+            <div class="absolute top-10 left-1/2 -translate-x-1/2 w-[800px] h-[450px] bg-gradient-to-tr from-brand-teal-700/25 via-brand-orange-500/15 to-brand-cyan/15 rounded-full blur-[140px] pointer-events-none"></div>
+            <div class="absolute -top-20 -left-20 w-72 h-72 bg-brand-teal-600/20 rounded-full blur-[100px] pointer-events-none"></div>
             <div class="absolute top-1/2 -right-20 w-80 h-80 bg-brand-orange-500/15 rounded-full blur-[120px] pointer-events-none"></div>
 
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full">
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
                     <!-- Left Hero Copy -->
                     <div class="lg:col-span-7 text-center lg:text-left">
                         <!-- Eyebrow capsule -->
-                        <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/[0.04] border border-white/10 text-xs text-slate-300 mb-6 backdrop-blur-md">
+                        <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/[0.05] border border-white/10 text-[11px] sm:text-xs text-slate-300 mb-4 sm:mb-6 backdrop-blur-md">
                             <span class="flex h-2 w-2 relative">
                                 <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-orange-400 opacity-75"></span>
                                 <span class="relative inline-flex rounded-full h-2 w-2 bg-brand-orange-500"></span>
                             </span>
                             <span class="font-semibold text-white">The Diaspora Service Club</span>
-                            <span class="text-slate-400">•</span>
+                            <span class="text-slate-500">&bull;</span>
                             <span class="text-brand-cyan font-medium">{{ t('hero_eyebrow_place') }}</span>
                         </div>
 
                         <!-- Main Headline -->
-                        <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-[1.1] font-display">
+                        <h1 class="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-[1.12] font-display">
                             {{ t('hero_title_1') }}
                             <br class="hidden sm:inline" />
                             <span class="gradient-text-orange">{{ t('hero_title_2') }}</span>
@@ -147,12 +147,13 @@ const categoryIcons = {
                         </h1>
 
                         <!-- Subheading -->
-                        <p class="mt-6 text-base sm:text-lg text-slate-300 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
-                            {{ t('hero_subtitle') }} <strong class="text-white">{{ t('hero_escrow_bold') }}</strong>.
+                        <p class="mt-4 sm:mt-5 text-sm sm:text-lg text-slate-300 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
+                            Find KYC-vetted African &amp; Caribbean cooks, barbers, tailors, and movers across Europe &mdash; backed by
+                            <Link :href="route('how-it-works')" class="text-brand-teal-300 hover:text-white font-semibold underline decoration-brand-teal-500/50 underline-offset-4">Secure Payment Protection</Link>.
                         </p>
 
                         <!-- Interactive Search Bar -->
-                        <div class="mt-8 p-2 rounded-2xl glass-panel shadow-2xl max-w-xl mx-auto lg:mx-0">
+                        <div class="mt-6 p-2 sm:p-2.5 rounded-2xl glass-panel border border-white/15 shadow-2xl max-w-xl mx-auto lg:mx-0">
                             <form @submit.prevent="handleSearch" class="flex flex-col sm:flex-row items-center gap-2">
                                 <!-- City input -->
                                 <div class="relative w-full sm:flex-1">
@@ -161,7 +162,7 @@ const categoryIcons = {
                                         v-model="searchCity"
                                         type="text" 
                                         :placeholder="t('hero_search_placeholder')" 
-                                        class="w-full pl-10 pr-3 py-2.5 rounded-xl bg-white/[0.04] border-0 text-white placeholder-slate-400 text-sm focus:ring-1 focus:ring-brand-orange-500"
+                                        class="w-full pl-10 pr-3 py-2.5 rounded-xl bg-white/[0.05] border border-white/5 text-white placeholder-slate-400 text-sm focus:ring-1 focus:ring-brand-orange-500"
                                     />
                                 </div>
 
@@ -169,7 +170,7 @@ const categoryIcons = {
                                 <div class="relative w-full sm:w-44">
                                     <select 
                                         v-model="searchCategory"
-                                        class="w-full py-2.5 px-3 rounded-xl bg-[#111A22] border-0 text-white text-sm focus:ring-1 focus:ring-brand-orange-500"
+                                        class="w-full py-2.5 px-3 rounded-xl bg-[#111A22] border border-white/5 text-white text-sm focus:ring-1 focus:ring-brand-orange-500"
                                     >
                                         <option value="all">{{ t('hero_all_services') }}</option>
                                         <option v-for="cat in categories" :key="cat.slug" :value="cat.slug">
@@ -181,7 +182,7 @@ const categoryIcons = {
                                 <!-- Search CTA -->
                                 <button 
                                     type="submit"
-                                    class="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 to-amber-500 hover:from-brand-orange-600 hover:to-orange-500 shadow-lg shadow-brand-orange-500/25 transition-all flex items-center justify-center gap-1.5 whitespace-nowrap"
+                                    class="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 to-amber-500 hover:from-brand-orange-600 hover:to-orange-500 shadow-lg shadow-brand-orange-500/25 transition-all flex items-center justify-center gap-2 whitespace-nowrap"
                                 >
                                     <Search class="w-4 h-4" />
                                     <span>{{ t('hero_find') }}</span>
@@ -189,14 +190,46 @@ const categoryIcons = {
                             </form>
                         </div>
 
-                        <!-- Social Proof & Member Counter -->
-                        <div class="mt-8 flex flex-wrap items-center justify-center lg:justify-start gap-6 text-xs text-slate-400">
+                        <!-- Quick Popular Category Shortcuts (Scannable & Mobile-Friendly) -->
+                        <div v-if="categories.length" class="mt-4 flex flex-wrap items-center justify-center lg:justify-start gap-2 max-w-xl mx-auto lg:mx-0">
+                            <Link
+                                v-for="cat in categories.slice(0, 6)"
+                                :key="cat.slug"
+                                :href="route('explore', { category: cat.slug })"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.05] hover:bg-brand-teal-500/20 border border-white/10 hover:border-brand-teal-500/40 text-xs font-medium text-slate-200 hover:text-white transition-all"
+                            >
+                                <component :is="categoryIcons[cat.slug] || Sparkles" class="w-3.5 h-3.5 text-brand-orange-400" />
+                                <span>{{ cat.name }}</span>
+                            </Link>
+                        </div>
+
+                        <!-- Friendly Secondary Navigation Pills -->
+                        <div class="mt-5 flex flex-wrap items-center justify-center lg:justify-start gap-2.5">
+                            <Link
+                                :href="route('explore')"
+                                class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 inline-flex items-center gap-1.5 transition-colors"
+                            >
+                                <span>Browse All Artisans</span>
+                                <ArrowRight class="w-3.5 h-3.5 text-brand-orange-400" />
+                            </Link>
+                            <Link
+                                v-if="$page.props.auth?.user?.role !== 'ARTISAN'"
+                                :href="route('artisan.apply')"
+                                class="px-4 py-2 rounded-xl text-xs font-bold text-brand-teal-300 hover:text-white bg-brand-teal-500/10 hover:bg-brand-teal-500/20 border border-brand-teal-500/30 inline-flex items-center gap-1.5 transition-colors"
+                            >
+                                <ShieldCheck class="w-3.5 h-3.5 text-brand-teal-400" />
+                                <span>Apply as a KYC Artisan</span>
+                            </Link>
+                        </div>
+
+                        <!-- Compact Trust & Social Proof Strip -->
+                        <div class="mt-6 pt-5 border-t border-white/[0.08] flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-3 text-xs text-slate-400">
                             <div class="flex items-center gap-2">
                                 <div class="flex -space-x-2">
-                                    <img class="inline-block h-8 w-8 rounded-full ring-2 ring-[#0B1117] object-cover" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80" alt="Member" />
-                                    <img class="inline-block h-8 w-8 rounded-full ring-2 ring-[#0B1117] object-cover" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&q=80" alt="Member" />
-                                    <img class="inline-block h-8 w-8 rounded-full ring-2 ring-[#0B1117] object-cover" src="https://images.unsplash.com/photo-1583394293214-28ded15ee548?auto=format&fit=crop&w=100&q=80" alt="Member" />
-                                    <img class="inline-block h-8 w-8 rounded-full ring-2 ring-[#0B1117] object-cover" src="https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=100&q=80" alt="Member" />
+                                    <img class="inline-block h-7 w-7 rounded-full ring-2 ring-[#0B1117] object-cover" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80" alt="Member" />
+                                    <img class="inline-block h-7 w-7 rounded-full ring-2 ring-[#0B1117] object-cover" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&q=80" alt="Member" />
+                                    <img class="inline-block h-7 w-7 rounded-full ring-2 ring-[#0B1117] object-cover" src="https://images.unsplash.com/photo-1583394293214-28ded15ee548?auto=format&fit=crop&w=100&q=80" alt="Member" />
+                                    <img class="inline-block h-7 w-7 rounded-full ring-2 ring-[#0B1117] object-cover" src="https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=100&q=80" alt="Member" />
                                 </div>
                                 <div>
                                     <span class="font-bold text-white">{{ waitlistCount }}+ joined</span>
@@ -204,21 +237,16 @@ const categoryIcons = {
                                 </div>
                             </div>
 
-                            <div class="h-6 w-px bg-white/10 hidden sm:block"></div>
-
                             <div class="flex items-center gap-1.5">
                                 <div class="flex text-amber-400">
                                     <Star v-for="i in 5" :key="i" class="w-3.5 h-3.5 fill-current" />
                                 </div>
-                                <span class="font-bold text-white">4.97 / 5.0</span>
-                                <span>{{ t('hero_quality_score') }}</span>
+                                <span class="font-bold text-white">4.97 / 5</span>
                             </div>
 
-                            <div class="h-6 w-px bg-white/10 hidden sm:block"></div>
-
                             <div class="flex items-center gap-1.5 text-brand-teal-300">
-                                <ShieldCheck class="w-4 h-4" />
-                                <span>{{ t('hero_id_verified') }}</span>
+                                <Lock class="w-3.5 h-3.5 text-emerald-400" />
+                                <span>Funds Held Safely Until Completion</span>
                             </div>
                         </div>
                     </div>

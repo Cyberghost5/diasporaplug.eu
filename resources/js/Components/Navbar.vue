@@ -114,13 +114,13 @@ onUnmounted(() => {
             </nav>
 
             <!-- Right: Action CTAs -->
-            <div class="hidden md:flex items-center gap-3">
+            <div class="hidden md:flex items-center gap-2.5">
                 <LanguageSwitcher />
 
                 <Link
                     v-if="$page.props.auth?.user"
                     :href="route('dashboard')"
-                    class="px-4 py-2 text-xs font-bold rounded-xl bg-white/[0.08] hover:bg-white/[0.12] text-white border border-white/10 transition-colors shadow-sm"
+                    class="px-4 py-2 text-xs font-bold rounded-xl bg-white/[0.08] hover:bg-white/[0.12] text-white border border-white/10 transition-colors shadow-sm whitespace-nowrap"
                 >
                     {{ t('dashboard') }}
                 </Link>
@@ -129,7 +129,7 @@ onUnmounted(() => {
                     <Link
                         v-if="canLogin"
                         :href="route('login')"
-                        class="px-3 py-2 text-xs font-semibold text-slate-300 hover:text-white transition-colors"
+                        class="px-3.5 py-2 text-xs font-semibold text-slate-300 hover:text-white rounded-xl hover:bg-white/[0.05] transition-colors whitespace-nowrap"
                     >
                         {{ t('sign_in') }}
                     </Link>
@@ -137,40 +137,38 @@ onUnmounted(() => {
                     <Link
                         v-if="canRegister"
                         :href="route('register')"
-                        class="relative group px-4 py-2.5 text-xs font-black text-white rounded-xl bg-gradient-to-r from-brand-orange-500 via-orange-500 to-amber-500 hover:from-brand-orange-600 hover:to-orange-500 shadow-lg shadow-brand-orange-500/25 hover:shadow-brand-orange-500/40 transition-all duration-300 hover:-translate-y-0.5 flex items-center gap-2 overflow-hidden"
+                        class="px-4 py-2 text-xs font-bold text-white rounded-xl bg-gradient-to-r from-brand-orange-500 to-amber-500 hover:from-brand-orange-600 shadow-lg shadow-brand-orange-500/20 transition-all whitespace-nowrap"
                     >
-                        <span class="absolute inset-0 w-full h-full bg-white/20 transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-700"></span>
-                        <Sparkles class="w-3.5 h-3.5 text-amber-200" />
-                        <span>{{ t('get_started') }}</span>
+                        {{ t('create_free_account') }}
                     </Link>
                 </template>
             </div>
 
-            <!-- Mobile Hamburger Button -->
+            <!-- Mobile Right Controls (Clean, single-row, no cramped CTA button) -->
             <div class="flex md:hidden items-center gap-2">
                 <LanguageSwitcher />
 
                 <Link
                     v-if="$page.props.auth?.user"
                     :href="route('dashboard')"
-                    class="px-3 py-1.5 text-xs font-bold rounded-xl bg-white/[0.08] hover:bg-white/[0.12] text-white border border-white/10"
+                    class="px-3 py-1.5 text-xs font-bold rounded-xl bg-white/[0.08] hover:bg-white/[0.12] text-white border border-white/10 whitespace-nowrap"
                 >
                     {{ t('dashboard') }}
                 </Link>
 
                 <Link
-                    v-else-if="canRegister"
-                    :href="route('register')"
-                    class="px-3 py-1.5 text-xs font-bold rounded-xl bg-brand-orange-500 text-white flex items-center gap-1 shadow-md shadow-brand-orange-500/20"
+                    v-else-if="canLogin"
+                    :href="route('login')"
+                    class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-white/[0.06] hover:bg-white/[0.1] text-slate-200 border border-white/10 whitespace-nowrap"
                 >
-                    <Sparkles class="w-3.5 h-3.5 text-amber-200" />
-                    <span>{{ t('get_started') }}</span>
+                    {{ t('sign_in') }}
                 </Link>
 
                 <button
                     type="button"
                     @click="mobileMenuOpen = !mobileMenuOpen"
-                    class="p-2 rounded-xl bg-white/[0.05] border border-white/10 text-slate-300 hover:text-white"
+                    aria-label="Toggle navigation menu"
+                    class="p-2 rounded-xl bg-white/[0.06] border border-white/10 text-slate-200 hover:text-white transition-colors"
                 >
                     <Menu v-if="!mobileMenuOpen" class="w-5 h-5" />
                     <X v-else class="w-5 h-5" />
