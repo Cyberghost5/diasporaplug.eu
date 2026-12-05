@@ -2,8 +2,8 @@
 
 namespace App\Services\Payment;
 
+use App\Exceptions\PaymentGatewayException;
 use App\Models\PlatformSetting;
-use InvalidArgumentException;
 
 class PaymentManager
 {
@@ -30,7 +30,16 @@ class PaymentManager
         $upper = strtoupper(trim($name));
 
         if (! isset($this->gateways[$upper])) {
-            $upper = 'STRIPE';
+            throw new PaymentGatewayException("Unsupported payment gateway '{$name}'.");
+        }
+
+        $isEnabled = filter_var(
+            PlatformSetting::get(strtolower($upper) . '_enabled', true),
+            FILTER_VALIDATE_BOOLEAN
+        );
+
+        if (! $isEnabled) {
+            throw new PaymentGatewayException("{$upper} is currently disabled by the platform administrator.");
         }
 
         return $this->gateways[$upper];

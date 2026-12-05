@@ -33,8 +33,8 @@ class Subscription extends Model
             'name' => 'Standard Vendor',
             'audience' => 'Artisans & Solo Pros',
             'currency' => 'EUR',
-            'eur_monthly' => 4.99,
-            'eur_annual' => 44.99,
+            'eur_monthly' => 2.99,
+            'eur_annual' => 26.99,
             'features' => [
                 'Verified business storefront in the directory',
                 'Receive direct client leads and booking requests',
@@ -46,8 +46,8 @@ class Subscription extends Model
             'name' => 'Pro Business',
             'audience' => 'Growing Brands & Teams',
             'currency' => 'EUR',
-            'eur_monthly' => 9.99,
-            'eur_annual' => 89.99,
+            'eur_monthly' => 4.99,
+            'eur_annual' => 44.99,
             'features' => [
                 'Everything included in Standard Vendor',
                 'Featured placement at the top of category searches',

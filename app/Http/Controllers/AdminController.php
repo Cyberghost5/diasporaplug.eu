@@ -4,18 +4,24 @@ namespace App\Http\Controllers;
 
 use App\Models\ArtisanProfile;
 use App\Models\Booking;
+use App\Models\Category;
 use App\Models\CmsContent;
 use App\Models\Dispute;
 use App\Models\PlatformSetting;
 use App\Models\Subscription;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\AffiliateService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class AdminController extends Controller
 {
@@ -142,6 +148,8 @@ class AdminController extends Controller
             'kyc_status' => $a->kyc_status,
             'kyc_document_path' => $a->kyc_id_doc_path,
             'proof_of_address_path' => $a->kyc_address_doc_path,
+            'kyc_id_document' => $this->formatKycDocumentMeta($a, $a->kyc_id_doc_path, 'id'),
+            'kyc_address_document' => $this->formatKycDocumentMeta($a, $a->kyc_address_doc_path, 'address'),
             'kyc_verified_at' => $a->kyc_status === 'APPROVED' ? $a->updated_at->format('M j, Y') : null,
             'categories' => $a->categories->pluck('name'),
             'average_rating' => $a->average_rating,
@@ -160,6 +168,121 @@ class AdminController extends Controller
     }
 
     /**
+     * Stream an Artisan KYC document inline for preview in the browser (image or PDF).
+     */
+    public function viewKycDocument(ArtisanProfile $artisan, string $type): BinaryFileResponse
+    {
+        $doc = $this->resolveKycDocument($artisan, $type);
+
+        return response()->file($doc['full_path'], [
+            'Content-Type' => $doc['mime'],
+            'Content-Disposition' => 'inline; filename="' . $doc['download_name'] . '"',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    /**
+     * Force-download an Artisan KYC document.
+     */
+    public function downloadKycDocument(ArtisanProfile $artisan, string $type): BinaryFileResponse
+    {
+        $doc = $this->resolveKycDocument($artisan, $type);
+
+        return response()->download($doc['full_path'], $doc['download_name'], [
+            'Content-Type' => $doc['mime'],
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    /**
+     * Build structured metadata for an Artisan KYC document.
+     */
+    protected function formatKycDocumentMeta(ArtisanProfile $artisan, ?string $path, string $type): ?array
+    {
+        if (empty($path)) {
+            return null;
+        }
+
+        $resolvedPath = $this->findExistingKycPath($path);
+        $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+
+        return [
+            'name' => basename($path),
+            'exists' => $resolvedPath !== null,
+            'extension' => $ext,
+            'is_image' => in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true),
+            'is_pdf' => $ext === 'pdf',
+            'view_url' => route('admin.kyc.document.view', ['artisan' => $artisan->id, 'type' => $type]),
+            'download_url' => route('admin.kyc.document.download', ['artisan' => $artisan->id, 'type' => $type]),
+        ];
+    }
+
+    /**
+     * Resolve full filesystem path, MIME type, and safe download filename for a KYC document.
+     */
+    protected function resolveKycDocument(ArtisanProfile $artisan, string $type): array
+    {
+        $path = match ($type) {
+            'id' => $artisan->kyc_id_doc_path,
+            'address' => $artisan->kyc_address_doc_path,
+            default => abort(404),
+        };
+
+        if (empty($path)) {
+            abort(404, 'No KYC document has been uploaded.');
+        }
+
+        $fullPath = $this->findExistingKycPath($path);
+        if (! $fullPath) {
+            abort(404, 'KYC document file was not found in storage.');
+        }
+
+        $ext = strtolower(pathinfo($fullPath, PATHINFO_EXTENSION));
+        $mimeMap = [
+            'pdf' => 'application/pdf',
+            'jpg' => 'image/jpeg',
+            'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+            'gif' => 'image/gif',
+            'webp' => 'image/webp',
+        ];
+        $mime = $mimeMap[$ext] ?? (mime_content_type($fullPath) ?: 'application/octet-stream');
+
+        $slug = Str::slug($artisan->business_name ?: 'artisan');
+        $docLabel = $type === 'id' ? 'government-id' : 'proof-of-address';
+        $downloadName = $ext ? "{$slug}-{$docLabel}.{$ext}" : "{$slug}-{$docLabel}";
+
+        return [
+            'full_path' => $fullPath,
+            'mime' => $mime,
+            'download_name' => $downloadName,
+        ];
+    }
+
+    /**
+     * Locate an existing KYC file across private local, public, or legacy storage roots.
+     */
+    protected function findExistingKycPath(string $path): ?string
+    {
+        if (str_contains($path, '..')) {
+            return null;
+        }
+
+        foreach (['local', 'public'] as $disk) {
+            if (Storage::disk($disk)->exists($path)) {
+                return Storage::disk($disk)->path($path);
+            }
+        }
+
+        $legacyPath = storage_path('app/' . ltrim($path, '/'));
+        if (is_file($legacyPath)) {
+            return $legacyPath;
+        }
+
+        return null;
+    }
+
+    /**
      * Approve Artisan KYC.
      */
     public function approveKyc(ArtisanProfile $artisan): RedirectResponse
@@ -168,6 +291,8 @@ class AdminController extends Controller
             'kyc_status' => 'APPROVED',
             'is_featured' => true,
         ]);
+
+        AffiliateService::handleArtisanQualified($artisan, 'KYC_APPROVED');
 
         return redirect()->back()->with('status', "KYC approved for {$artisan->business_name}. Artisan is now officially verified.");
     }
@@ -331,7 +456,7 @@ class AdminController extends Controller
         $search = $request->query('search');
         $role = $request->query('role');
 
-        $query = User::with(['artisanProfile', 'subscriptions' => fn($q) => $q->where('status', 'ACTIVE')])
+        $query = User::with(['artisanProfile', 'adminRole', 'subscriptions' => fn($q) => $q->where('status', 'ACTIVE')])
             ->latest();
 
         if ($search) {
@@ -346,24 +471,221 @@ class AdminController extends Controller
             $query->where('role', $role);
         }
 
-        $users = $query->paginate(20)->withQueryString()->through(fn($u) => [
-            'id' => $u->id,
-            'name' => $u->name,
-            'email' => $u->email,
-            'role' => $u->role,
-            'phone' => $u->phone,
-            'is_suspended' => (bool) $u->is_suspended,
-            'has_active_subscription' => $u->subscriptions->isNotEmpty(),
-            'business_name' => $u->artisanProfile?->business_name,
-            'kyc_status' => $u->artisanProfile?->kyc_status,
-            'created_at' => $u->created_at->format('M j, Y'),
-        ]);
+        $users = $query->paginate(20)->withQueryString()->through(function ($u) {
+            $activeSub = $u->subscriptions->sortByDesc('id')->first();
+            $plan = $activeSub ? (Subscription::PLANS[$activeSub->tier] ?? null) : null;
+
+            return [
+                'id' => $u->id,
+                'name' => $u->name,
+                'email' => $u->email,
+                'role' => $u->role,
+                'admin_role_name' => $u->isAdmin() ? ($u->adminRole?->name ?? 'Super Admin') : null,
+                'phone' => $u->phone,
+                'is_suspended' => (bool) $u->is_suspended,
+                'has_active_subscription' => $u->subscriptions->isNotEmpty(),
+                'subscription_tier_name' => $plan['name'] ?? ($u->subscriptions->isNotEmpty() ? $activeSub->tier : 'Free Explorer'),
+                'subscription_expires_at' => $activeSub?->current_period_end?->format('M j, Y'),
+                'business_name' => $u->artisanProfile?->business_name,
+                'kyc_status' => $u->artisanProfile?->kyc_status,
+                'created_at' => $u->created_at->format('M j, Y'),
+            ];
+        });
 
         return Inertia::render('Admin/Users', [
             'users' => $users,
             'filters' => [
                 'search' => $search,
                 'role' => $role,
+            ],
+        ]);
+    }
+
+    /**
+     * Individual user inspection page (profile, subscriptions & expiration, transactions, bookings, KYC).
+     */
+    public function showUser(User $user): Response
+    {
+        $user->load(['artisanProfile.categories']);
+
+        $subscriptions = $user->subscriptions()
+            ->latest()
+            ->get()
+            ->map(function (Subscription $sub) {
+                $plan = Subscription::PLANS[$sub->tier] ?? null;
+                $planPrice = $plan
+                    ? ($sub->plan_interval === 'ANNUAL' ? $plan['eur_annual'] : $plan['eur_monthly'])
+                    : null;
+
+                $expiresAt = $sub->current_period_end;
+                $daysRemaining = $expiresAt
+                    ? (int) now()->startOfDay()->diffInDays($expiresAt->copy()->startOfDay(), false)
+                    : null;
+
+                return [
+                    'id' => $sub->id,
+                    'tier' => $sub->tier,
+                    'tier_name' => $plan['name'] ?? $sub->tier,
+                    'plan_interval' => $sub->plan_interval,
+                    'status' => $sub->status,
+                    'gateway' => $sub->gateway ?? 'STRIPE',
+                    'stripe_subscription_id' => $sub->stripe_subscription_id,
+                    'plan_price_eur' => $planPrice !== null ? (float) $planPrice : null,
+                    'monthly_equivalent_eur' => $sub->monthlyEquivalentEur(),
+                    'current_period_start' => $sub->current_period_start?->format('M j, Y H:i'),
+                    'current_period_end' => $expiresAt?->format('M j, Y H:i'),
+                    'current_period_end_date' => $expiresAt?->format('M j, Y'),
+                    'current_period_end_human' => $expiresAt?->diffForHumans(),
+                    'days_remaining' => $daysRemaining,
+                    'is_expired' => $expiresAt ? $expiresAt->isPast() : false,
+                    'trial_ends_at' => $sub->trial_ends_at?->format('M j, Y'),
+                    'canceled_at' => $sub->canceled_at?->format('M j, Y H:i'),
+                    'created_at' => $sub->created_at->format('M j, Y H:i'),
+                ];
+            })
+            ->values();
+
+        $activeSub = $user->activeSubscription();
+        $activeSubFormatted = $activeSub
+            ? $subscriptions->firstWhere('id', $activeSub->id)
+            : null;
+
+        $artisanProfile = $user->artisanProfile;
+
+        $bookings = Booking::with(['client:id,name,email', 'artisanProfile:id,business_name,slug', 'service:id,title'])
+            ->where(function ($q) use ($user, $artisanProfile) {
+                $q->where('client_id', $user->id);
+                if ($artisanProfile) {
+                    $q->orWhere('artisan_profile_id', $artisanProfile->id);
+                }
+            })
+            ->latest()
+            ->limit(30)
+            ->get();
+
+        $bookingIds = Booking::where('client_id', $user->id)
+            ->when($artisanProfile, fn($q) => $q->orWhere('artisan_profile_id', $artisanProfile->id))
+            ->pluck('id');
+
+        $transactions = Transaction::with([
+            'booking:id,booking_reference,client_id,artisan_profile_id,service_id',
+            'booking.service:id,title',
+            'booking.client:id,name',
+            'booking.artisanProfile:id,business_name',
+            'artisanProfile:id,business_name',
+        ])
+            ->where(function ($q) use ($bookingIds, $artisanProfile) {
+                if ($bookingIds->isNotEmpty()) {
+                    $q->whereIn('booking_id', $bookingIds);
+                }
+                if ($artisanProfile) {
+                    $q->orWhere('artisan_profile_id', $artisanProfile->id);
+                }
+                if ($bookingIds->isEmpty() && ! $artisanProfile) {
+                    $q->whereRaw('1 = 0');
+                }
+            })
+            ->latest()
+            ->limit(50)
+            ->get()
+            ->map(function (Transaction $t) use ($user) {
+                $booking = $t->booking;
+                $counterparty = null;
+                if ($booking) {
+                    $counterparty = $booking->client_id === $user->id
+                        ? ($booking->artisanProfile?->business_name ?? 'Artisan')
+                        : ($booking->client?->name ?? 'Client');
+                }
+
+                return [
+                    'id' => $t->id,
+                    'type' => $t->type,
+                    'amount' => (int) $t->amount,
+                    'currency' => $t->currency ?? 'EUR',
+                    'status' => $t->status,
+                    'gateway' => $t->gateway ?? 'STRIPE',
+                    'gateway_reference' => $t->gateway_reference ?: $t->stripe_payment_intent_id ?: $t->stripe_transfer_id,
+                    'booking_reference' => $booking?->booking_reference,
+                    'service_title' => $booking?->service?->title,
+                    'counterparty' => $counterparty,
+                    'created_at' => $t->created_at->format('M j, Y H:i'),
+                ];
+            })
+            ->values();
+
+        $formattedBookings = $bookings->map(function (Booking $b) use ($user) {
+            $isClient = $b->client_id === $user->id;
+
+            return [
+                'id' => $b->id,
+                'reference' => $b->booking_reference,
+                'role_in_booking' => $isClient ? 'Client' : 'Artisan',
+                'counterparty' => $isClient
+                    ? ($b->artisanProfile?->business_name ?? 'Artisan')
+                    : ($b->client?->name ?? 'Client'),
+                'service_title' => $b->service?->title ?? 'Custom Booking',
+                'total_amount' => (int) $b->total_amount,
+                'platform_fee_amount' => (int) $b->platform_fee_amount,
+                'currency' => $b->currency ?? 'EUR',
+                'status' => $b->status,
+                'scheduled_start_at' => $b->scheduled_start_at?->format('M j, Y H:i'),
+                'completed_at' => $b->completed_at?->format('M j, Y H:i'),
+                'created_at' => $b->created_at->format('M j, Y'),
+            ];
+        })->values();
+
+        $totalSpentEur = (int) Booking::where('client_id', $user->id)
+            ->whereNotIn('status', ['CANCELED', 'REFUNDED'])
+            ->sum('total_amount');
+
+        $totalEarnedEur = $artisanProfile
+            ? (int) Transaction::where('artisan_profile_id', $artisanProfile->id)
+                ->whereIn('type', ['ESCROW_RELEASE', 'PAYOUT'])
+                ->where('status', 'SUCCEEDED')
+                ->sum('amount')
+            : 0;
+
+        return Inertia::render('Admin/UserShow', [
+            'user' => [
+                'id' => $user->id,
+                'uuid' => $user->uuid,
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone,
+                'role' => $user->role,
+                'avatar_url' => $user->avatar_url,
+                'preferred_currency' => $user->preferred_currency ?? 'EUR',
+                'preferred_locale' => $user->preferred_locale,
+                'oauth_provider' => $user->oauth_provider,
+                'email_verified_at' => $user->email_verified_at?->format('M j, Y H:i'),
+                'is_suspended' => (bool) $user->is_suspended,
+                'created_at' => $user->created_at->format('M j, Y H:i'),
+                'created_at_human' => $user->created_at->diffForHumans(),
+                'artisan_profile' => $artisanProfile ? [
+                    'id' => $artisanProfile->id,
+                    'business_name' => $artisanProfile->business_name,
+                    'slug' => $artisanProfile->slug,
+                    'city' => $artisanProfile->city,
+                    'country' => $artisanProfile->country,
+                    'business_registration_number' => $artisanProfile->business_registration_number,
+                    'kyc_status' => $artisanProfile->kyc_status,
+                    'kyc_rejection_reason' => $artisanProfile->kyc_rejection_reason,
+                    'average_rating' => $artisanProfile->average_rating,
+                    'categories' => $artisanProfile->categories->pluck('name')->values(),
+                    'kyc_id_document' => $this->formatKycDocumentMeta($artisanProfile, $artisanProfile->kyc_id_doc_path, 'id'),
+                    'kyc_address_document' => $this->formatKycDocumentMeta($artisanProfile, $artisanProfile->kyc_address_doc_path, 'address'),
+                ] : null,
+            ],
+            'activeSubscription' => $activeSubFormatted,
+            'subscriptions' => $subscriptions,
+            'transactions' => $transactions,
+            'bookings' => $formattedBookings,
+            'stats' => [
+                'total_spent_eur' => $totalSpentEur,
+                'total_earned_eur' => $totalEarnedEur,
+                'bookings_count' => $formattedBookings->count(),
+                'transactions_count' => $transactions->count(),
+                'subscriptions_count' => $subscriptions->count(),
             ],
         ]);
     }
@@ -381,6 +703,129 @@ class AdminController extends Controller
 
         $statusStr = $user->is_suspended ? 'suspended' : 're-activated';
         return redirect()->back()->with('status', "User {$user->name} has been {$statusStr}.");
+    }
+
+    /**
+     * Artisan service categories manager (CRUD).
+     */
+    public function categories(): Response
+    {
+        $categories = Category::withCount('services')
+            ->orderBy('sort_order', 'asc')
+            ->orderBy('name', 'asc')
+            ->get()
+            ->map(fn(Category $c) => [
+                'id' => $c->id,
+                'name' => $c->name,
+                'slug' => $c->slug,
+                'tagline' => $c->tagline,
+                'icon' => $c->icon,
+                'description' => $c->description,
+                'sort_order' => (int) $c->sort_order,
+                'starting_price' => (int) $c->starting_price,
+                'is_active' => (bool) $c->is_active,
+                'services_count' => (int) $c->services_count,
+                'created_at' => $c->created_at?->format('M j, Y'),
+            ])
+            ->values();
+
+        return Inertia::render('Admin/Categories', [
+            'categories' => $categories,
+        ]);
+    }
+
+    /**
+     * Create a new artisan service category.
+     */
+    public function storeCategory(Request $request): RedirectResponse
+    {
+        $data = $this->validateCategoryData($request);
+        $category = Category::create($data);
+
+        return redirect()->back()->with('status', "Category '{$category->name}' created.");
+    }
+
+    /**
+     * Update an existing artisan service category.
+     */
+    public function updateCategory(Request $request, Category $category): RedirectResponse
+    {
+        $data = $this->validateCategoryData($request, $category);
+        $category->update($data);
+
+        return redirect()->back()->with('status', "Category '{$category->name}' updated.");
+    }
+
+    /**
+     * Toggle active visibility for a category.
+     */
+    public function toggleCategoryStatus(Category $category): RedirectResponse
+    {
+        $category->update(['is_active' => ! $category->is_active]);
+        $state = $category->is_active ? 'activated' : 'hidden';
+
+        return redirect()->back()->with('status', "Category '{$category->name}' {$state}.");
+    }
+
+    /**
+     * Delete an artisan service category.
+     */
+    public function deleteCategory(Category $category): RedirectResponse
+    {
+        $name = $category->name;
+        $category->delete();
+
+        return redirect()->back()->with('status', "Category '{$name}' deleted.");
+    }
+
+    /**
+     * Shared category validation & unique slug normalization.
+     */
+    protected function validateCategoryData(Request $request, ?Category $existing = null): array
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'slug' => [
+                'nullable',
+                'string',
+                'max:120',
+                Rule::unique('categories', 'slug')->ignore($existing?->id),
+            ],
+            'tagline' => ['nullable', 'string', 'max:255'],
+            'icon' => ['nullable', 'string', 'max:100'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
+            'starting_price' => ['nullable', 'integer', 'min:0', 'max:100000'],
+            'is_active' => ['boolean'],
+        ]);
+
+        $rawSlug = trim((string) ($validated['slug'] ?? ''));
+        $baseSlug = Str::slug($rawSlug !== '' ? $rawSlug : $validated['name']);
+        if ($baseSlug === '') {
+            $baseSlug = 'category-' . Str::random(5);
+        }
+
+        $slug = $baseSlug;
+        $counter = 2;
+        while (
+            Category::where('slug', $slug)
+                ->when($existing, fn($q) => $q->where('id', '!=', $existing->id))
+                ->exists()
+        ) {
+            $slug = "{$baseSlug}-{$counter}";
+            $counter++;
+        }
+
+        return [
+            'name' => trim($validated['name']),
+            'slug' => $slug,
+            'tagline' => ! empty($validated['tagline']) ? trim($validated['tagline']) : null,
+            'icon' => ! empty($validated['icon']) ? trim($validated['icon']) : 'Sparkles',
+            'description' => ! empty($validated['description']) ? trim($validated['description']) : null,
+            'sort_order' => (int) ($validated['sort_order'] ?? 0),
+            'starting_price' => (int) ($validated['starting_price'] ?? 25),
+            'is_active' => array_key_exists('is_active', $validated) ? (bool) $validated['is_active'] : true,
+        ];
     }
 
     /**
@@ -470,6 +915,7 @@ class AdminController extends Controller
             'activeGateway' => $activeGateway,
             'gateways' => $gateways,
             'enabledGatewaysList' => PlatformSetting::getEnabledGateways(),
+            'clientBookingFeePercent' => PlatformSetting::getClientBookingFeePercent(),
         ]);
     }
 
@@ -480,6 +926,7 @@ class AdminController extends Controller
     {
         $validated = $request->validate([
             'active_payment_gateway' => 'required|in:STRIPE,PAYSTACK,FLUTTERWAVE',
+            'client_booking_fee_percent' => 'nullable|numeric|min:0|max:50',
             'stripe_enabled' => 'nullable|boolean',
             'paystack_enabled' => 'nullable|boolean',
             'flutterwave_enabled' => 'nullable|boolean',
@@ -493,8 +940,17 @@ class AdminController extends Controller
             'flutterwave_encryption_key' => 'nullable|string|max:255',
         ]);
 
-        // Save active gateway selection
+        // Save active gateway selection & client booking fee
         PlatformSetting::set('active_payment_gateway', $validated['active_payment_gateway'], 'payment', 'Primary platform checkout payment gateway');
+
+        if (array_key_exists('client_booking_fee_percent', $validated) && $validated['client_booking_fee_percent'] !== null) {
+            PlatformSetting::set(
+                'client_booking_fee_percent',
+                (string) $validated['client_booking_fee_percent'],
+                'pricing',
+                'Platform escrow booking fee percentage for Free Access clients'
+            );
+        }
 
         // Save enabled status
         PlatformSetting::set('stripe_enabled', $request->boolean('stripe_enabled', true));

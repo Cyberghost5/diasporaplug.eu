@@ -3,6 +3,8 @@ import { ref } from 'vue';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
+import LanguageSwitcher from '@/Components/LanguageSwitcher.vue';
+import { useLocale } from '@/composables/useLocale';
 import { Link } from '@inertiajs/vue3';
 import { 
     Compass, 
@@ -19,6 +21,7 @@ import {
 } from 'lucide-vue-next';
 
 const showingNavigationDropdown = ref(false);
+const { t } = useLocale();
 </script>
 
 <template>
@@ -44,7 +47,7 @@ const showingNavigationDropdown = ref(false);
                                         : 'text-slate-400 hover:text-white hover:bg-white/[0.04]'
                                 ]"
                             >
-                                Dashboard
+                                {{ t('dashboard') }}
                             </Link>
 
                             <Link
@@ -52,7 +55,7 @@ const showingNavigationDropdown = ref(false);
                                 class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-white/[0.04] transition-colors flex items-center gap-1.5"
                             >
                                 <Compass class="w-3.5 h-3.5 text-brand-teal-400" />
-                                <span>Explore Directory</span>
+                                <span>{{ t('explore_directory') }}</span>
                             </Link>
 
                             <Link
@@ -65,7 +68,7 @@ const showingNavigationDropdown = ref(false);
                                 ]"
                             >
                                 <CalendarCheck class="w-3.5 h-3.5 text-brand-orange-400" />
-                                <span>Bookings</span>
+                                <span>{{ t('bookings') }}</span>
                             </Link>
 
                             <Link
@@ -78,14 +81,14 @@ const showingNavigationDropdown = ref(false);
                                 ]"
                             >
                                 <MessageSquare class="w-3.5 h-3.5 text-brand-cyan-400" />
-                                <span>Messages</span>
+                                <span>{{ t('messages') }}</span>
                             </Link>
 
                             <Link
                                 :href="route('pricing')"
                                 class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-white/[0.04] transition-colors"
                             >
-                                Membership
+                                {{ t('membership') }}
                             </Link>
 
                             <!-- Artisan Portal link -->
@@ -95,24 +98,36 @@ const showingNavigationDropdown = ref(false);
                                 class="px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-teal-900/60 text-brand-teal-300 border border-brand-teal-700/50 hover:bg-brand-teal-900 transition-colors flex items-center gap-1.5"
                             >
                                 <Briefcase class="w-3.5 h-3.5" />
-                                <span>Artisan Portal</span>
+                                <span>{{ t('artisan_portal') }}</span>
                             </Link>
 
                             <!-- Super Admin link -->
                             <Link
                                 v-if="$page.props.auth?.user?.role === 'ADMIN'"
-                                :href="route('admin.dashboard')"
+                                :href="route($page.props.auth?.admin_home_route || 'admin.dashboard')"
                                 class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500/10 text-amber-400 border border-amber-500/30 hover:bg-amber-500/20 transition-colors flex items-center gap-1.5"
                             >
                                 <ShieldAlert class="w-3.5 h-3.5" />
-                                <span>Admin Console</span>
+                                <span>{{ t('admin_console') }}</span>
+                            </Link>
+
+                            <!-- Affiliate Portal link -->
+                            <Link
+                                v-if="$page.props.auth?.is_affiliate"
+                                :href="route('affiliate.dashboard')"
+                                class="px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-orange-500/15 text-brand-orange-300 border border-brand-orange-500/30 hover:bg-brand-orange-500/25 transition-colors flex items-center gap-1.5"
+                            >
+                                <ShieldCheck class="w-3.5 h-3.5" />
+                                <span>Affiliate Portal</span>
                             </Link>
                         </div>
                     </div>
 
                     <!-- Right User Dropdown -->
-                    <div class="hidden sm:flex sm:items-center sm:ms-6">
-                        <div class="relative ms-3">
+                    <div class="hidden sm:flex sm:items-center sm:ms-6 gap-2">
+                        <LanguageSwitcher />
+
+                        <div class="relative ms-1">
                             <Dropdown align="right" width="48">
                                 <template #trigger>
                                     <button
@@ -132,24 +147,24 @@ const showingNavigationDropdown = ref(false);
                                 <template #content>
                                     <div class="p-1 bg-[#0B1117] border border-white/10 rounded-2xl shadow-2xl">
                                         <DropdownLink :href="route('profile.edit')" class="text-xs text-slate-300 hover:text-white rounded-xl">
-                                            Profile Settings
+                                            {{ t('profile_settings') }}
                                         </DropdownLink>
                                         <DropdownLink
                                             v-if="$page.props.auth.user.role === 'ARTISAN'"
                                             :href="route('artisan.dashboard')"
                                             class="text-xs text-brand-teal-300 hover:text-white rounded-xl"
                                         >
-                                            Artisan Storefront
+                                            {{ t('artisan_portal') }}
                                         </DropdownLink>
                                         <DropdownLink
                                             v-if="$page.props.auth.user.role === 'ADMIN'"
-                                            :href="route('admin.dashboard')"
+                                            :href="route($page.props.auth?.admin_home_route || 'admin.dashboard')"
                                             class="text-xs text-amber-300 hover:text-white rounded-xl"
                                         >
-                                            Admin Console
+                                            {{ t('admin_console') }}
                                         </DropdownLink>
                                         <DropdownLink :href="route('logout')" method="post" as="button" class="text-xs text-rose-400 hover:text-rose-300 rounded-xl">
-                                            Sign Out
+                                            {{ t('sign_out') }}
                                         </DropdownLink>
                                     </div>
                                 </template>
@@ -158,7 +173,8 @@ const showingNavigationDropdown = ref(false);
                     </div>
 
                     <!-- Mobile Menu Hamburger -->
-                    <div class="flex items-center sm:hidden">
+                    <div class="flex items-center gap-2 sm:hidden">
+                        <LanguageSwitcher />
                         <button
                             @click="showingNavigationDropdown = !showingNavigationDropdown"
                             class="p-2 rounded-xl text-slate-400 hover:text-white bg-white/[0.05]"
@@ -176,50 +192,57 @@ const showingNavigationDropdown = ref(false);
                     :href="route('dashboard')"
                     class="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-200 hover:bg-white/[0.05]"
                 >
-                    Dashboard
+                    {{ t('dashboard') }}
                 </Link>
                 <Link
                     :href="route('explore')"
                     class="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-200 hover:bg-white/[0.05]"
                 >
-                    Explore Directory
+                    {{ t('explore_directory') }}
                 </Link>
                 <Link
                     :href="route('bookings.index')"
                     class="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-200 hover:bg-white/[0.05]"
                 >
-                    My Bookings
+                    {{ t('bookings') }}
                 </Link>
                 <Link
                     :href="route('messages.index')"
                     class="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-200 hover:bg-white/[0.05]"
                 >
-                    Messages
+                    {{ t('messages') }}
                 </Link>
                 <Link
                     :href="route('pricing')"
                     class="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-200 hover:bg-white/[0.05]"
                 >
-                    Membership & Pricing
+                    {{ t('membership_pricing') }}
                 </Link>
                 <Link
                     v-if="$page.props.auth?.user?.role === 'ARTISAN'"
                     :href="route('artisan.dashboard')"
                     class="block px-3 py-2 rounded-xl text-sm font-semibold text-brand-teal-300 hover:bg-white/[0.05]"
                 >
-                    Artisan Storefront
+                    {{ t('artisan_portal') }}
+                </Link>
+                <Link
+                    v-if="$page.props.auth?.is_affiliate"
+                    :href="route('affiliate.dashboard')"
+                    class="block px-3 py-2 rounded-xl text-sm font-semibold text-brand-orange-300 hover:bg-white/[0.05]"
+                >
+                    Affiliate Portal
                 </Link>
                 <Link
                     v-if="$page.props.auth?.user?.role === 'ADMIN'"
-                    :href="route('admin.dashboard')"
+                    :href="route($page.props.auth?.admin_home_route || 'admin.dashboard')"
                     class="block px-3 py-2 rounded-xl text-sm font-semibold text-amber-400 hover:bg-white/[0.05]"
                 >
-                    Admin Console
+                    {{ t('admin_console') }}
                 </Link>
                 <div class="pt-2 border-t border-white/[0.08] flex items-center justify-between px-3">
                     <span class="text-xs text-slate-400">{{ $page.props.auth.user.email }}</span>
                     <Link :href="route('logout')" method="post" as="button" class="text-xs font-semibold text-rose-400">
-                        Sign Out
+                        {{ t('sign_out') }}
                     </Link>
                 </div>
             </div>

@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\ArtisanProfile;
 use App\Models\User;
 use App\Models\WaitlistEntry;
+use App\Services\AffiliateService;
+use App\Services\LocaleService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,11 +38,15 @@ class RegisteredUserController extends Controller
             'name' => 'required|string|max:150',
             'email' => 'required|string|lowercase|email|max:191|unique:'.User::class,
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'preferred_locale' => 'nullable|in:' . implode(',', array_keys(LocaleService::SUPPORTED_LOCALES)),
             'business_name' => 'nullable|string|max:150',
             'city' => 'nullable|string|max:100',
         ]);
 
         $role = $request->role === 'ARTISAN' ? 'ARTISAN' : 'CLIENT';
+        $resolvedLocale = $request->filled('preferred_locale')
+            ? strtolower($request->preferred_locale)
+            : (LocaleService::localeForCity($request->city) ?? LocaleService::resolve($request)['locale']);
 
         $user = User::create([
             'name' => $request->name,
@@ -48,6 +54,7 @@ class RegisteredUserController extends Controller
             'password' => Hash::make($request->password),
             'role' => $role,
             'preferred_currency' => 'EUR',
+            'preferred_locale' => $resolvedLocale,
             'avatar_url' => 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
         ]);
 
@@ -75,6 +82,8 @@ class RegisteredUserController extends Controller
         }
 
         event(new Registered($user));
+
+        AffiliateService::recordRegistration($user, $request);
 
         Auth::login($user);
 

@@ -1,6 +1,6 @@
 <script setup>
-import { ref, nextTick, watch, onMounted } from 'vue';
-import { Head, Link, useForm, router } from '@inertiajs/vue3';
+import { ref, nextTick, watch, onMounted, onBeforeUnmount } from 'vue';
+import { Head, Link, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { 
     MessageSquare, 
@@ -40,24 +40,41 @@ const searchQuery = ref('');
 const messagesContainer = ref(null);
 const fileInput = ref(null);
 
-const form = useForm({
-    body: '',
-    attachment: null,
-});
+const messageBody = ref('');
+const attachmentFile = ref(null);
+const isSending = ref(false);
+const sendError = ref('');
 
-const filteredConversations = ref(props.conversations);
+const localConversations = ref([...props.conversations]);
+const localMessages = ref([...props.messages]);
+const filteredConversations = ref([...props.conversations]);
+const isTabVisible = ref(typeof document === 'undefined' ? true : document.visibilityState === 'visible');
 
-watch([() => props.conversations, searchQuery], () => {
+let pollTimer = null;
+let pollAbortController = null;
+let isPolling = false;
+let isUnmounted = false;
+
+watch(() => props.conversations, (next) => {
+    localConversations.value = [...next];
+}, { deep: true });
+
+watch([() => props.activeConversationId, () => props.messages], ([, nextMessages]) => {
+    localMessages.value = [...nextMessages];
+    scrollToBottom();
+}, { deep: true });
+
+watch([localConversations, searchQuery], () => {
     if (!searchQuery.value.trim()) {
-        filteredConversations.value = props.conversations;
+        filteredConversations.value = localConversations.value;
     } else {
         const q = searchQuery.value.toLowerCase();
-        filteredConversations.value = props.conversations.filter(c => 
+        filteredConversations.value = localConversations.value.filter(c => 
             c.partner_name.toLowerCase().includes(q) ||
             (c.last_message && c.last_message.toLowerCase().includes(q))
         );
     }
-}, { immediate: true });
+}, { immediate: true, deep: true });
 
 function scrollToBottom() {
     nextTick(() => {
@@ -67,40 +84,182 @@ function scrollToBottom() {
     });
 }
 
+function getLastMessageId() {
+    if (localMessages.value.length === 0) return 0;
+    return localMessages.value[localMessages.value.length - 1].id || 0;
+}
+
+function appendUniqueMessage(incoming) {
+    if (!incoming || !incoming.id) return false;
+    const exists = localMessages.value.some(m => m.id === incoming.id);
+    if (exists) return false;
+    localMessages.value.push(incoming);
+    return true;
+}
+
+function stopPolling() {
+    if (pollTimer) {
+        clearTimeout(pollTimer);
+        pollTimer = null;
+    }
+    if (pollAbortController) {
+        pollAbortController.abort();
+        pollAbortController = null;
+    }
+}
+
+function scheduleNextPoll() {
+    if (isUnmounted || !isTabVisible.value) return;
+    if (pollTimer) clearTimeout(pollTimer);
+    pollTimer = setTimeout(() => {
+        runPoll();
+    }, 1000);
+}
+
+async function runPoll() {
+    if (isUnmounted || !isTabVisible.value || isPolling) {
+        return;
+    }
+
+    isPolling = true;
+    const requestConvoId = props.activeConversationId;
+    const afterId = requestConvoId ? getLastMessageId() : 0;
+
+    pollAbortController = new AbortController();
+
+    try {
+        const { data } = await window.axios.get(route('messages.poll'), {
+            params: {
+                conversation_id: requestConvoId || undefined,
+                after_id: afterId,
+            },
+            signal: pollAbortController.signal,
+        });
+
+        // Ignore response if user switched conversations while poll was in flight
+        if (requestConvoId === props.activeConversationId) {
+            let addedAny = false;
+            if (Array.isArray(data.new_messages)) {
+                for (const msg of data.new_messages) {
+                    if (appendUniqueMessage(msg)) {
+                        addedAny = true;
+                    }
+                }
+            }
+
+            if (Array.isArray(data.read_message_ids) && data.read_message_ids.length > 0) {
+                const readSet = new Set(data.read_message_ids);
+                for (const msg of localMessages.value) {
+                    if (msg.is_me && !msg.is_read && readSet.has(msg.id)) {
+                        msg.is_read = true;
+                    }
+                }
+            }
+
+            if (addedAny) {
+                scrollToBottom();
+            }
+        }
+
+        if (Array.isArray(data.conversations)) {
+            localConversations.value = data.conversations;
+        }
+    } catch (error) {
+        // Ignore deliberate aborts on navigation or visibility changes
+    } finally {
+        isPolling = false;
+        pollAbortController = null;
+        scheduleNextPoll();
+    }
+}
+
+function handleVisibilityChange() {
+    isTabVisible.value = document.visibilityState === 'visible';
+    if (isTabVisible.value) {
+        stopPolling();
+        runPoll();
+    } else {
+        stopPolling();
+    }
+}
+
 onMounted(() => {
     scrollToBottom();
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    if (isTabVisible.value) {
+        scheduleNextPoll();
+    }
 });
 
-watch(() => props.messages, () => {
-    scrollToBottom();
-}, { deep: true });
+onBeforeUnmount(() => {
+    isUnmounted = true;
+    stopPolling();
+    document.removeEventListener('visibilitychange', handleVisibilityChange);
+});
 
 function selectConversation(id) {
+    stopPolling();
     router.get(route('messages.index'), { conversation_id: id }, {
         preserveState: true,
         preserveScroll: true,
+        onFinish: () => {
+            scheduleNextPoll();
+        },
     });
 }
 
 function handleFileChange(event) {
     const file = event.target.files[0];
     if (file) {
-        form.attachment = file;
+        attachmentFile.value = file;
     }
 }
 
-function sendMessage() {
-    if (!props.activeConversationId) return;
-    if (!form.body.trim() && !form.attachment) return;
+async function sendMessage() {
+    if (!props.activeConversationId || isSending.value) return;
+    if (!messageBody.value.trim() && !attachmentFile.value) return;
 
-    form.post(route('messages.store', props.activeConversationId), {
-        preserveScroll: true,
-        onSuccess: () => {
-            form.reset();
-            if (fileInput.value) fileInput.value.value = '';
-            scrollToBottom();
-        },
-    });
+    isSending.value = true;
+    sendError.value = '';
+
+    const formData = new FormData();
+    if (messageBody.value.trim()) {
+        formData.append('body', messageBody.value.trim());
+    }
+    if (attachmentFile.value) {
+        formData.append('attachment', attachmentFile.value);
+    }
+
+    try {
+        const { data } = await window.axios.post(
+            route('messages.store', props.activeConversationId),
+            formData,
+            {
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'multipart/form-data',
+                },
+            }
+        );
+
+        if (data?.message) {
+            appendUniqueMessage(data.message);
+            const activeConvo = localConversations.value.find(c => c.id === props.activeConversationId);
+            if (activeConvo) {
+                activeConvo.last_message = data.message.body || 'Sent an attachment';
+                activeConvo.last_message_time = 'Just now';
+            }
+        }
+
+        messageBody.value = '';
+        attachmentFile.value = null;
+        if (fileInput.value) fileInput.value.value = '';
+        scrollToBottom();
+    } catch (error) {
+        sendError.value = error?.response?.data?.message || 'Could not send message. Please try again.';
+    } finally {
+        isSending.value = false;
+    }
 }
 </script>
 
@@ -110,7 +269,7 @@ function sendMessage() {
     <AuthenticatedLayout>
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
             <!-- Header title -->
-            <div class="mb-6 flex items-center justify-between">
+            <div class="mb-6 flex items-center justify-between gap-4">
                 <div>
                     <h1 class="text-2xl font-black tracking-tight text-white flex items-center gap-2.5">
                         <MessageSquare class="w-6 h-6 text-brand-teal-400" />
@@ -119,6 +278,18 @@ function sendMessage() {
                     <p class="text-xs text-slate-400 mt-1">
                         Direct end-to-end communication between Diaspora clients and KYC-vetted artisans.
                     </p>
+                </div>
+
+                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/10 text-[11px] font-semibold">
+                    <span
+                        :class="[
+                            'w-2 h-2 rounded-full',
+                            isTabVisible ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'
+                        ]"
+                    ></span>
+                    <span :class="isTabVisible ? 'text-emerald-300' : 'text-slate-400'">
+                        {{ isTabVisible ? 'Live Chat' : 'Paused' }}
+                    </span>
                 </div>
             </div>
 
@@ -245,7 +416,7 @@ function sendMessage() {
                         <!-- Messages Thread Scroll Area -->
                         <div ref="messagesContainer" class="flex-1 overflow-y-auto p-6 space-y-4">
                             <!-- Empty conversation start -->
-                            <div v-if="messages.length === 0" class="text-center py-12">
+                            <div v-if="localMessages.length === 0" class="text-center py-12">
                                 <div class="w-12 h-12 rounded-2xl bg-brand-teal-500/10 text-brand-teal-400 flex items-center justify-center mx-auto mb-3">
                                     <MessageSquare class="w-6 h-6" />
                                 </div>
@@ -257,7 +428,7 @@ function sendMessage() {
 
                             <!-- Messages Loop -->
                             <div
-                                v-for="msg in messages"
+                                v-for="msg in localMessages"
                                 :key="msg.id"
                                 :class="[
                                     'flex flex-col',
@@ -320,22 +491,26 @@ function sendMessage() {
                                 <!-- Text Input -->
                                 <div class="flex-1 relative">
                                     <textarea
-                                        v-model="form.body"
+                                        v-model="messageBody"
                                         rows="1"
                                         placeholder="Type your message... (Shift + Enter for new line)"
                                         class="w-full px-4 py-3 bg-white/[0.04] border border-white/10 rounded-2xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-teal-500 resize-none transition-colors max-h-32"
                                         @keydown.enter.exact.prevent="sendMessage"
                                     ></textarea>
-                                    <div v-if="form.attachment" class="text-[10px] text-brand-cyan-400 mt-1 flex items-center gap-1">
+                                    <div v-if="attachmentFile" class="text-[10px] text-brand-cyan-400 mt-1 flex items-center gap-1">
                                         <Paperclip class="w-3 h-3" />
-                                        <span>Attachment ready: {{ form.attachment.name }}</span>
+                                        <span>Attachment ready: {{ attachmentFile.name }}</span>
+                                    </div>
+                                    <div v-if="sendError" class="text-[10px] text-rose-400 mt-1 flex items-center gap-1">
+                                        <AlertCircle class="w-3 h-3" />
+                                        <span>{{ sendError }}</span>
                                     </div>
                                 </div>
 
                                 <!-- Send Button -->
                                 <button
                                     type="submit"
-                                    :disabled="form.processing || (!form.body.trim() && !form.attachment)"
+                                    :disabled="isSending || (!messageBody.trim() && !attachmentFile)"
                                     class="p-3 rounded-2xl bg-gradient-to-r from-brand-orange-500 to-amber-500 hover:from-brand-orange-600 hover:to-amber-600 text-white font-bold disabled:opacity-40 disabled:cursor-not-allowed shadow-lg transition-transform active:scale-95 flex-shrink-0"
                                 >
                                     <Send class="w-5 h-5" />

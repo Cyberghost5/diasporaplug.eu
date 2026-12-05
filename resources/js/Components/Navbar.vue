@@ -2,6 +2,8 @@
 import { ref, onMounted, onUnmounted } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
+import LanguageSwitcher from '@/Components/LanguageSwitcher.vue';
+import { useLocale } from '@/composables/useLocale';
 import { 
     Menu, 
     X, 
@@ -25,6 +27,7 @@ defineProps({
 
 const emit = defineEmits([]);
 
+const { t } = useLocale();
 const isScrolled = ref(false);
 const mobileMenuOpen = ref(false);
 
@@ -66,7 +69,7 @@ onUnmounted(() => {
                     ]"
                 >
                     <Compass class="w-3.5 h-3.5 text-brand-teal-400" />
-                    <span>Explore Directory</span>
+                    <span>{{ t('explore_directory') }}</span>
                 </Link>
 
                 <Link 
@@ -79,7 +82,7 @@ onUnmounted(() => {
                     ]"
                 >
                     <CreditCard class="w-3.5 h-3.5 text-brand-orange-400" />
-                    <span>Membership & Pricing</span>
+                    <span>{{ t('membership_pricing') }}</span>
                 </Link>
 
                 <Link 
@@ -92,18 +95,20 @@ onUnmounted(() => {
                     ]"
                 >
                     <HelpCircle class="w-3.5 h-3.5 text-brand-cyan" />
-                    <span>How It Works</span>
+                    <span>{{ t('how_it_works') }}</span>
                 </Link>
             </nav>
 
             <!-- Right: Action CTAs -->
             <div class="hidden md:flex items-center gap-3">
+                <LanguageSwitcher />
+
                 <Link
                     v-if="$page.props.auth?.user"
                     :href="route('dashboard')"
                     class="px-4 py-2 text-xs font-bold rounded-xl bg-white/[0.08] hover:bg-white/[0.12] text-white border border-white/10 transition-colors shadow-sm"
                 >
-                    Dashboard
+                    {{ t('dashboard') }}
                 </Link>
 
                 <template v-else>
@@ -112,7 +117,7 @@ onUnmounted(() => {
                         :href="route('login')"
                         class="px-3 py-2 text-xs font-semibold text-slate-300 hover:text-white transition-colors"
                     >
-                        Sign In
+                        {{ t('sign_in') }}
                     </Link>
 
                     <Link
@@ -122,20 +127,22 @@ onUnmounted(() => {
                     >
                         <span class="absolute inset-0 w-full h-full bg-white/20 transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-700"></span>
                         <Sparkles class="w-3.5 h-3.5 text-amber-200" />
-                        <span>Get Started</span>
+                        <span>{{ t('get_started') }}</span>
                     </Link>
                 </template>
             </div>
 
             <!-- Mobile Hamburger Button -->
             <div class="flex md:hidden items-center gap-2">
+                <LanguageSwitcher />
+
                 <Link
                     v-if="canRegister"
                     :href="route('register')"
                     class="px-3 py-1.5 text-xs font-bold rounded-xl bg-brand-orange-500 text-white flex items-center gap-1 shadow-md shadow-brand-orange-500/20"
                 >
                     <Sparkles class="w-3.5 h-3.5 text-amber-200" />
-                    <span>Get Started</span>
+                    <span>{{ t('get_started') }}</span>
                 </Link>
 
                 <button
@@ -160,7 +167,7 @@ onUnmounted(() => {
                 class="px-3.5 py-2.5 rounded-xl text-slate-200 hover:bg-white/[0.06] flex items-center gap-3 text-xs font-semibold"
             >
                 <Compass class="w-4 h-4 text-brand-teal-400" />
-                <span>Explore Directory</span>
+                <span>{{ t('explore_directory') }}</span>
             </Link>
 
             <Link 
@@ -169,7 +176,7 @@ onUnmounted(() => {
                 class="px-3.5 py-2.5 rounded-xl text-slate-200 hover:bg-white/[0.06] flex items-center gap-3 text-xs font-semibold"
             >
                 <CreditCard class="w-4 h-4 text-brand-orange-400" />
-                <span>Membership & Pricing</span>
+                <span>{{ t('membership_pricing') }}</span>
             </Link>
 
             <Link 
@@ -178,7 +185,7 @@ onUnmounted(() => {
                 class="px-3.5 py-2.5 rounded-xl text-slate-200 hover:bg-white/[0.06] flex items-center gap-3 text-xs font-semibold"
             >
                 <HelpCircle class="w-4 h-4 text-brand-cyan" />
-                <span>How It Works</span>
+                <span>{{ t('how_it_works') }}</span>
             </Link>
 
             <div class="pt-3 border-t border-white/[0.08] flex flex-col gap-2">
@@ -187,7 +194,7 @@ onUnmounted(() => {
                         :href="route('dashboard')"
                         class="w-full text-center py-2.5 rounded-xl bg-white/[0.08] text-white font-bold text-xs"
                     >
-                        Go to Dashboard
+                        {{ t('dashboard') }}
                     </Link>
                 </template>
                 <template v-else>
@@ -195,7 +202,7 @@ onUnmounted(() => {
                         :href="route('login')"
                         class="w-full text-center py-2.5 rounded-xl bg-white/[0.05] text-slate-200 font-semibold text-xs"
                     >
-                        Sign In
+                        {{ t('sign_in') }}
                     </Link>
                     <Link
                         v-if="canRegister"
@@ -204,7 +211,7 @@ onUnmounted(() => {
                         class="w-full py-2.5 rounded-xl bg-gradient-to-r from-brand-orange-500 to-amber-500 text-white font-black text-xs shadow-lg shadow-brand-orange-500/25 flex items-center justify-center gap-2"
                     >
                         <Sparkles class="w-4 h-4 text-amber-200" />
-                        <span>Create Free Account</span>
+                        <span>{{ t('create_free_account') }}</span>
                     </Link>
                 </template>
             </div>

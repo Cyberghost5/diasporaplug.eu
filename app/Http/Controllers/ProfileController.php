@@ -7,6 +7,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Redirect;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -29,13 +30,24 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        $validated = $request->validated();
+        $request->user()->fill($validated);
 
         if ($request->user()->isDirty('email')) {
             $request->user()->email_verified_at = null;
         }
 
         $request->user()->save();
+
+        if (array_key_exists('preferred_locale', $validated)) {
+            if (empty($validated['preferred_locale'])) {
+                $request->session()->forget('locale');
+                Cookie::queue(Cookie::forget('dp_locale'));
+            } else {
+                $request->session()->put('locale', $validated['preferred_locale']);
+                Cookie::queue('dp_locale', $validated['preferred_locale'], 60 * 24 * 365);
+            }
+        }
 
         return Redirect::route('profile.edit');
     }

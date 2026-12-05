@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
+import { useLocale } from '@/composables/useLocale';
 import { 
     Search, 
     Sparkles, 
@@ -29,6 +30,8 @@ import {
     Car,
     Home
 } from 'lucide-vue-next';
+
+const { t } = useLocale();
 
 const props = defineProps({
     categories: {
@@ -89,7 +92,7 @@ const faqs = [
     },
     {
         q: "What listing plans are available for Artisans & Businesses?",
-        a: "Artisans can choose between Standard Vendor (€4.99/mo or €44.99/yr) and Pro Business (€9.99/mo or €89.99/yr) for featured top placement and a Verified Pro badge. Monthly vendor plans include a 3-day free trial plus 30% off your first 3 months!",
+        a: "Artisans can choose between Standard Vendor (€2.99/mo or €26.99/yr) and Pro Business (€4.99/mo or €44.99/yr) for featured top placement and a Verified Pro badge. Monthly vendor plans include a 3-day free trial plus 30% off your first 3 months!",
     },
 ];
 
@@ -132,20 +135,20 @@ const categoryIcons = {
                             </span>
                             <span class="font-semibold text-white">The Diaspora Service Club</span>
                             <span class="text-slate-400">•</span>
-                            <span class="text-brand-cyan font-medium">Europe, Africa & Worldwide</span>
+                            <span class="text-brand-cyan font-medium">{{ t('hero_eyebrow_place') }}</span>
                         </div>
 
                         <!-- Main Headline -->
                         <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-[1.1] font-display">
-                            Trusted Artisans.
+                            {{ t('hero_title_1') }}
                             <br class="hidden sm:inline" />
-                            <span class="gradient-text-orange">Free to Connect.</span>
-                            <span class="gradient-text-teal"> Built for Trust.</span>
+                            <span class="gradient-text-orange">{{ t('hero_title_2') }}</span>
+                            <span class="gradient-text-teal"> {{ t('hero_title_3') }}</span>
                         </h1>
 
                         <!-- Subheading -->
                         <p class="mt-6 text-base sm:text-lg text-slate-300 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
-                            Stop taking chances on unverified WhatsApp referrals. Discover KYC-vetted African and Caribbean native cooks, master barbers, bespoke tailors, logistics, and skilled craftsmen with <strong class="text-white">100% Escrow Payment Protection</strong>.
+                            {{ t('hero_subtitle') }} <strong class="text-white">{{ t('hero_escrow_bold') }}</strong>.
                         </p>
 
                         <!-- Interactive Search Bar -->
@@ -157,7 +160,7 @@ const categoryIcons = {
                                     <input 
                                         v-model="searchCity"
                                         type="text" 
-                                        placeholder="City (e.g., Paris, London, Berlin)" 
+                                        :placeholder="t('hero_search_placeholder')" 
                                         class="w-full pl-10 pr-3 py-2.5 rounded-xl bg-white/[0.04] border-0 text-white placeholder-slate-400 text-sm focus:ring-1 focus:ring-brand-orange-500"
                                     />
                                 </div>
@@ -168,7 +171,7 @@ const categoryIcons = {
                                         v-model="searchCategory"
                                         class="w-full py-2.5 px-3 rounded-xl bg-[#111A22] border-0 text-white text-sm focus:ring-1 focus:ring-brand-orange-500"
                                     >
-                                        <option value="all">All Services</option>
+                                        <option value="all">{{ t('hero_all_services') }}</option>
                                         <option v-for="cat in categories" :key="cat.slug" :value="cat.slug">
                                             {{ cat.name }}
                                         </option>
@@ -181,7 +184,7 @@ const categoryIcons = {
                                     class="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 to-amber-500 hover:from-brand-orange-600 hover:to-orange-500 shadow-lg shadow-brand-orange-500/25 transition-all flex items-center justify-center gap-1.5 whitespace-nowrap"
                                 >
                                     <Search class="w-4 h-4" />
-                                    <span>Find</span>
+                                    <span>{{ t('hero_find') }}</span>
                                 </button>
                             </form>
                         </div>
@@ -197,7 +200,7 @@ const categoryIcons = {
                                 </div>
                                 <div>
                                     <span class="font-bold text-white">{{ waitlistCount }}+ joined</span>
-                                    <span class="block text-[11px] text-slate-400">Community Members</span>
+                                    <span class="block text-[11px] text-slate-400">{{ t('hero_community_members') }}</span>
                                 </div>
                             </div>
 
@@ -208,14 +211,14 @@ const categoryIcons = {
                                     <Star v-for="i in 5" :key="i" class="w-3.5 h-3.5 fill-current" />
                                 </div>
                                 <span class="font-bold text-white">4.97 / 5.0</span>
-                                <span>Quality Score</span>
+                                <span>{{ t('hero_quality_score') }}</span>
                             </div>
 
                             <div class="h-6 w-px bg-white/10 hidden sm:block"></div>
 
                             <div class="flex items-center gap-1.5 text-brand-teal-300">
                                 <ShieldCheck class="w-4 h-4" />
-                                <span>100% ID Verified</span>
+                                <span>{{ t('hero_id_verified') }}</span>
                             </div>
                         </div>
                     </div>
@@ -459,9 +462,18 @@ const categoryIcons = {
                             />
                             <div class="absolute inset-0 bg-gradient-to-t from-[#0B1117] via-transparent to-transparent"></div>
                             
-                            <!-- Category Pill -->
-                            <div class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-[11px] font-semibold text-white">
-                                {{ artisan.category_name }}
+                            <!-- Category & Pro Pill -->
+                            <div class="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
+                                <span class="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-[11px] font-semibold text-white">
+                                    {{ artisan.category_name }}
+                                </span>
+                                <span
+                                    v-if="artisan.is_pro"
+                                    class="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-[9px] font-black tracking-wide text-slate-950 shadow-md ring-1 ring-amber-200/70 inline-flex items-center gap-1"
+                                >
+                                    <Sparkles class="w-2.5 h-2.5" />
+                                    <span>PRO BUSINESS</span>
+                                </span>
                             </div>
 
                             <!-- Rating -->

@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { Head, Link, useForm, router } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import { 
@@ -14,7 +14,10 @@ import {
     Mail, 
     Building,
     Calendar,
-    ExternalLink
+    ExternalLink,
+    Download,
+    Maximize2,
+    AlertTriangle
 } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -33,6 +36,7 @@ const props = defineProps({
 });
 
 const inspectorArtisan = ref(null);
+const previewDocument = ref(null);
 const rejectModalArtisan = ref(null);
 
 const rejectForm = useForm({
@@ -41,7 +45,37 @@ const rejectForm = useForm({
 
 const openInspector = (artisan) => {
     inspectorArtisan.value = artisan;
+    previewDocument.value = null;
 };
+
+const uploadedDocCount = (artisan) => {
+    let count = 0;
+    if (artisan.kyc_id_document) count += 1;
+    if (artisan.kyc_address_document) count += 1;
+    return count;
+};
+
+const inspectorDocuments = computed(() => {
+    if (!inspectorArtisan.value) return [];
+    return [
+        {
+            key: 'id',
+            title: '1. Government ID / Passport',
+            verifiedLabel: 'Identity Document Submitted',
+            icon: FileText,
+            iconClass: 'text-brand-orange-400',
+            doc: inspectorArtisan.value.kyc_id_document,
+        },
+        {
+            key: 'address',
+            title: '2. Proof of EU Address',
+            verifiedLabel: 'Residential Address Proof Submitted',
+            icon: Building,
+            iconClass: 'text-brand-teal-400',
+            doc: inspectorArtisan.value.kyc_address_document,
+        },
+    ];
+});
 
 const approveArtisan = (artisan) => {
     if (confirm(`Approve KYC verification for ${artisan.business_name}? This will mark their profile as verified and enable full marketplace bookings.`)) {
@@ -202,7 +236,7 @@ const changeFilter = (status) => {
                                         class="px-2.5 py-1 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-brand-cyan-400 text-xs font-semibold flex items-center gap-1 transition-colors"
                                     >
                                         <Eye class="w-3.5 h-3.5" />
-                                        <span>Inspect (2 files)</span>
+                                        <span>Inspect ({{ uploadedDocCount(artisan) }} / 2 files)</span>
                                     </button>
                                 </td>
 
@@ -252,7 +286,7 @@ const changeFilter = (status) => {
 
         <!-- Document Inspector Modal -->
         <div v-if="inspectorArtisan" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
-            <div class="w-full max-w-2xl p-6 sm:p-8 rounded-3xl bg-[#0B1117] border border-white/10 shadow-2xl space-y-6">
+            <div class="w-full max-w-4xl max-h-[90vh] overflow-y-auto p-6 sm:p-8 rounded-3xl bg-[#0B1117] border border-white/10 shadow-2xl space-y-6">
                 <div class="flex items-center justify-between">
                     <div>
                         <h3 class="text-lg font-black text-white">KYC Document Verification Dossier</h3>
@@ -263,45 +297,103 @@ const changeFilter = (status) => {
                     </button>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <!-- Document 1: Government ID -->
-                    <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-3">
-                        <div class="flex items-center justify-between">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div
+                        v-for="item in inspectorDocuments"
+                        :key="item.key"
+                        class="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-3 flex flex-col"
+                    >
+                        <div class="flex items-center justify-between gap-2">
                             <span class="text-xs font-bold text-white flex items-center gap-1.5">
-                                <FileText class="w-4 h-4 text-brand-orange-400" />
-                                <span>1. Government ID / Passport</span>
+                                <component :is="item.icon" :class="['w-4 h-4', item.iconClass]" />
+                                <span>{{ item.title }}</span>
+                            </span>
+                            <span
+                                v-if="item.doc"
+                                class="px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/10 text-[10px] font-bold uppercase text-slate-300"
+                            >
+                                {{ item.doc.extension || 'FILE' }}
                             </span>
                         </div>
-                        <div class="h-32 rounded-xl bg-black/40 border border-dashed border-white/10 flex flex-col items-center justify-center p-4 text-center">
-                            <FileText class="w-8 h-8 text-slate-500 mb-1" />
-                            <span class="text-[11px] text-slate-300 font-mono truncate max-w-full">
-                                {{ inspectorArtisan.kyc_document_path || 'passport_scan.pdf' }}
-                            </span>
-                        </div>
-                        <div class="text-[10px] text-emerald-400 font-semibold flex items-center gap-1">
-                            <ShieldCheck class="w-3.5 h-3.5" />
-                            <span>SHA-256 Checksum Verified</span>
-                        </div>
-                    </div>
 
-                    <!-- Document 2: Proof of Address -->
-                    <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-3">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-white flex items-center gap-1.5">
-                                <Building class="w-4 h-4 text-brand-teal-400" />
-                                <span>2. Proof of EU Address</span>
-                            </span>
-                        </div>
-                        <div class="h-32 rounded-xl bg-black/40 border border-dashed border-white/10 flex flex-col items-center justify-center p-4 text-center">
-                            <Building class="w-8 h-8 text-slate-500 mb-1" />
-                            <span class="text-[11px] text-slate-300 font-mono truncate max-w-full">
-                                {{ inspectorArtisan.proof_of_address_path || 'utility_bill_europe.pdf' }}
-                            </span>
-                        </div>
-                        <div class="text-[10px] text-emerald-400 font-semibold flex items-center gap-1">
-                            <ShieldCheck class="w-3.5 h-3.5" />
-                            <span>European Municipality Validated</span>
-                        </div>
+                        <!-- Uploaded & Available Preview -->
+                        <template v-if="item.doc && item.doc.exists">
+                            <div class="relative h-64 rounded-xl bg-black/50 border border-white/10 overflow-hidden flex items-center justify-center group">
+                                <img
+                                    v-if="item.doc.is_image"
+                                    :src="item.doc.view_url"
+                                    :alt="item.title"
+                                    @click="previewDocument = item"
+                                    class="w-full h-full object-contain cursor-zoom-in"
+                                />
+                                <iframe
+                                    v-else-if="item.doc.is_pdf"
+                                    :src="item.doc.view_url"
+                                    :title="item.title"
+                                    class="w-full h-full bg-white"
+                                />
+                                <div v-else class="text-center p-4">
+                                    <FileText class="w-8 h-8 text-slate-400 mx-auto mb-1" />
+                                    <span class="text-[11px] text-slate-300 font-mono break-all">{{ item.doc.name }}</span>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between gap-2 text-[11px] text-slate-400">
+                                <span class="font-mono truncate" :title="item.doc.name">{{ item.doc.name }}</span>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-2 pt-1 mt-auto">
+                                <button
+                                    type="button"
+                                    @click="previewDocument = item"
+                                    class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-white transition-colors"
+                                >
+                                    <Maximize2 class="w-3.5 h-3.5 text-brand-cyan-400" />
+                                    <span>View Large</span>
+                                </button>
+                                <a
+                                    :href="item.doc.view_url"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-slate-200 transition-colors"
+                                    title="Open in new tab"
+                                >
+                                    <ExternalLink class="w-3.5 h-3.5" />
+                                    <span>Open Tab</span>
+                                </a>
+                                <a
+                                    :href="item.doc.download_url"
+                                    class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-brand-teal-600/25 hover:bg-brand-teal-600/40 border border-brand-teal-500/40 text-xs font-bold text-brand-teal-200 transition-colors"
+                                >
+                                    <Download class="w-3.5 h-3.5" />
+                                    <span>Download</span>
+                                </a>
+                            </div>
+
+                            <div class="text-[10px] text-emerald-400 font-semibold flex items-center gap-1">
+                                <ShieldCheck class="w-3.5 h-3.5" />
+                                <span>{{ item.verifiedLabel }}</span>
+                            </div>
+                        </template>
+
+                        <!-- Path stored in DB but file missing from storage -->
+                        <template v-else-if="item.doc && !item.doc.exists">
+                            <div class="h-44 rounded-xl bg-amber-500/5 border border-dashed border-amber-500/30 flex flex-col items-center justify-center p-4 text-center">
+                                <AlertTriangle class="w-7 h-7 text-amber-400 mb-2" />
+                                <span class="text-xs font-semibold text-amber-300">File not found in storage</span>
+                                <span class="text-[11px] text-slate-400 font-mono truncate max-w-full mt-1">
+                                    {{ item.doc.name }}
+                                </span>
+                            </div>
+                        </template>
+
+                        <!-- Not uploaded yet -->
+                        <template v-else>
+                            <div class="h-44 rounded-xl bg-black/40 border border-dashed border-white/10 flex flex-col items-center justify-center p-4 text-center">
+                                <component :is="item.icon" class="w-8 h-8 text-slate-600 mb-1" />
+                                <span class="text-xs text-slate-400 font-medium">No document uploaded yet</span>
+                            </div>
+                        </template>
                     </div>
                 </div>
 
@@ -336,6 +428,62 @@ const changeFilter = (status) => {
                     >
                         Approve & Verify
                     </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Full-Screen Document Preview Modal -->
+        <div v-if="previewDocument && previewDocument.doc" class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md">
+            <div class="w-full max-w-5xl h-[88vh] flex flex-col rounded-3xl bg-[#0B1117] border border-white/10 shadow-2xl overflow-hidden">
+                <div class="flex items-center justify-between gap-4 px-6 py-4 border-b border-white/10 bg-[#070D12]">
+                    <div class="min-w-0">
+                        <h4 class="text-sm font-bold text-white truncate">{{ previewDocument.title }}</h4>
+                        <p class="text-[11px] text-slate-400 font-mono truncate">{{ previewDocument.doc.name }}</p>
+                    </div>
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        <a
+                            :href="previewDocument.doc.view_url"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-slate-200 transition-colors"
+                        >
+                            <ExternalLink class="w-3.5 h-3.5" />
+                            <span>Open in New Tab</span>
+                        </a>
+                        <a
+                            :href="previewDocument.doc.download_url"
+                            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-brand-teal-600/30 hover:bg-brand-teal-600/45 border border-brand-teal-500/40 text-xs font-bold text-brand-teal-200 transition-colors"
+                        >
+                            <Download class="w-3.5 h-3.5" />
+                            <span>Download</span>
+                        </a>
+                        <button
+                            type="button"
+                            @click="previewDocument = null"
+                            class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/[0.06]"
+                        >
+                            <X class="w-5 h-5" />
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex-1 bg-black/60 flex items-center justify-center p-4 overflow-auto">
+                    <img
+                        v-if="previewDocument.doc.is_image"
+                        :src="previewDocument.doc.view_url"
+                        :alt="previewDocument.title"
+                        class="max-w-full max-h-full object-contain rounded-xl shadow-2xl"
+                    />
+                    <iframe
+                        v-else-if="previewDocument.doc.is_pdf"
+                        :src="previewDocument.doc.view_url"
+                        :title="previewDocument.title"
+                        class="w-full h-full rounded-xl bg-white"
+                    />
+                    <div v-else class="text-center space-y-3">
+                        <FileText class="w-12 h-12 text-slate-400 mx-auto" />
+                        <p class="text-xs text-slate-300">Inline preview is unavailable for this format. Use the buttons above to open or download.</p>
+                    </div>
                 </div>
             </div>
         </div>

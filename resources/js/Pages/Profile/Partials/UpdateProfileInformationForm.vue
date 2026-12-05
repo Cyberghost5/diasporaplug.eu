@@ -3,6 +3,7 @@ import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
+import { useLocale } from '@/composables/useLocale';
 import { Link, useForm, usePage } from '@inertiajs/vue3';
 
 defineProps({
@@ -15,10 +16,12 @@ defineProps({
 });
 
 const user = usePage().props.auth.user;
+const { localeMeta, t } = useLocale();
 
 const form = useForm({
     name: user.name,
     email: user.email,
+    preferred_locale: user.preferred_locale ?? '',
 });
 </script>
 
@@ -67,6 +70,27 @@ const form = useForm({
                 />
 
                 <InputError class="mt-2" :message="form.errors.email" />
+            </div>
+
+            <div>
+                <InputLabel for="preferred_locale" :value="t('preferred_language')" />
+
+                <select
+                    id="preferred_locale"
+                    v-model="form.preferred_locale"
+                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:focus:border-indigo-600 dark:focus:ring-indigo-600"
+                >
+                    <option value="">{{ t('reset_to_location') }}</option>
+                    <option
+                        v-for="lang in localeMeta.supported"
+                        :key="lang.code"
+                        :value="lang.code"
+                    >
+                        {{ lang.flag }} {{ lang.native }} ({{ lang.label }})
+                    </option>
+                </select>
+
+                <InputError class="mt-2" :message="form.errors.preferred_locale" />
             </div>
 
             <div v-if="mustVerifyEmail && user.email_verified_at === null">

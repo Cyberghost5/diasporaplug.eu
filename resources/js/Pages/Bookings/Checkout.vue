@@ -107,6 +107,13 @@ const submitBooking = () => {
                         </p>
                     </div>
 
+                    <div
+                        v-if="form.errors.gateway || $page.props.errors?.gateway"
+                        class="p-4 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-xs font-semibold text-rose-300"
+                    >
+                        {{ form.errors.gateway || $page.props.errors?.gateway }}
+                    </div>
+
                     <form @submit.prevent="submitBooking" class="space-y-5">
                         <!-- Date & Time -->
                         <div>
@@ -245,13 +252,13 @@ const submitBooking = () => {
 
                         <div class="flex justify-between items-center text-slate-300">
                             <div class="flex items-center gap-1.5">
-                                <span>Platform Escrow Fee</span>
+                                <span>Platform Escrow Fee ({{ pricing.platform_fee_percent ?? 0 }}%)</span>
                                 <span v-if="pricing.is_subscriber" class="text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-400 font-bold">
                                     0% VIP
                                 </span>
                             </div>
-                            <span :class="pricing.is_subscriber ? 'text-emerald-400 font-bold' : 'text-white font-bold'">
-                                {{ pricing.is_subscriber ? '€0 (Waived)' : `€${pricing.platform_fee}` }}
+                            <span :class="(pricing.is_subscriber || pricing.platform_fee === 0) ? 'text-emerald-400 font-bold' : 'text-white font-bold'">
+                                {{ pricing.is_subscriber ? '€0 (Waived)' : (pricing.platform_fee === 0 ? '€0 (Free)' : `€${pricing.platform_fee}`) }}
                             </span>
                         </div>
 

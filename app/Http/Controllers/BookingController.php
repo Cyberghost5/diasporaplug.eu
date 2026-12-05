@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\PaymentGatewayException;
 use App\Models\Booking;
 use App\Models\PlatformSetting;
 use App\Models\Service;
@@ -67,7 +68,13 @@ class BookingController extends Controller
             'gateway' => 'nullable|string|in:STRIPE,PAYSTACK,FLUTTERWAVE',
         ]);
 
-        $booking = $this->escrowService->createBooking(Auth::user(), $validated);
+        try {
+            $booking = $this->escrowService->createBooking(Auth::user(), $validated);
+        } catch (PaymentGatewayException $e) {
+            return redirect()->back()->withInput()->withErrors([
+                'gateway' => $e->getMessage(),
+            ]);
+        }
 
         if (!empty($booking->requires_redirect) && !empty($booking->redirect_url)) {
             return Inertia::location($booking->redirect_url);
@@ -166,7 +173,13 @@ class BookingController extends Controller
             ->where('client_id', Auth::id())
             ->firstOrFail();
 
-        $this->escrowService->completeBooking($booking);
+        try {
+            $this->escrowService->completeBooking($booking);
+        } catch (PaymentGatewayException $e) {
+            return redirect()->back()->withErrors([
+                'gateway' => $e->getMessage(),
+            ]);
+        }
 
         return redirect()->back()->with('status', 'Service marked complete! Escrow funds released to artisan.');
     }

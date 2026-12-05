@@ -6,8 +6,10 @@ use App\Models\ArtisanProfile;
 use App\Models\Booking;
 use App\Models\Conversation;
 use App\Models\Message;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -20,24 +22,7 @@ class ChatController extends Controller
     public function index(Request $request): Response
     {
         $user = Auth::user();
-        $artisanProfile = $user->artisanProfile;
-
-        // Fetch all conversations where user is client or artisan
-        $conversations = Conversation::with([
-            'client',
-            'artisanProfile.user',
-            'booking.service',
-            'messages' => fn($q) => $q->latest()->limit(1),
-        ])
-        ->where(function ($query) use ($user, $artisanProfile) {
-            $query->where('client_id', $user->id);
-            if ($artisanProfile) {
-                $query->orWhere('artisan_profile_id', $artisanProfile->id);
-            }
-        })
-        ->orderByDesc('last_message_at')
-        ->orderByDesc('updated_at')
-        ->get();
+        $conversations = $this->fetchUserConversations($user);
 
         $selectedConversationId = $request->query('conversation_id');
         $activeConversation = null;
@@ -53,67 +38,17 @@ class ChatController extends Controller
 
         $activeMessages = [];
         if ($activeConversation) {
-            // Mark unread messages as read
-            Message::where('conversation_id', $activeConversation->id)
-                ->where('sender_id', '!=', $user->id)
-                ->whereNull('read_at')
-                ->update(['read_at' => now()]);
+            $this->markIncomingAsRead($activeConversation->id, $user->id);
 
-            $activeMessages = Message::with('sender')
+            $activeMessages = Message::with('sender:id,name,avatar_url')
                 ->where('conversation_id', $activeConversation->id)
-                ->orderBy('created_at', 'asc')
+                ->orderBy('id', 'asc')
                 ->get()
-                ->map(fn($m) => [
-                    'id' => $m->id,
-                    'sender_id' => $m->sender_id,
-                    'sender_name' => $m->sender?->name ?? 'User',
-                    'sender_avatar' => $m->sender?->avatar_url,
-                    'is_me' => $m->sender_id === $user->id,
-                    'body' => $m->body,
-                    'attachment_url' => $m->attachment_url,
-                    'created_at' => $m->created_at->format('H:i, M j'),
-                    'is_read' => $m->read_at !== null,
-                ]);
+                ->map(fn($m) => $this->formatMessage($m, $user));
         }
 
-        $formattedConversations = $conversations->map(function ($c) use ($user) {
-            $isClient = $c->client_id === $user->id;
-            $partnerName = $isClient 
-                ? ($c->artisanProfile?->business_name ?? $c->artisanProfile?->user?->name ?? 'Artisan')
-                : ($c->client?->name ?? 'Client');
-
-            $partnerAvatar = $isClient
-                ? ($c->artisanProfile?->avatar_url ?? $c->artisanProfile?->user?->avatar_url)
-                : $c->client?->avatar_url;
-
-            $lastMsg = $c->messages->first();
-
-            $unreadCount = Message::where('conversation_id', $c->id)
-                ->where('sender_id', '!=', $user->id)
-                ->whereNull('read_at')
-                ->count();
-
-            return [
-                'id' => $c->id,
-                'partner_name' => $partnerName,
-                'partner_avatar' => $partnerAvatar,
-                'partner_role' => $isClient ? 'Artisan Provider' : 'Client',
-                'artisan_slug' => $c->artisanProfile?->slug,
-                'last_message' => $lastMsg ? $lastMsg->body : 'Conversation started',
-                'last_message_time' => $c->last_message_at ? $c->last_message_at->diffForHumans() : $c->created_at->diffForHumans(),
-                'unread_count' => $unreadCount,
-                'booking' => $c->booking ? [
-                    'id' => $c->booking->id,
-                    'reference' => $c->booking->booking_reference,
-                    'service_title' => $c->booking->service?->title ?? 'Custom Booking',
-                    'status' => $c->booking->status,
-                    'total_amount' => $c->booking->total_amount,
-                ] : null,
-            ];
-        });
-
         return Inertia::render('Messages/Index', [
-            'conversations' => $formattedConversations,
+            'conversations' => $this->formatConversationsList($conversations, $user),
             'activeConversationId' => $activeConversation?->id,
             'activeConversation' => $activeConversation ? [
                 'id' => $activeConversation->id,
@@ -132,6 +67,53 @@ class ChatController extends Controller
                 ] : null,
             ] : null,
             'messages' => $activeMessages,
+        ]);
+    }
+
+    /**
+     * Lightweight JSON polling endpoint invoked every second while on the chat screen.
+     */
+    public function poll(Request $request): JsonResponse
+    {
+        $user = Auth::user();
+        $conversationId = (int) $request->query('conversation_id', 0);
+        $afterId = max(0, (int) $request->query('after_id', 0));
+
+        $newMessages = [];
+        $readMessageIds = [];
+
+        if ($conversationId > 0) {
+            $conversation = Conversation::with('artisanProfile:id,user_id')->find($conversationId);
+
+            if (! $conversation || ! $this->userCanAccessConversation($user, $conversation)) {
+                abort(403, 'Unauthorized conversation access.');
+            }
+
+            $this->markIncomingAsRead($conversation->id, $user->id);
+
+            $newMessages = Message::with('sender:id,name,avatar_url')
+                ->where('conversation_id', $conversation->id)
+                ->where('id', '>', $afterId)
+                ->orderBy('id', 'asc')
+                ->get()
+                ->map(fn($m) => $this->formatMessage($m, $user))
+                ->values();
+
+            $readMessageIds = Message::where('conversation_id', $conversation->id)
+                ->where('sender_id', $user->id)
+                ->whereNotNull('read_at')
+                ->orderByDesc('id')
+                ->limit(100)
+                ->pluck('id')
+                ->values();
+        }
+
+        $conversations = $this->fetchUserConversations($user);
+
+        return response()->json([
+            'new_messages' => $newMessages,
+            'read_message_ids' => $readMessageIds,
+            'conversations' => $this->formatConversationsList($conversations, $user),
         ]);
     }
 
@@ -202,15 +184,11 @@ class ChatController extends Controller
     /**
      * Send a message inside a conversation.
      */
-    public function store(Request $request, Conversation $conversation): RedirectResponse
+    public function store(Request $request, Conversation $conversation): RedirectResponse|JsonResponse
     {
         $user = Auth::user();
 
-        // Check authorization: user must be client or artisan owner
-        $isClient = $conversation->client_id === $user->id;
-        $isArtisan = $conversation->artisanProfile?->user_id === $user->id;
-
-        if (! $isClient && ! $isArtisan) {
+        if (! $this->userCanAccessConversation($user, $conversation)) {
             abort(403, 'Unauthorized conversation access.');
         }
 
@@ -220,6 +198,13 @@ class ChatController extends Controller
         ]);
 
         if (empty($validated['body']) && ! $request->hasFile('attachment')) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => 'Message body or attachment required.',
+                    'errors' => ['body' => ['Message body or attachment required.']],
+                ], 422);
+            }
+
             return redirect()->back()->withErrors(['body' => 'Message body or attachment required.']);
         }
 
@@ -229,7 +214,7 @@ class ChatController extends Controller
             $attachmentUrl = '/storage/' . $path;
         }
 
-        Message::create([
+        $message = Message::create([
             'conversation_id' => $conversation->id,
             'sender_id' => $user->id,
             'body' => $validated['body'] ?? null,
@@ -238,7 +223,110 @@ class ChatController extends Controller
 
         $conversation->update(['last_message_at' => now()]);
 
+        if ($request->expectsJson()) {
+            $message->load('sender:id,name,avatar_url');
+
+            return response()->json([
+                'message' => $this->formatMessage($message, $user),
+            ], 201);
+        }
+
         return redirect()->route('messages.index', ['conversation_id' => $conversation->id])
             ->with('status', 'Message sent.');
+    }
+
+    protected function userCanAccessConversation($user, Conversation $conversation): bool
+    {
+        return $conversation->client_id === $user->id
+            || $conversation->artisanProfile?->user_id === $user->id;
+    }
+
+    protected function markIncomingAsRead(int $conversationId, int $userId): void
+    {
+        Message::where('conversation_id', $conversationId)
+            ->where('sender_id', '!=', $userId)
+            ->whereNull('read_at')
+            ->update(['read_at' => now()]);
+    }
+
+    protected function fetchUserConversations($user): Collection
+    {
+        $artisanProfile = $user->artisanProfile;
+
+        return Conversation::with([
+            'client:id,name,avatar_url',
+            'artisanProfile:id,user_id,business_name,slug,city,avatar_url',
+            'artisanProfile.user:id,name,avatar_url',
+            'booking.service:id,title',
+            'messages' => fn($q) => $q->latest()->limit(1),
+        ])
+            ->where(function ($query) use ($user, $artisanProfile) {
+                $query->where('client_id', $user->id);
+                if ($artisanProfile) {
+                    $query->orWhere('artisan_profile_id', $artisanProfile->id);
+                }
+            })
+            ->orderByDesc('last_message_at')
+            ->orderByDesc('updated_at')
+            ->get();
+    }
+
+    protected function formatConversationsList(Collection $conversations, $user): Collection
+    {
+        $convoIds = $conversations->pluck('id');
+        $unreadCounts = $convoIds->isEmpty()
+            ? collect()
+            : Message::selectRaw('conversation_id, COUNT(*) as unread_count')
+                ->whereIn('conversation_id', $convoIds)
+                ->where('sender_id', '!=', $user->id)
+                ->whereNull('read_at')
+                ->groupBy('conversation_id')
+                ->pluck('unread_count', 'conversation_id');
+
+        return $conversations->map(function ($c) use ($user, $unreadCounts) {
+            $isClient = $c->client_id === $user->id;
+            $partnerName = $isClient
+                ? ($c->artisanProfile?->business_name ?? $c->artisanProfile?->user?->name ?? 'Artisan')
+                : ($c->client?->name ?? 'Client');
+
+            $partnerAvatar = $isClient
+                ? ($c->artisanProfile?->avatar_url ?? $c->artisanProfile?->user?->avatar_url)
+                : $c->client?->avatar_url;
+
+            $lastMsg = $c->messages->first();
+
+            return [
+                'id' => $c->id,
+                'partner_name' => $partnerName,
+                'partner_avatar' => $partnerAvatar,
+                'partner_role' => $isClient ? 'Artisan Provider' : 'Client',
+                'artisan_slug' => $c->artisanProfile?->slug,
+                'last_message' => $lastMsg ? ($lastMsg->body ?: 'Sent an attachment') : 'Conversation started',
+                'last_message_time' => $c->last_message_at ? $c->last_message_at->diffForHumans() : $c->created_at->diffForHumans(),
+                'unread_count' => (int) ($unreadCounts[$c->id] ?? 0),
+                'booking' => $c->booking ? [
+                    'id' => $c->booking->id,
+                    'reference' => $c->booking->booking_reference,
+                    'service_title' => $c->booking->service?->title ?? 'Custom Booking',
+                    'status' => $c->booking->status,
+                    'total_amount' => $c->booking->total_amount,
+                ] : null,
+            ];
+        })->values();
+    }
+
+    protected function formatMessage(Message $message, $user): array
+    {
+        return [
+            'id' => $message->id,
+            'sender_id' => $message->sender_id,
+            'sender_name' => $message->sender?->name ?? 'User',
+            'sender_avatar' => $message->sender?->avatar_url,
+            'is_me' => $message->sender_id === $user->id,
+            'body' => $message->body,
+            'attachment_url' => $message->attachment_url,
+            'created_at' => $message->created_at->format('H:i, M j'),
+            'is_read' => $message->read_at !== null,
+        ];
     }
 }

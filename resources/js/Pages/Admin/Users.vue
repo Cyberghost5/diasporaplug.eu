@@ -11,7 +11,8 @@ import {
     Crown, 
     Briefcase, 
     User,
-    CheckCircle2
+    CheckCircle2,
+    Eye
 } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -117,17 +118,22 @@ const toggleSuspension = (user) => {
                                 </td>
                             </tr>
 
-                            <tr v-for="user in users.data" :key="user.id" class="hover:bg-white/[0.02]">
+                            <tr
+                                v-for="user in users.data"
+                                :key="user.id"
+                                @click="router.visit(route('admin.users.show', user.id))"
+                                class="hover:bg-white/[0.04] cursor-pointer transition-colors group"
+                            >
                                 <td class="p-4">
-                                    <div class="flex items-center gap-3">
+                                    <Link :href="route('admin.users.show', user.id)" @click.stop class="flex items-center gap-3">
                                         <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-brand-orange-500/20 to-brand-teal-500/20 text-white font-bold flex items-center justify-center text-xs border border-white/10">
                                             {{ user.name.charAt(0) }}
                                         </div>
                                         <div>
-                                            <div class="font-bold text-white">{{ user.name }}</div>
+                                            <div class="font-bold text-white group-hover:text-amber-300 transition-colors">{{ user.name }}</div>
                                             <div class="text-[11px] text-slate-400">{{ user.email }}</div>
                                         </div>
-                                    </div>
+                                    </Link>
                                 </td>
 
                                 <td class="p-4">
@@ -142,7 +148,7 @@ const toggleSuspension = (user) => {
                                         <Briefcase v-if="user.role === 'ARTISAN'" class="w-3 h-3" />
                                         <ShieldCheck v-else-if="user.role === 'ADMIN'" class="w-3 h-3" />
                                         <User v-else class="w-3 h-3" />
-                                        <span>{{ user.role }}</span>
+                                        <span>{{ user.role === 'ADMIN' && user.admin_role_name ? user.admin_role_name : user.role }}</span>
                                     </span>
                                 </td>
 
@@ -155,14 +161,16 @@ const toggleSuspension = (user) => {
                                 </td>
 
                                 <td class="p-4">
-                                    <span 
-                                        v-if="user.has_active_subscription"
-                                        class="px-2 py-0.5 rounded-md bg-brand-orange-500/15 border border-brand-orange-500/30 text-brand-orange-400 text-[10px] font-bold inline-flex items-center gap-1"
-                                    >
-                                        <Crown class="w-3 h-3" />
-                                        <span>Founding Member</span>
-                                    </span>
-                                    <span v-else class="text-slate-500 text-[11px]">Free Explorer</span>
+                                    <div v-if="user.has_active_subscription" class="space-y-0.5">
+                                        <span class="px-2 py-0.5 rounded-md bg-brand-orange-500/15 border border-brand-orange-500/30 text-brand-orange-400 text-[10px] font-bold inline-flex items-center gap-1">
+                                            <Crown class="w-3 h-3" />
+                                            <span>{{ user.subscription_tier_name }}</span>
+                                        </span>
+                                        <div v-if="user.subscription_expires_at" class="text-[10px] text-slate-400">
+                                            Exp: {{ user.subscription_expires_at }}
+                                        </div>
+                                    </div>
+                                    <span v-else class="text-slate-500 text-[11px]">Free Access</span>
                                 </td>
 
                                 <td class="p-4">
@@ -182,22 +190,32 @@ const toggleSuspension = (user) => {
                                     {{ user.created_at }}
                                 </td>
 
-                                <td class="p-4 text-right">
-                                    <button
-                                        v-if="user.role !== 'ADMIN'"
-                                        type="button"
-                                        @click="toggleSuspension(user)"
-                                        :class="[
-                                            'px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5 ml-auto',
-                                            user.is_suspended 
-                                                ? 'bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600/30 border border-emerald-500/30' 
-                                                : 'bg-rose-600/20 text-rose-400 hover:bg-rose-600/30 border border-rose-500/30'
-                                        ]"
-                                    >
-                                        <UserCheck v-if="user.is_suspended" class="w-3.5 h-3.5" />
-                                        <UserX v-else class="w-3.5 h-3.5" />
-                                        <span>{{ user.is_suspended ? 'Re-activate' : 'Suspend' }}</span>
-                                    </button>
+                                <td class="p-4 text-right" @click.stop>
+                                    <div class="inline-flex items-center justify-end gap-2">
+                                        <Link
+                                            :href="route('admin.users.show', user.id)"
+                                            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-slate-200 transition-colors inline-flex items-center gap-1.5"
+                                        >
+                                            <Eye class="w-3.5 h-3.5 text-brand-cyan-400" />
+                                            <span>Details</span>
+                                        </Link>
+
+                                        <button
+                                            v-if="user.role !== 'ADMIN'"
+                                            type="button"
+                                            @click="toggleSuspension(user)"
+                                            :class="[
+                                                'px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors inline-flex items-center gap-1.5',
+                                                user.is_suspended 
+                                                    ? 'bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600/30 border border-emerald-500/30' 
+                                                    : 'bg-rose-600/20 text-rose-400 hover:bg-rose-600/30 border border-rose-500/30'
+                                            ]"
+                                        >
+                                            <UserCheck v-if="user.is_suspended" class="w-3.5 h-3.5" />
+                                            <UserX v-else class="w-3.5 h-3.5" />
+                                            <span>{{ user.is_suspended ? 'Re-activate' : 'Suspend' }}</span>
+                                        </button>
+                                    </div>
                                 </td>
                             </tr>
                         </tbody>

@@ -30,6 +30,10 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
+    clientBookingFeePercent: {
+        type: Number,
+        default: 10,
+    },
 });
 
 const showStripeSecret = ref(false);
@@ -38,6 +42,7 @@ const showFlutterwaveSecret = ref(false);
 
 const form = useForm({
     active_payment_gateway: props.activeGateway,
+    client_booking_fee_percent: props.clientBookingFeePercent ?? 10,
     stripe_enabled: Boolean(props.gateways.stripe?.enabled),
     paystack_enabled: Boolean(props.gateways.paystack?.enabled),
     flutterwave_enabled: Boolean(props.gateways.flutterwave?.enabled),
@@ -271,6 +276,54 @@ const submitSettings = () => {
                         </div>
                         <input type="checkbox" v-model="form.flutterwave_enabled" class="rounded accent-[#F5A623] w-4 h-4 cursor-pointer" />
                     </label>
+                </div>
+            </div>
+
+            <!-- Client Checkout Fee Configuration -->
+            <div class="p-6 rounded-3xl bg-[#070D12] border border-white/10 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-sm font-black text-white uppercase tracking-wider">
+                            Client Booking Escrow Fee (%)
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-0.5">
+                            Set the platform escrow service fee percentage applied to Free Access client bookings at checkout (set to 0% for completely free checkout).
+                        </p>
+                    </div>
+                    <span class="px-3 py-1 rounded-full bg-brand-teal-500/15 border border-brand-teal-500/30 text-xs font-bold text-brand-teal-300 w-max">
+                        Current: {{ form.client_booking_fee_percent }}%
+                    </span>
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-center gap-4 pt-2">
+                    <div class="relative w-44">
+                        <input
+                            v-model.number="form.client_booking_fee_percent"
+                            type="number"
+                            min="0"
+                            max="50"
+                            step="0.5"
+                            class="w-full p-3 pr-10 rounded-xl bg-white/[0.04] border border-white/10 text-white font-bold text-sm focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500"
+                        />
+                        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">%</span>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                        <button
+                            v-for="preset in [0, 5, 10, 15]"
+                            :key="preset"
+                            type="button"
+                            @click="form.client_booking_fee_percent = preset"
+                            :class="[
+                                'px-3.5 py-2 rounded-xl font-bold border transition-colors',
+                                Number(form.client_booking_fee_percent) === preset
+                                    ? 'bg-brand-orange-500 border-brand-orange-500 text-white'
+                                    : 'bg-white/[0.04] border-white/10 text-slate-300 hover:bg-white/[0.08]'
+                            ]"
+                        >
+                            {{ preset === 0 ? '0% (Free)' : `${preset}%` }}
+                        </button>
+                    </div>
                 </div>
             </div>
 

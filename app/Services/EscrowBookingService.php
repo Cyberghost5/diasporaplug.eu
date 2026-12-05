@@ -31,17 +31,20 @@ class EscrowBookingService
             ->exists();
 
         $artisan = $service->artisanProfile;
+        $clientFeePercent = PlatformSetting::getClientBookingFeePercent();
 
         if ($hasActiveSubscription) {
             // Subscribers get ~15% discount on services and 0% platform fee
             $subtotal = (int) round($service->price_amount * 0.85);
             $platformFee = 0;
             $isSubscriber = true;
+            $effectiveFeePercent = 0;
         } else {
-            // Non-subscribers pay standard price + 10% platform fee
+            // Free Access clients pay standard price + admin-configured platform escrow fee
             $subtotal = $service->price_amount;
-            $platformFee = (int) round($subtotal * 0.10);
+            $platformFee = (int) round($subtotal * ($clientFeePercent / 100));
             $isSubscriber = false;
+            $effectiveFeePercent = $clientFeePercent;
         }
 
         $total = $subtotal + $platformFee;
@@ -51,8 +54,9 @@ class EscrowBookingService
             'currency' => 'EUR',
             'subtotal' => $subtotal,
             'platform_fee' => $platformFee,
+            'platform_fee_percent' => $effectiveFeePercent,
             'total' => $total,
-            'savings' => $isSubscriber ? ($service->price_amount - $subtotal + (int) round($service->price_amount * 0.10)) : 0,
+            'savings' => $isSubscriber ? ($service->price_amount - $subtotal + (int) round($service->price_amount * ($clientFeePercent / 100))) : 0,
         ];
     }
 
@@ -201,7 +205,7 @@ class EscrowBookingService
             $gateway = $origTx?->gateway ?: PlatformSetting::getActiveGateway();
 
             // Release funds through gateway payout/transfer
-            $this->paymentManager->payoutArtisan(
+            $payoutResult = $this->paymentManager->payoutArtisan(
                 $gateway,
                 [
                     'stripe_connect_id' => $booking->artisanProfile->stripe_connect_id,
@@ -211,6 +215,8 @@ class EscrowBookingService
                 $booking->currency
             );
 
+            $transferId = $payoutResult['transfer_id'] ?? ('rel_' . uniqid());
+
             Transaction::create([
                 'booking_id' => $booking->id,
                 'artisan_profile_id' => $booking->artisan_profile_id,
@@ -218,8 +224,8 @@ class EscrowBookingService
                 'amount' => $booking->subtotal_amount,
                 'currency' => $booking->currency,
                 'gateway' => $gateway,
-                'gateway_reference' => 'rel_' . uniqid(),
-                'stripe_transfer_id' => $gateway === 'STRIPE' ? ('tr_mock_' . Str::random(16)) : null,
+                'gateway_reference' => $transferId,
+                'stripe_transfer_id' => $gateway === 'STRIPE' ? $transferId : null,
                 'status' => 'SUCCEEDED',
             ]);
 

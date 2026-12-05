@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
+import { useLocale } from '@/composables/useLocale';
 import { 
     Check, 
     Sparkles, 
@@ -22,6 +23,7 @@ const props = defineProps({
 });
 
 const page = usePage();
+const { t } = useLocale();
 const isAnnual = ref(false);
 
 const getVendorLink = (tierId) => {
@@ -49,10 +51,10 @@ const getVendorLink = (tierId) => {
                         <span>Simple, Transparent Access • 30 Verified Categories</span>
                     </div>
                     <h1 class="text-4xl sm:text-5xl font-extrabold text-white font-display tracking-tight">
-                        Pricing & Membership Plans
+                        {{ t('pricing_title') }}
                     </h1>
                     <p class="mt-4 text-slate-300 text-base sm:text-lg leading-relaxed">
-                        Everyday users can browse and connect with verified providers completely free of charge, while artisans and businesses choose between two affordable listing tiers in EUR (€).
+                        {{ t('pricing_subtitle') }}
                     </p>
 
                     <!-- Billing Toggle -->
@@ -65,7 +67,7 @@ const getVendorLink = (tierId) => {
                                 !isAnnual ? 'bg-white/10 text-white shadow-md' : 'text-slate-400 hover:text-white'
                             ]"
                         >
-                            Monthly Billing
+                            {{ t('monthly_billing') }}
                         </button>
                         <button
                             type="button"
@@ -75,7 +77,7 @@ const getVendorLink = (tierId) => {
                                 isAnnual ? 'bg-gradient-to-r from-brand-orange-500 to-amber-500 text-white shadow-md' : 'text-slate-400 hover:text-white'
                             ]"
                         >
-                            <span>Annual Billing</span>
+                            <span>{{ t('annual_billing') }}</span>
                             <span class="text-[10px] px-1.5 py-0.5 rounded bg-black/30 font-bold uppercase">Save ~25%</span>
                         </button>
                     </div>
@@ -156,7 +158,7 @@ const getVendorLink = (tierId) => {
                             <div class="mt-6 mb-7 pb-6 border-b border-white/[0.08]">
                                 <div class="flex items-baseline gap-1.5">
                                     <span class="text-4xl font-extrabold text-white">
-                                        {{ isAnnual ? '€44.99' : '€4.99' }}
+                                        {{ isAnnual ? '€26.99' : '€2.99' }}
                                     </span>
                                     <span class="text-xs text-slate-400 font-medium">
                                         / {{ isAnnual ? 'year' : 'month' }}
@@ -196,7 +198,7 @@ const getVendorLink = (tierId) => {
                                 :href="getVendorLink('STANDARD_VENDOR')"
                                 class="w-full py-3.5 rounded-2xl text-xs sm:text-sm font-extrabold text-white bg-brand-teal-600 hover:bg-brand-teal-500 shadow-lg shadow-brand-teal-600/25 transition-all flex items-center justify-center gap-2"
                             >
-                                <span>{{ $page.props.auth?.user ? 'Select Standard Vendor' : 'Start Standard Vendor' }}</span>
+                                <span>{{ $page.props.auth?.user?.role === 'CLIENT' ? 'Become a Vendor (€2.99/mo)' : ($page.props.auth?.user ? 'Select Standard Vendor' : 'Start Standard Vendor') }}</span>
                                 <ArrowRight class="w-4 h-4" />
                             </Link>
                         </div>
@@ -224,7 +226,7 @@ const getVendorLink = (tierId) => {
                             <div class="mt-6 mb-7 pb-6 border-b border-white/[0.08]">
                                 <div class="flex items-baseline gap-1.5">
                                     <span class="text-4xl font-extrabold text-white">
-                                        {{ isAnnual ? '€89.99' : '€9.99' }}
+                                        {{ isAnnual ? '€44.99' : '€4.99' }}
                                     </span>
                                     <span class="text-xs text-slate-400 font-medium">
                                         / {{ isAnnual ? 'year' : 'month' }}
@@ -265,7 +267,7 @@ const getVendorLink = (tierId) => {
                                 class="w-full py-3.5 rounded-2xl text-xs sm:text-sm font-extrabold text-white bg-gradient-to-r from-brand-orange-500 via-orange-500 to-amber-500 hover:from-brand-orange-600 hover:to-orange-500 shadow-xl shadow-brand-orange-500/30 transition-all flex items-center justify-center gap-2"
                             >
                                 <Award class="w-4 h-4" />
-                                <span>{{ $page.props.auth?.user ? 'Select Pro Business' : 'Go Pro Business' }}</span>
+                                <span>{{ $page.props.auth?.user?.role === 'CLIENT' ? 'Become a Vendor (Pro Business)' : ($page.props.auth?.user ? 'Select Pro Business' : 'Go Pro Business') }}</span>
                             </Link>
                         </div>
                     </div>

@@ -5,6 +5,7 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -25,9 +26,11 @@ class User extends Authenticatable implements MustVerifyEmail
         'oauth_provider',
         'oauth_id',
         'role',
+        'admin_role_id',
         'avatar_url',
         'phone',
         'preferred_currency',
+        'preferred_locale',
         'stripe_customer_id',
         'is_suspended',
     ];
@@ -109,6 +112,90 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->role === 'ADMIN';
     }
 
+    public function isAffiliate(): bool
+    {
+        return $this->role === 'AFFILIATE' || $this->hasActiveAffiliate();
+    }
+
+    public function hasActiveAffiliate(): bool
+    {
+        if ($this->relationLoaded('affiliate')) {
+            return (bool) ($this->affiliate && $this->affiliate->is_active);
+        }
+
+        return $this->affiliate()->where('is_active', true)->exists();
+    }
+
+    public function adminRole(): BelongsTo
+    {
+        return $this->belongsTo(AdminRole::class, 'admin_role_id');
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        if (! $this->isAdmin() || $this->is_suspended) {
+            return false;
+        }
+
+        if ($this->admin_role_id === null) {
+            return true;
+        }
+
+        $role = $this->relationLoaded('adminRole') ? $this->adminRole : $this->adminRole()->first();
+
+        return (bool) ($role && $role->is_active && $role->is_super_admin);
+    }
+
+    public function hasPermission(string $permission): bool
+    {
+        if (! $this->isAdmin() || $this->is_suspended) {
+            return false;
+        }
+
+        // Legacy/default ADMIN without an assigned restricted role has full Super Admin access
+        if ($this->admin_role_id === null) {
+            return true;
+        }
+
+        $role = $this->relationLoaded('adminRole') ? $this->adminRole : $this->adminRole()->first();
+
+        return $role ? $role->grantsPermission($permission) : false;
+    }
+
+    public function getPermissionsList(): array
+    {
+        if (! $this->isAdmin() || $this->is_suspended) {
+            return [];
+        }
+
+        if ($this->isSuperAdmin()) {
+            return AdminRole::allPermissionKeys();
+        }
+
+        $role = $this->relationLoaded('adminRole') ? $this->adminRole : $this->adminRole()->first();
+        if (! $role || ! $role->is_active) {
+            return [];
+        }
+
+        return array_values(array_intersect(
+            AdminRole::allPermissionKeys(),
+            $role->permissions ?? []
+        ));
+    }
+
+    public function firstAccessibleAdminRoute(): string
+    {
+        $permissions = $this->getPermissionsList();
+
+        foreach (AdminRole::PERMISSIONS as $key => $meta) {
+            if (in_array($key, $permissions, true)) {
+                return $meta['route'];
+            }
+        }
+
+        return 'dashboard';
+    }
+
     public function artisanProfile(): HasOne
     {
         return $this->hasOne(ArtisanProfile::class);
@@ -127,5 +214,15 @@ class User extends Authenticatable implements MustVerifyEmail
     public function reviews(): HasMany
     {
         return $this->hasMany(Review::class, 'client_id');
+    }
+
+    public function affiliate(): HasOne
+    {
+        return $this->hasOne(Affiliate::class);
+    }
+
+    public function affiliateReferral(): HasOne
+    {
+        return $this->hasOne(AffiliateReferral::class, 'referred_user_id');
     }
 }

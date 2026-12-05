@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\PaymentGatewayException;
 use App\Models\ArtisanProfile;
 use App\Models\Booking;
 use App\Models\Category;
 use App\Models\Service;
 use App\Models\Transaction;
+use App\Services\AffiliateService;
 use App\Services\EscrowBookingService;
+use App\Services\Payment\PaymentManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -17,8 +20,37 @@ use Inertia\Response;
 class ArtisanController extends Controller
 {
     public function __construct(
-        protected EscrowBookingService $escrowService
+        protected EscrowBookingService $escrowService,
+        protected PaymentManager $paymentManager
     ) {}
+
+    /**
+     * Upgrade a Free Access Client account into an Artisan/Vendor account and open KYC onboarding.
+     */
+    public function becomeVendor(): RedirectResponse
+    {
+        $user = Auth::user();
+
+        if ($user->isClient()) {
+            $user->update(['role' => 'ARTISAN']);
+            AffiliateService::handleUserBecameArtisan($user);
+        }
+
+        if (! $user->artisanProfile) {
+            ArtisanProfile::create([
+                'user_id' => $user->id,
+                'business_name' => $user->name . ' Services',
+                'slug' => \Illuminate\Support\Str::slug($user->name . '-services') . '-' . \Illuminate\Support\Str::random(5),
+                'city' => 'Paris',
+                'country' => 'France',
+                'country_code' => 'FR',
+                'currency' => 'EUR',
+                'kyc_status' => 'NOT_SUBMITTED',
+            ]);
+        }
+
+        return redirect()->route('artisan.onboarding')->with('status', 'Vendor profile initialized! Complete your storefront setup and KYC verification below.');
+    }
 
     /**
      * Artisan Onboarding & KYC Wizard.
@@ -236,7 +268,13 @@ class ArtisanController extends Controller
             'proposed_start_at' => 'nullable|date|after:now',
         ]);
 
-        $this->escrowService->artisanRespond($booking, $validated['action'], $validated['proposed_start_at'] ?? null);
+        try {
+            $this->escrowService->artisanRespond($booking, $validated['action'], $validated['proposed_start_at'] ?? null);
+        } catch (PaymentGatewayException $e) {
+            return redirect()->back()->withErrors([
+                'gateway' => $e->getMessage(),
+            ]);
+        }
 
         $actionText = $validated['action'] === 'ACCEPT' 
             ? 'accepted! Client notified.' 
@@ -321,15 +359,38 @@ class ArtisanController extends Controller
             return redirect()->back()->withErrors(['amount' => 'Minimum withdrawal amount is €20.00 equivalent.']);
         }
 
+        $gateway = \App\Models\PlatformSetting::getActiveGateway();
+        $currency = $profile->currency ?? 'EUR';
+
+        try {
+            $payoutResult = $this->paymentManager->payoutArtisan(
+                $gateway,
+                [
+                    'stripe_connect_id' => $profile->stripe_connect_id,
+                    'user_id' => $profile->user_id,
+                ],
+                (float) $availableBalance,
+                $currency
+            );
+        } catch (PaymentGatewayException $e) {
+            return redirect()->back()->withErrors([
+                'gateway' => $e->getMessage(),
+            ]);
+        }
+
+        $transferId = $payoutResult['transfer_id'] ?? ('po_' . uniqid());
+
         Transaction::create([
             'artisan_profile_id' => $profile->id,
             'type' => 'PAYOUT',
             'amount' => $availableBalance,
-            'currency' => $profile->currency ?? 'EUR',
-            'stripe_transfer_id' => 'po_mock_' . rand(100000, 999999),
+            'currency' => $currency,
+            'gateway' => $gateway,
+            'gateway_reference' => $transferId,
+            'stripe_transfer_id' => $gateway === 'STRIPE' ? $transferId : null,
             'status' => 'SUCCEEDED',
         ]);
 
-        return redirect()->back()->with('status', 'Payout of ' . ($profile->currency ?? 'EUR') . $availableBalance . ' successfully transferred to your connected bank account.');
+        return redirect()->back()->with('status', 'Payout of ' . $currency . $availableBalance . ' successfully transferred to your connected bank account.');
     }
 }

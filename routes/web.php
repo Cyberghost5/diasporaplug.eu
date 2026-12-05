@@ -1,9 +1,13 @@
 <?php
 
+use App\Http\Controllers\AdminAffiliateController;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AdminRoleController;
+use App\Http\Controllers\AffiliateController;
 use App\Http\Controllers\ArtisanController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicPageController;
 use App\Http\Controllers\ReviewController;
@@ -13,12 +17,20 @@ use Inertia\Inertia;
 
 // Public Showcase & Marketplace Routes
 Route::get('/', [PublicPageController::class, 'home'])->name('home');
+Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update');
 Route::post('/waitlist', [PublicPageController::class, 'submitWaitlist'])->name('waitlist.submit');
 Route::get('/explore', [PublicPageController::class, 'explore'])->name('explore');
 Route::get('/artisans/{slug}', [PublicPageController::class, 'artisan'])->name('artisan.show');
 Route::get('/membership', [PublicPageController::class, 'pricing'])->name('pricing');
 Route::get('/pricing', [PublicPageController::class, 'pricing']);
 Route::get('/how-it-works', [PublicPageController::class, 'howItWorks'])->name('how-it-works');
+
+// Affiliate Portal & Invite Tracking
+Route::middleware('auth')->get('/affiliate', [AffiliateController::class, 'dashboard'])->name('affiliate.dashboard');
+Route::get('/affiliate/login', fn () => redirect()->route('login'));
+Route::get('/affiliate/{code}', [AffiliateController::class, 'track'])
+    ->where('code', '[A-Za-z0-9_-]+')
+    ->name('affiliate.track');
 
 // Legal & Compliance
 Route::get('/privacy', [PublicPageController::class, 'privacy'])->name('privacy');
@@ -46,6 +58,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // In-App Messaging
     Route::get('/messages', [ChatController::class, 'index'])->name('messages.index');
+    Route::get('/messages/poll', [ChatController::class, 'poll'])->name('messages.poll');
     Route::post('/messages/start', [ChatController::class, 'start'])->name('messages.start');
     Route::post('/messages/{conversation}', [ChatController::class, 'store'])->name('messages.store');
 
@@ -54,6 +67,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/reviews/{review}/reply', [ReviewController::class, 'reply'])->name('reviews.reply');
 
     // Artisan Portal Routes
+    Route::post('/artisan/become-vendor', [ArtisanController::class, 'becomeVendor'])->name('artisan.become');
     Route::get('/artisan/onboarding', [ArtisanController::class, 'onboarding'])->name('artisan.onboarding');
     Route::post('/artisan/kyc', [ArtisanController::class, 'submitKyc'])->name('artisan.kyc.submit');
     Route::get('/artisan/dashboard', [ArtisanController::class, 'dashboard'])->name('artisan.dashboard');
@@ -68,21 +82,73 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
-// Super Admin Console (Restricted to platform administrators)
+// Admin Console (Restricted by role & granular permissions)
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
-    Route::get('/kyc', [AdminController::class, 'kyc'])->name('kyc');
-    Route::post('/kyc/{artisan}/approve', [AdminController::class, 'approveKyc'])->name('kyc.approve');
-    Route::post('/kyc/{artisan}/reject', [AdminController::class, 'rejectKyc'])->name('kyc.reject');
-    Route::get('/disputes', [AdminController::class, 'disputes'])->name('disputes');
-    Route::post('/disputes/{dispute}/resolve', [AdminController::class, 'resolveDispute'])->name('disputes.resolve');
-    Route::get('/users', [AdminController::class, 'users'])->name('users');
-    Route::post('/users/{user}/toggle-suspension', [AdminController::class, 'toggleUserSuspension'])->name('users.toggle-suspension');
-    Route::get('/cms', [AdminController::class, 'cms'])->name('cms');
-    Route::post('/cms', [AdminController::class, 'saveCms'])->name('cms.save');
-    Route::delete('/cms/{cms}', [AdminController::class, 'deleteCms'])->name('cms.delete');
-    Route::get('/settings', [AdminController::class, 'settings'])->name('settings');
-    Route::post('/settings/gateways', [AdminController::class, 'updateGatewaySettings'])->name('settings.gateways');
+    Route::get('/dashboard', [AdminController::class, 'dashboard'])
+        ->middleware('admin:view_dashboard')
+        ->name('dashboard');
+
+    Route::middleware('admin:manage_kyc')->group(function () {
+        Route::get('/kyc', [AdminController::class, 'kyc'])->name('kyc');
+        Route::get('/kyc/{artisan}/documents/{type}/view', [AdminController::class, 'viewKycDocument'])
+            ->whereIn('type', ['id', 'address'])
+            ->name('kyc.document.view');
+        Route::get('/kyc/{artisan}/documents/{type}/download', [AdminController::class, 'downloadKycDocument'])
+            ->whereIn('type', ['id', 'address'])
+            ->name('kyc.document.download');
+        Route::post('/kyc/{artisan}/approve', [AdminController::class, 'approveKyc'])->name('kyc.approve');
+        Route::post('/kyc/{artisan}/reject', [AdminController::class, 'rejectKyc'])->name('kyc.reject');
+    });
+
+    Route::middleware('admin:manage_disputes')->group(function () {
+        Route::get('/disputes', [AdminController::class, 'disputes'])->name('disputes');
+        Route::post('/disputes/{dispute}/resolve', [AdminController::class, 'resolveDispute'])->name('disputes.resolve');
+    });
+
+    Route::middleware('admin:manage_users')->group(function () {
+        Route::get('/users', [AdminController::class, 'users'])->name('users');
+        Route::get('/users/{user}', [AdminController::class, 'showUser'])->name('users.show');
+        Route::post('/users/{user}/toggle-suspension', [AdminController::class, 'toggleUserSuspension'])->name('users.toggle-suspension');
+    });
+
+    Route::middleware('admin:manage_categories')->group(function () {
+        Route::get('/categories', [AdminController::class, 'categories'])->name('categories');
+        Route::post('/categories', [AdminController::class, 'storeCategory'])->name('categories.store');
+        Route::put('/categories/{category}', [AdminController::class, 'updateCategory'])->name('categories.update');
+        Route::post('/categories/{category}/toggle', [AdminController::class, 'toggleCategoryStatus'])->name('categories.toggle');
+        Route::delete('/categories/{category}', [AdminController::class, 'deleteCategory'])->name('categories.delete');
+    });
+
+    Route::middleware('admin:manage_affiliates')->group(function () {
+        Route::get('/affiliates', [AdminAffiliateController::class, 'index'])->name('affiliates.index');
+        Route::post('/affiliates/settings', [AdminAffiliateController::class, 'updateSettings'])->name('affiliates.settings');
+        Route::post('/affiliates', [AdminAffiliateController::class, 'store'])->name('affiliates.store');
+        Route::put('/affiliates/{affiliate}', [AdminAffiliateController::class, 'update'])->name('affiliates.update');
+        Route::post('/affiliates/{affiliate}/toggle', [AdminAffiliateController::class, 'toggle'])->name('affiliates.toggle');
+        Route::post('/affiliates/{affiliate}/settle', [AdminAffiliateController::class, 'settleApproved'])->name('affiliates.settle');
+        Route::post('/affiliates/referrals/{referral}/paid', [AdminAffiliateController::class, 'markReferralPaid'])->name('affiliates.referrals.paid');
+    });
+
+    Route::middleware('admin:manage_cms')->group(function () {
+        Route::get('/cms', [AdminController::class, 'cms'])->name('cms');
+        Route::post('/cms', [AdminController::class, 'saveCms'])->name('cms.save');
+        Route::delete('/cms/{cms}', [AdminController::class, 'deleteCms'])->name('cms.delete');
+    });
+
+    Route::middleware('admin:manage_settings')->group(function () {
+        Route::get('/settings', [AdminController::class, 'settings'])->name('settings');
+        Route::post('/settings/gateways', [AdminController::class, 'updateGatewaySettings'])->name('settings.gateways');
+    });
+
+    Route::middleware('admin:manage_admins')->group(function () {
+        Route::get('/roles', [AdminRoleController::class, 'index'])->name('roles.index');
+        Route::post('/roles', [AdminRoleController::class, 'storeRole'])->name('roles.store');
+        Route::put('/roles/{role}', [AdminRoleController::class, 'updateRole'])->name('roles.update');
+        Route::delete('/roles/{role}', [AdminRoleController::class, 'deleteRole'])->name('roles.delete');
+        Route::post('/admins', [AdminRoleController::class, 'storeAdmin'])->name('admins.store');
+        Route::put('/admins/{user}', [AdminRoleController::class, 'updateAdmin'])->name('admins.update');
+        Route::delete('/admins/{user}', [AdminRoleController::class, 'deleteAdmin'])->name('admins.delete');
+    });
 });
 
 require __DIR__.'/auth.php';

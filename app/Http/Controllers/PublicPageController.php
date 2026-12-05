@@ -35,7 +35,7 @@ class PublicPageController extends Controller
                 ];
             });
 
-        $featuredArtisans = ArtisanProfile::with(['user', 'services'])
+        $featuredArtisans = ArtisanProfile::with(['user.subscriptions', 'services.category'])
             ->where('kyc_status', 'APPROVED')
             ->where('is_active', true)
             ->where('is_featured', true)
@@ -62,7 +62,7 @@ class PublicPageController extends Controller
         $queryCity = $request->query('city', '');
         $minRating = (float) $request->query('min_rating', 0);
 
-        $query = ArtisanProfile::with(['user', 'services'])
+        $query = ArtisanProfile::with(['user.subscriptions', 'services.category'])
             ->where('kyc_status', 'APPROVED')
             ->where('is_active', true);
 
@@ -242,7 +242,8 @@ class PublicPageController extends Controller
             'bio' => $p->bio,
             'languages' => $p->languages ?? ['English'],
             'featured' => $p->is_featured,
-            'is_pro' => (bool) ($p->user?->hasProSubscription() || $p->is_featured),
+            'is_pro' => (bool) $p->user?->hasProSubscription(),
+            'subscription_tier' => $p->user?->subscription_tier ?? Subscription::TIER_FREE_ACCESS,
         ];
 
         if ($includeDetails || $p->relationLoaded('services')) {

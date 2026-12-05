@@ -1,5 +1,12 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    RewriteRule ^$ public/ [L]
-    RewriteRule (.*) public/$1 [L]
+
+    # Block direct web access to sensitive dotfiles and database files if serving from root
+    <FilesMatch "^\.env|\.sqlite$|\.git">
+        Require all denied
+    </FilesMatch>
+
+    # Rewrite initial requests into public/ exactly once (prevents 500 internal redirect loops)
+    RewriteCond %{ENV:REDIRECT_STATUS} ^$
+    RewriteRule ^(.*)$ public/$1 [L]
 </IfModule>

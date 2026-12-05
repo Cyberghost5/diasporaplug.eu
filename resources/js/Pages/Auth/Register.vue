@@ -1,7 +1,8 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import InputError from '@/Components/InputError.vue';
+import { useLocale } from '@/composables/useLocale';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { 
     User, 
@@ -9,6 +10,7 @@ import {
     Lock, 
     Building2, 
     MapPin, 
+    Globe,
     Sparkles, 
     ArrowRight,
     Users,
@@ -17,6 +19,18 @@ import {
 } from 'lucide-vue-next';
 
 const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+const { currentLocale, localeMeta, t } = useLocale();
+const manuallyPickedLocale = ref(false);
+
+const CITY_TO_LOCALE = {
+    Paris: 'fr',
+    Brussels: 'fr',
+    Berlin: 'de',
+    Frankfurt: 'de',
+    Amsterdam: 'nl',
+    London: 'en',
+    Dublin: 'en',
+};
 
 const form = useForm({
     role: (urlParams?.get('role') === 'ARTISAN' ? 'ARTISAN' : 'CLIENT'),
@@ -25,15 +39,39 @@ const form = useForm({
     password: '',
     password_confirmation: '',
     preferred_currency: 'EUR',
+    preferred_locale: currentLocale.value || 'en',
     business_name: '',
     city: 'Paris',
     terms: false,
 });
 
+watch(
+    () => form.city,
+    (newCity) => {
+        if (!manuallyPickedLocale.value && form.role === 'ARTISAN' && CITY_TO_LOCALE[newCity]) {
+            form.preferred_locale = CITY_TO_LOCALE[newCity];
+        }
+    }
+);
+
 const submit = () => {
     form.post(route('register'), {
         onFinish: () => form.reset('password', 'password_confirmation'),
     });
+};
+
+const googleSignupUrl = () => {
+    const params = new URLSearchParams({
+        role: form.role,
+    });
+    if (form.preferred_locale) {
+        params.set('preferred_locale', form.preferred_locale);
+    }
+    if (form.role === 'ARTISAN') {
+        if (form.business_name) params.set('business_name', form.business_name);
+        if (form.city) params.set('city', form.city);
+    }
+    return `${route('auth.google.redirect')}?${params.toString()}`;
 };
 </script>
 
@@ -42,7 +80,7 @@ const submit = () => {
         <Head title="Create Your Account | DiasporaPlug EU" />
 
         <div class="mb-6">
-            <h2 class="text-2xl font-extrabold text-white font-display">Join DiasporaPlug EU</h2>
+            <h2 class="text-2xl font-extrabold text-white font-display">{{ t('join_title') }}</h2>
             <p class="text-xs text-slate-300 mt-1">
                 Connecting the African & Caribbean diaspora with vetted cultural specialists.
             </p>
@@ -61,7 +99,7 @@ const submit = () => {
                 ]"
             >
                 <Users class="w-4 h-4" />
-                <span>Diaspora Client</span>
+                <span>Client</span>
             </button>
             <button
                 type="button"
@@ -76,6 +114,26 @@ const submit = () => {
                 <Briefcase class="w-4 h-4" />
                 <span>Service Artisan</span>
             </button>
+        </div>
+
+        <!-- Google Sign Up -->
+        <a
+            :href="googleSignupUrl()"
+            class="w-full py-3 px-4 rounded-xl font-bold text-xs sm:text-sm text-slate-900 bg-white hover:bg-slate-100 shadow-lg transition-all flex items-center justify-center gap-2.5 mb-5"
+        >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.37 24 12 24Z"/>
+                <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.37 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+            </svg>
+            <span>Sign up with Google as {{ form.role === 'ARTISAN' ? 'Vendor' : 'Client' }}</span>
+        </a>
+
+        <div class="relative flex items-center justify-center mb-5">
+            <div class="border-t border-white/10 w-full"></div>
+            <span class="px-3 text-[11px] uppercase tracking-wider text-slate-400 bg-[#0B1117] whitespace-nowrap">or register with email</span>
+            <div class="border-t border-white/10 w-full"></div>
         </div>
 
         <form @submit.prevent="submit" class="space-y-4">
@@ -162,6 +220,36 @@ const submit = () => {
                     />
                 </div>
                 <InputError class="mt-1 text-xs text-rose-400" :message="form.errors.email" />
+            </div>
+
+            <!-- Preferred Language -->
+            <div>
+                <div class="flex items-center justify-between mb-1.5">
+                    <label for="preferred_locale" class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+                        {{ t('preferred_language') }}
+                    </label>
+                    <span v-if="!manuallyPickedLocale && localeMeta.isAuto" class="text-[10px] text-brand-teal-300 font-semibold">
+                        {{ t('auto_detected_location') }}
+                    </span>
+                </div>
+                <div class="relative">
+                    <Globe class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <select
+                        id="preferred_locale"
+                        v-model="form.preferred_locale"
+                        @change="manuallyPickedLocale = true"
+                        class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#111A22] border border-white/10 text-white text-sm focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500"
+                    >
+                        <option
+                            v-for="lang in localeMeta.supported"
+                            :key="lang.code"
+                            :value="lang.code"
+                        >
+                            {{ lang.flag }} {{ lang.native }} ({{ lang.label }})
+                        </option>
+                    </select>
+                </div>
+                <InputError class="mt-1 text-xs text-rose-400" :message="form.errors.preferred_locale" />
             </div>
 
             <!-- Password -->

@@ -64,13 +64,18 @@ const subscribeForm = useForm({
 });
 
 const cancelForm = useForm({});
+const becomeVendorForm = useForm({});
 
 const formattedPrice = (tierId, interval) => {
     const prices = {
-        STANDARD_VENDOR: { MONTHLY: '€4.99', ANNUAL: '€44.99' },
-        PRO_BUSINESS: { MONTHLY: '€9.99', ANNUAL: '€89.99' },
+        STANDARD_VENDOR: { MONTHLY: '€2.99', ANNUAL: '€26.99' },
+        PRO_BUSINESS: { MONTHLY: '€4.99', ANNUAL: '€44.99' },
     };
     return prices[tierId]?.[interval] || '€0';
+};
+
+const handleBecomeVendor = () => {
+    becomeVendorForm.post(route('artisan.become'));
 };
 
 const handleSubscribe = () => {
@@ -101,6 +106,11 @@ const handleCancel = () => {
             <div v-if="$page.props.flash?.status" class="p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-xs font-semibold text-emerald-300 flex items-center gap-2">
                 <Check class="w-4 h-4 text-emerald-400" />
                 <span>{{ $page.props.flash.status }}</span>
+            </div>
+
+            <!-- Gateway / Validation Errors -->
+            <div v-if="subscribeForm.errors.gateway || $page.props.errors?.gateway || subscribeForm.errors.tier" class="p-4 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-xs font-semibold text-rose-300">
+                {{ subscribeForm.errors.gateway || $page.props.errors?.gateway || subscribeForm.errors.tier }}
             </div>
 
             <!-- Current Active Paid Subscription Summary -->
@@ -152,34 +162,60 @@ const handleCancel = () => {
                 </div>
             </div>
 
-            <!-- Tier 1: Free Access Summary Card (Everyday Clients) -->
-            <div v-if="user?.role === 'CLIENT' && !(subscription && subscription.is_active)" class="p-8 rounded-3xl glass-panel border border-brand-teal-500/40 space-y-5">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-teal-500/15 border border-brand-teal-500/30 text-xs font-bold text-brand-teal-300 mb-2">
-                            <Users class="w-3.5 h-3.5" />
-                            <span>Active Plan • Free Forever</span>
+            <!-- Tier 1: Free Access Summary Card (Everyday Clients — Vendor Billing Hidden) -->
+            <template v-if="user?.role === 'CLIENT'">
+                <div class="p-8 rounded-3xl glass-panel border border-brand-teal-500/40 space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-teal-500/15 border border-brand-teal-500/30 text-xs font-bold text-brand-teal-300 mb-2">
+                                <Users class="w-3.5 h-3.5" />
+                                <span>Active Plan • Free Forever</span>
+                            </div>
+                            <h2 class="text-2xl font-bold text-white font-display">1. Free Access (Clients & Everyday Users)</h2>
+                            <p class="text-xs text-slate-300 mt-1">
+                                You have full free access to browse specialist service categories, read verified reviews, and connect directly with artisans.
+                            </p>
                         </div>
-                        <h2 class="text-2xl font-bold text-white font-display">1. Free Access (Clients & Everyday Users)</h2>
-                        <p class="text-xs text-slate-300 mt-1">
-                            You have full free access to browse all 30 specialist service categories, read verified reviews, and connect directly with artisans.
+                        <div class="text-left sm:text-right">
+                            <span class="text-3xl font-extrabold text-white font-display">€0</span>
+                            <span class="text-xs text-emerald-400 block font-semibold">Free Forever</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-white/[0.08] text-xs text-slate-200">
+                        <div class="flex items-center gap-2"><Check class="w-4 h-4 text-brand-teal-400" /><span>Browse all service categories</span></div>
+                        <div class="flex items-center gap-2"><Check class="w-4 h-4 text-brand-teal-400" /><span>Verified profiles & reviews</span></div>
+                        <div class="flex items-center gap-2"><Check class="w-4 h-4 text-brand-teal-400" /><span>Direct booking inquiries</span></div>
+                    </div>
+                </div>
+
+                <!-- Become a Vendor Callout for Clients -->
+                <div class="p-8 rounded-3xl glass-panel border border-brand-orange-500/30 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                    <div class="space-y-2">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-orange-500/15 border border-brand-orange-500/30 text-xs font-bold text-brand-orange-300">
+                            <Store class="w-3.5 h-3.5" />
+                            <span>Artisans & Businesses Only</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-white font-display">Want to Offer Your Services on DiasporaPlug?</h3>
+                        <p class="text-xs text-slate-300 max-w-xl leading-relaxed">
+                            Paid listing subscriptions (<strong class="text-white">Standard Vendor €2.99/mo</strong> and <strong class="text-white">Pro Business €4.99/mo</strong>) are exclusively for verified Vendors. Switch your account to a Vendor profile to complete KYC and activate a storefront.
                         </p>
                     </div>
-                    <div class="text-left sm:text-right">
-                        <span class="text-3xl font-extrabold text-white font-display">€0</span>
-                        <span class="text-xs text-emerald-400 block font-semibold">Free Forever</span>
-                    </div>
-                </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-white/[0.08] text-xs text-slate-200">
-                    <div class="flex items-center gap-2"><Check class="w-4 h-4 text-brand-teal-400" /><span>Browse all 30 categories</span></div>
-                    <div class="flex items-center gap-2"><Check class="w-4 h-4 text-brand-teal-400" /><span>Verified profiles & reviews</span></div>
-                    <div class="flex items-center gap-2"><Check class="w-4 h-4 text-brand-teal-400" /><span>Direct booking inquiries</span></div>
+                    <button
+                        type="button"
+                        @click="handleBecomeVendor"
+                        :disabled="becomeVendorForm.processing"
+                        class="px-6 py-3.5 rounded-2xl text-xs sm:text-sm font-extrabold text-white bg-gradient-to-r from-brand-orange-500 via-orange-500 to-amber-500 hover:from-brand-orange-600 shadow-lg shadow-brand-orange-500/25 transition-all whitespace-nowrap flex items-center justify-center gap-2 disabled:opacity-50"
+                    >
+                        <Store class="w-4 h-4" />
+                        <span>{{ becomeVendorForm.processing ? 'Switching...' : 'Become an Artisan / Vendor' }}</span>
+                    </button>
                 </div>
-            </div>
+            </template>
 
-            <!-- Paid Vendor Tiers Selector (Artisans & Businesses — Upgrade / Downgrade / Subscribe) -->
-            <div class="p-8 sm:p-10 rounded-3xl glass-panel border border-white/10 shadow-2xl space-y-6">
+            <!-- Paid Vendor Tiers Selector (Only for Artisans & Businesses — Upgrade / Downgrade / Subscribe) -->
+            <div v-else class="p-8 sm:p-10 rounded-3xl glass-panel border border-white/10 shadow-2xl space-y-6">
                 <!-- Early-Access Launch Offer Banner -->
                 <div class="p-4 rounded-2xl bg-brand-orange-500/15 border border-brand-orange-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div class="flex items-center gap-2.5">

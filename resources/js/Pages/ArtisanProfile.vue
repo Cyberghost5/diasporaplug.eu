@@ -128,9 +128,9 @@ const page = usePage();
                             <ShieldCheck class="w-4 h-4" />
                             <span>KYC Document Verified</span>
                         </span>
-                        <span v-if="artisan.is_pro" class="px-3 py-1.5 rounded-full bg-gradient-to-r from-brand-orange-500 to-amber-500 text-xs font-extrabold text-white flex items-center gap-1.5 shadow-lg">
-                            <Sparkles class="w-3.5 h-3.5" />
-                            <span>Verified Pro</span>
+                        <span v-if="artisan.is_pro" class="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-xs font-black tracking-wide text-slate-950 flex items-center gap-1.5 shadow-lg shadow-amber-500/30 ring-1 ring-amber-200/70">
+                            <Sparkles class="w-3.5 h-3.5 text-slate-950" />
+                            <span>PRO BUSINESS</span>
                         </span>
                     </div>
                 </div>

@@ -75,6 +75,19 @@ class PlatformSetting extends Model
     }
 
     /**
+     * Get the platform booking fee percentage charged to Free Access clients at checkout.
+     */
+    public static function getClientBookingFeePercent(): float
+    {
+        $setting = static::where('key', 'client_booking_fee_percent')->first();
+        if (! $setting || $setting->value === null || $setting->value === '') {
+            return 10.0;
+        }
+
+        return max(0.0, min(50.0, (float) $setting->value));
+    }
+
+    /**
      * Get list of enabled payment gateways for client selection.
      */
     public static function getEnabledGateways(): array

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\LocaleService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -29,10 +30,32 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $localeMeta = $request->attributes->get('locale_meta') ?? LocaleService::resolve($request);
+
+        $user = $request->user();
+        if ($user && $user->isAdmin()) {
+            $user->loadMissing('adminRole');
+        }
+        if ($user) {
+            $user->loadMissing('affiliate');
+        }
+
         return [
             ...parent::share($request),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $user,
+                'is_affiliate' => $user ? $user->isAffiliate() : false,
+                'permissions' => $user && $user->isAdmin() ? $user->getPermissionsList() : [],
+                'is_super_admin' => $user ? $user->isSuperAdmin() : false,
+                'admin_role_name' => $user && $user->isAdmin() ? ($user->adminRole?->name ?? 'Super Admin') : null,
+                'admin_home_route' => $user && $user->isAdmin() ? $user->firstAccessibleAdminRoute() : null,
+            ],
+            'locale' => $localeMeta['locale'] ?? app()->getLocale(),
+            'localeMeta' => [
+                'isAuto' => (bool) ($localeMeta['is_auto'] ?? true),
+                'source' => $localeMeta['source'] ?? 'default',
+                'countryCode' => $localeMeta['country_code'] ?? null,
+                'supported' => array_values(LocaleService::SUPPORTED_LOCALES),
             ],
         ];
     }

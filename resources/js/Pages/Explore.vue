@@ -8,6 +8,7 @@ import {
     MapPin, 
     Star, 
     ShieldCheck, 
+    Crown,
     Grid, 
     Map as MapIcon, 
     ArrowRight, 
@@ -255,7 +256,12 @@ const resetFilters = () => {
                         <div 
                             v-for="artisan in filteredArtisans" 
                             :key="artisan.id"
-                            class="rounded-3xl glass-panel overflow-hidden flex flex-col group hover:border-white/25 transition-all duration-300 shadow-xl"
+                            :class="[
+                                'rounded-3xl glass-panel overflow-hidden flex flex-col group transition-all duration-300 shadow-xl',
+                                artisan.is_pro
+                                    ? 'border-amber-400/50 ring-1 ring-amber-400/25 shadow-amber-500/10 hover:border-amber-300/70'
+                                    : 'hover:border-white/25'
+                            ]"
                         >
                             <!-- Cover & Badges -->
                             <div class="relative h-48 overflow-hidden">
@@ -266,13 +272,18 @@ const resetFilters = () => {
                                 />
                                 <div class="absolute inset-0 bg-gradient-to-t from-[#0B1117] via-transparent to-transparent"></div>
 
-                                <!-- Category & Pro Badge -->
-                                <div class="absolute top-3 left-3 flex items-center gap-1.5">
+                                <!-- Category & Pro Business Badge -->
+                                <div class="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
                                     <span class="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-[11px] font-semibold text-white">
                                         {{ artisan.category_name }}
                                     </span>
-                                    <span v-if="artisan.is_pro" class="px-2.5 py-1 rounded-full bg-gradient-to-r from-brand-orange-500 to-amber-500 text-[10px] font-extrabold text-white shadow-md">
-                                        PRO
+                                    <span
+                                        v-if="artisan.is_pro"
+                                        class="px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-[10px] font-black tracking-wide text-slate-950 shadow-lg shadow-amber-500/30 ring-1 ring-amber-200/70 inline-flex items-center gap-1"
+                                        title="Verified Pro Business Subscriber"
+                                    >
+                                        <Crown class="w-3 h-3 text-slate-950 fill-amber-600/30" />
+                                        <span>PRO BUSINESS</span>
                                     </span>
                                 </div>
 
@@ -282,7 +293,7 @@ const resetFilters = () => {
                                 </div>
 
                                 <!-- Avatar -->
-                                <div class="absolute -bottom-3 left-5 w-14 h-14 rounded-2xl overflow-hidden ring-2 ring-[#0B1117] shadow-xl">
+                                <div :class="['absolute -bottom-3 left-5 w-14 h-14 rounded-2xl overflow-hidden shadow-xl', artisan.is_pro ? 'ring-2 ring-amber-400' : 'ring-2 ring-[#0B1117]']">
                                     <img :src="artisan.avatar" :alt="artisan.owner_name" class="w-full h-full object-cover" />
                                 </div>
                             </div>
@@ -295,6 +306,14 @@ const resetFilters = () => {
                                             {{ artisan.business_name }}
                                         </h3>
                                         <ShieldCheck class="w-4 h-4 text-emerald-400 flex-shrink-0" title="KYC Document Verified" />
+                                        <span
+                                            v-if="artisan.is_pro"
+                                            class="px-1.5 py-0.5 rounded-md bg-amber-400/15 border border-amber-400/40 text-amber-300 text-[9px] font-black uppercase tracking-wider inline-flex items-center gap-0.5 flex-shrink-0"
+                                            title="Pro Business Subscriber"
+                                        >
+                                            <Crown class="w-2.5 h-2.5" />
+                                            <span>PRO</span>
+                                        </span>
                                     </div>
 
                                     <p class="text-xs text-slate-400 flex items-center gap-1 mb-3">
@@ -385,9 +404,18 @@ const resetFilters = () => {
                             <div class="flex items-center gap-3">
                                 <img :src="artisan.avatar" :alt="artisan.owner_name" class="w-12 h-12 rounded-xl object-cover" />
                                 <div class="flex-1 min-w-0">
-                                    <div class="flex items-center justify-between">
-                                        <h4 class="text-sm font-bold text-white truncate">{{ artisan.business_name }}</h4>
-                                        <span class="text-xs font-bold text-amber-300">★ {{ artisan.rating }}</span>
+                                    <div class="flex items-center justify-between gap-2">
+                                        <div class="flex items-center gap-1.5 min-w-0">
+                                            <h4 class="text-sm font-bold text-white truncate">{{ artisan.business_name }}</h4>
+                                            <span
+                                                v-if="artisan.is_pro"
+                                                class="px-1.5 py-0.5 rounded-md bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 text-[9px] font-black uppercase tracking-wider inline-flex items-center gap-0.5 flex-shrink-0"
+                                            >
+                                                <Crown class="w-2.5 h-2.5" />
+                                                <span>PRO</span>
+                                            </span>
+                                        </div>
+                                        <span class="text-xs font-bold text-amber-300 flex-shrink-0">★ {{ artisan.rating }}</span>
                                     </div>
                                     <p class="text-xs text-slate-400 flex items-center gap-1 mt-0.5">
                                         <MapPin class="w-3 h-3 text-brand-orange-400" />

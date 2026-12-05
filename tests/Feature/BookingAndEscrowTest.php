@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\ArtisanProfile;
 use App\Models\Booking;
 use App\Models\Category;
+use App\Models\PlatformSetting;
 use App\Models\Service;
 use App\Models\Subscription;
 use App\Models\Transaction;
@@ -12,6 +13,7 @@ use App\Models\User;
 use App\Services\EscrowBookingService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class BookingAndEscrowTest extends TestCase
@@ -28,6 +30,24 @@ class BookingAndEscrowTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        PlatformSetting::set('stripe_secret_key', 'sk_test_stripe_configured_123');
+        Http::fake([
+            'https://api.stripe.com/v1/payment_intents*' => Http::response([
+                'id' => 'pi_escrow_001',
+                'client_secret' => 'pi_escrow_001_secret',
+                'status' => 'succeeded',
+            ], 200),
+            'https://api.stripe.com/v1/refunds*' => Http::response([
+                'id' => 're_escrow_001',
+                'amount' => 11000,
+            ], 200),
+            'https://api.stripe.com/v1/transfers*' => Http::response([
+                'id' => 'tr_escrow_001',
+                'amount' => 10000,
+            ], 200),
+        ]);
+
         $this->escrowService = app(EscrowBookingService::class);
 
         // 1. Client user
@@ -59,6 +79,7 @@ class BookingAndEscrowTest extends TestCase
             'kyc_status' => 'APPROVED',
             'hourly_rate' => 50,
             'member_discount_rate' => 42,
+            'stripe_connect_id' => 'acct_test_kofi_01',
         ]);
 
         $this->category = Category::create([

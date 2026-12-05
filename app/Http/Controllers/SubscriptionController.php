@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\PaymentGatewayException;
 use App\Models\PlatformSetting;
 use App\Models\Subscription;
 use App\Models\WaitlistEntry;
+use App\Services\AffiliateService;
+use App\Services\Payment\PaymentManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -14,6 +17,9 @@ use Inertia\Response;
 
 class SubscriptionController extends Controller
 {
+    public function __construct(
+        protected PaymentManager $paymentManager
+    ) {}
     /**
      * View Client / Vendor Membership Status.
      */
@@ -67,6 +73,13 @@ class SubscriptionController extends Controller
         $tier = $validated['tier'] ?? Subscription::TIER_STANDARD_VENDOR;
         $chosenGateway = $validated['gateway'] ?? PlatformSetting::getActiveGateway();
 
+        // Only Artisans/Vendors (or Admin) may subscribe to paid vendor listing tiers
+        if ($user->isClient() && $tier !== Subscription::TIER_FREE_ACCESS) {
+            return redirect()->back()->withErrors([
+                'tier' => 'Paid vendor listing plans are exclusively for Artisan & Business accounts. Upgrade to a Vendor account first.',
+            ]);
+        }
+
         // Free Access cancellation/downgrade
         if ($tier === Subscription::TIER_FREE_ACCESS) {
             $user->subscriptions()->where('status', 'ACTIVE')->update([
@@ -83,6 +96,35 @@ class SubscriptionController extends Controller
 
         // Check for launch discount
         $waitlist = WaitlistEntry::where('email', strtolower($user->email))->first();
+        $hasUnusedDiscount = $waitlist && ! $waitlist->discount_redeemed;
+
+        $plan = Subscription::PLANS[$tier];
+        $baseAmount = (float) ($validated['plan_interval'] === 'ANNUAL' ? $plan['eur_annual'] : $plan['eur_monthly']);
+        $chargeAmount = $hasUnusedDiscount ? round($baseAmount * 0.70, 2) : $baseAmount;
+        $reference = strtolower($chosenGateway) . '_sub_' . Str::random(16);
+
+        try {
+            $paymentResult = $this->paymentManager->initializePayment([
+                'amount' => $chargeAmount,
+                'currency' => 'EUR',
+                'email' => $user->email,
+                'name' => $user->name,
+                'phone' => $user->phone,
+                'reference' => $reference,
+                'title' => "DiasporaPlug {$plan['name']} ({$validated['plan_interval']})",
+                'callback_url' => route('subscription.show'),
+                'metadata' => [
+                    'user_id' => $user->id,
+                    'tier' => $tier,
+                    'plan_interval' => $validated['plan_interval'],
+                ],
+            ], $chosenGateway);
+        } catch (PaymentGatewayException $e) {
+            return redirect()->back()->withErrors([
+                'gateway' => $e->getMessage(),
+            ]);
+        }
+
         if ($waitlist) {
             $waitlist->update([
                 'discount_redeemed' => true,
@@ -103,7 +145,7 @@ class SubscriptionController extends Controller
                 'tier' => $tier,
                 'region' => 'EUR',
                 'gateway' => $chosenGateway,
-                'stripe_subscription_id' => strtolower($chosenGateway) . '_sub_' . Str::random(16),
+                'stripe_subscription_id' => $paymentResult['gateway_reference'] ?? $reference,
                 'stripe_price_id' => $priceKey,
                 'plan_interval' => $validated['plan_interval'],
                 'status' => 'ACTIVE',
@@ -119,6 +161,7 @@ class SubscriptionController extends Controller
             $user->artisanProfile->update([
                 'is_featured' => $tier === Subscription::TIER_PRO_BUSINESS,
             ]);
+            AffiliateService::handleArtisanQualified($user->artisanProfile, 'SUBSCRIPTION_ACTIVE');
         }
 
         $planName = Subscription::PLANS[$tier]['name'] ?? 'Vendor';
