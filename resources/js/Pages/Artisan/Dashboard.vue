@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
-import ApplicationLogo from '@/Components/ApplicationLogo.vue';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { useLocale } from '@/composables/useLocale';
 import { 
     ShieldCheck, 
@@ -12,14 +12,17 @@ import {
     Calendar, 
     CreditCard, 
     Briefcase, 
-    Image, 
     Star, 
     ArrowRight,
-    LogOut,
     Eye
 } from 'lucide-vue-next';
 
 const { t, tStatus } = useLocale();
+
+const formatMoney = (val) => {
+    const num = Number(val || 0);
+    return Number.isInteger(num) ? `${num}.00` : num.toFixed(2);
+};
 
 const kycStatusLabel = (status) => {
     const map = {
@@ -61,37 +64,57 @@ const isKycActive = computed(() => props.profile?.kyc_status === 'APPROVED');
 <template>
     <Head :title="t('art_head_title', { business: profile.business_name })" />
 
-    <div class="min-h-screen bg-[#04080C] text-slate-100 pb-20">
-        <!-- Top Nav -->
-        <header class="border-b border-white/[0.08] bg-[#070D12]/80 backdrop-blur-xl px-4 sm:px-6 lg:px-8 py-4">
-            <div class="max-w-7xl mx-auto flex items-center justify-between">
-                <Link :href="route('home')">
-                    <ApplicationLogo size="sm" />
-                </Link>
+    <AuthenticatedLayout>
+        <template #header>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-extrabold text-white font-display">
+                        {{ profile.business_name }}
+                    </h1>
+                    <p class="text-xs text-slate-400 mt-0.5">
+                        {{ t('art_operating_in', { city: profile.city, country: profile.country }) }}
+                    </p>
+                </div>
 
-                <div class="flex items-center gap-4">
+                <div class="flex flex-wrap items-center gap-2">
+                    <Link
+                        :href="route('subscription.show')"
+                        :class="[
+                            'px-3 py-1 rounded-full text-xs font-bold border transition-colors',
+                            subscription?.is_pro
+                                ? 'bg-brand-orange-500/20 border-brand-orange-500/40 text-brand-orange-300 hover:bg-brand-orange-500/30'
+                                : subscription
+                                    ? 'bg-brand-teal-500/20 border-brand-teal-500/40 text-brand-teal-300 hover:bg-brand-teal-500/30'
+                                    : 'bg-white/[0.05] border-white/15 text-slate-300 hover:text-white'
+                        ]"
+                    >
+                        {{ t('art_plan_badge', { plan: subscription ? (subscription.is_pro ? t('art_plan_pro') : t('art_plan_standard')) : t('art_plan_choose') }) }}
+                    </Link>
+                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-white/[0.05] border border-white/10 text-slate-300">
+                        {{ t('art_rate_badge', { rate: profile.hourly_rate }) }}
+                    </span>
+                    <span 
+                        :class="[
+                            'px-3 py-1 rounded-full text-xs font-bold border',
+                            profile.kyc_status === 'APPROVED' 
+                                ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400' 
+                                : 'bg-amber-500/15 border-amber-500/30 text-amber-400'
+                        ]"
+                    >
+                        {{ t('art_kyc_badge', { status: kycStatusLabel(profile.kyc_status) }) }}
+                    </span>
                     <Link 
                         :href="route('artisan.show', profile.slug)" 
-                        class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/[0.05] hover:bg-white/[0.1] text-white border border-white/10 transition-colors"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/[0.05] hover:bg-white/[0.1] text-white border border-white/10 transition-colors"
                     >
                         <Eye class="w-3.5 h-3.5" />
                         <span>{{ t('art_preview_storefront') }}</span>
                     </Link>
-
-                    <Link 
-                        :href="route('logout')" 
-                        method="post" 
-                        as="button" 
-                        class="p-2 text-slate-400 hover:text-white transition-colors"
-                        :title="t('art_sign_out')"
-                    >
-                        <LogOut class="w-4 h-4" />
-                    </Link>
                 </div>
             </div>
-        </header>
+        </template>
 
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+        <div class="py-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
             <!-- KYC Status Alert Banner -->
             <div 
                 v-if="profile.kyc_status === 'PENDING'" 
@@ -138,47 +161,6 @@ const isKycActive = computed(() => props.profile?.kyc_status === 'APPROVED');
                 </div>
             </div>
 
-            <!-- Welcome Header -->
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-                <div>
-                    <h1 class="text-2xl sm:text-3xl font-extrabold text-white font-display">
-                        {{ profile.business_name }}
-                    </h1>
-                    <p class="text-xs text-slate-400 mt-0.5">
-                        {{ t('art_operating_in', { city: profile.city, country: profile.country }) }}
-                    </p>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-2">
-                    <Link
-                        :href="route('subscription.show')"
-                        :class="[
-                            'px-3 py-1 rounded-full text-xs font-bold border transition-colors',
-                            subscription?.is_pro
-                                ? 'bg-brand-orange-500/20 border-brand-orange-500/40 text-brand-orange-300 hover:bg-brand-orange-500/30'
-                                : subscription
-                                    ? 'bg-brand-teal-500/20 border-brand-teal-500/40 text-brand-teal-300 hover:bg-brand-teal-500/30'
-                                    : 'bg-white/[0.05] border-white/15 text-slate-300 hover:text-white'
-                        ]"
-                    >
-                        {{ t('art_plan_badge', { plan: subscription ? (subscription.is_pro ? t('art_plan_pro') : t('art_plan_standard')) : t('art_plan_choose') }) }}
-                    </Link>
-                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-white/[0.05] border border-white/10 text-slate-300">
-                        {{ t('art_rate_badge', { rate: profile.hourly_rate }) }}
-                    </span>
-                    <span 
-                        :class="[
-                            'px-3 py-1 rounded-full text-xs font-bold border',
-                            profile.kyc_status === 'APPROVED' 
-                                ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400' 
-                                : 'bg-amber-500/15 border-amber-500/30 text-amber-400'
-                        ]"
-                    >
-                        {{ t('art_kyc_badge', { status: kycStatusLabel(profile.kyc_status) }) }}
-                    </span>
-                </div>
-            </div>
-
             <!-- KPI Cards Grid -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
                 <!-- KPI 1: Available Balance -->
@@ -192,7 +174,7 @@ const isKycActive = computed(() => props.profile?.kyc_status === 'APPROVED');
                 >
                     <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">{{ t('art_kpi_available_label') }}</span>
                     <div class="text-3xl font-extrabold text-white font-display">
-                        €{{ availableBalance }}.00
+                        €{{ formatMoney(availableBalance) }}
                     </div>
                     <span class="text-[11px] text-emerald-400 mt-2 block font-medium">{{ t('art_kpi_stripe_ready') }}</span>
                 </component>
@@ -208,7 +190,7 @@ const isKycActive = computed(() => props.profile?.kyc_status === 'APPROVED');
                 >
                     <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">{{ t('art_kpi_held_label') }}</span>
                     <div class="text-3xl font-extrabold text-brand-orange-400 font-display">
-                        €{{ escrowPendingAmount }}.00
+                        €{{ formatMoney(escrowPendingAmount) }}
                     </div>
                     <span class="text-[11px] text-slate-400 mt-2 block">{{ t('art_kpi_held_sub') }}</span>
                 </component>
@@ -327,5 +309,5 @@ const isKycActive = computed(() => props.profile?.kyc_status === 'APPROVED');
                 </component>
             </div>
         </div>
-    </div>
+    </AuthenticatedLayout>
 </template>

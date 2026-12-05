@@ -41,15 +41,16 @@ const { t } = useLocale();
                         <!-- Nav Links Desktop -->
                         <div class="hidden lg:flex items-center gap-1">
                             <Link
-                                :href="route('dashboard')"
+                                :href="$page.props.auth?.user?.role === 'ARTISAN' ? route('artisan.dashboard') : route('dashboard')"
                                 :class="[
-                                    'px-3 py-2 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0',
-                                    route().current('dashboard') 
+                                    'px-3 py-2 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1.5',
+                                    route().current('dashboard') || route().current('artisan.dashboard')
                                         ? 'bg-white/[0.08] text-white' 
                                         : 'text-slate-400 hover:text-white hover:bg-white/[0.04]'
                                 ]"
                             >
-                                {{ t('dashboard') }}
+                                <Briefcase v-if="$page.props.auth?.user?.role === 'ARTISAN'" class="w-3.5 h-3.5 text-brand-teal-400 shrink-0" />
+                                <span>{{ t('dashboard') }}</span>
                             </Link>
 
                             <Link
@@ -84,16 +85,6 @@ const { t } = useLocale();
                             >
                                 <MessageSquare class="w-3.5 h-3.5 text-brand-cyan-400 shrink-0" />
                                 <span>{{ t('messages') }}</span>
-                            </Link>
-
-                            <!-- Artisan Portal link -->
-                            <Link
-                                v-if="$page.props.auth?.user?.role === 'ARTISAN'"
-                                :href="route('artisan.dashboard')"
-                                class="px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-teal-900/60 text-brand-teal-300 border border-brand-teal-700/50 hover:bg-brand-teal-900 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
-                            >
-                                <Briefcase class="w-3.5 h-3.5 shrink-0" />
-                                <span>{{ t('artisan_portal') }}</span>
                             </Link>
 
                             <!-- Super Admin link -->
@@ -152,13 +143,6 @@ const { t } = useLocale();
                                             {{ t('membership_pricing') }}
                                         </DropdownLink>
                                         <DropdownLink
-                                            v-if="$page.props.auth.user.role === 'ARTISAN'"
-                                            :href="route('artisan.dashboard')"
-                                            class="text-xs text-brand-teal-300 hover:text-white rounded-xl whitespace-nowrap"
-                                        >
-                                            {{ t('artisan_portal') }}
-                                        </DropdownLink>
-                                        <DropdownLink
                                             v-if="$page.props.auth.user.role === 'ADMIN'"
                                             :href="route($page.props.auth?.admin_home_route || 'admin.dashboard')"
                                             class="text-xs text-amber-300 hover:text-white rounded-xl whitespace-nowrap"
@@ -191,7 +175,7 @@ const { t } = useLocale();
             <!-- Mobile Drawer -->
             <div v-if="showingNavigationDropdown" class="lg:hidden px-4 pt-2 pb-4 space-y-2 bg-[#0B1117] border-b border-white/10">
                 <Link
-                    :href="route('dashboard')"
+                    :href="$page.props.auth?.user?.role === 'ARTISAN' ? route('artisan.dashboard') : route('dashboard')"
                     class="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-200 hover:bg-white/[0.05]"
                 >
                     {{ t('dashboard') }}
@@ -219,13 +203,6 @@ const { t } = useLocale();
                     class="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-200 hover:bg-white/[0.05]"
                 >
                     {{ t('membership_pricing') }}
-                </Link>
-                <Link
-                    v-if="$page.props.auth?.user?.role === 'ARTISAN'"
-                    :href="route('artisan.dashboard')"
-                    class="block px-3 py-2 rounded-xl text-sm font-semibold text-brand-teal-300 hover:bg-white/[0.05]"
-                >
-                    {{ t('artisan_portal') }}
                 </Link>
                 <Link
                     v-if="$page.props.auth?.is_affiliate"

@@ -38,6 +38,10 @@ class AuthenticatedSessionController extends Controller
             return redirect()->intended(route('affiliate.dashboard', absolute: false));
         }
 
+        if ($user && $user->isArtisan()) {
+            return redirect()->intended(route('artisan.dashboard', absolute: false));
+        }
+
         return redirect()->intended(route('dashboard', absolute: false));
     }
 

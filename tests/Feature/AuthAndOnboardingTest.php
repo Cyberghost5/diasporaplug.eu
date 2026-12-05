@@ -323,4 +323,24 @@ class AuthAndOnboardingTest extends TestCase
         $this->actingAs($artisanUser)->get('/artisan/schedule')->assertRedirect(route('artisan.dashboard'));
         $this->actingAs($artisanUser)->get('/artisan/earnings')->assertRedirect(route('artisan.dashboard'));
     }
+
+    public function test_artisan_visiting_dashboard_is_unified_to_artisan_dashboard(): void
+    {
+        $artisanUser = User::factory()->create([
+            'role' => 'ARTISAN',
+            'email_verified_at' => now(),
+        ]);
+
+        ArtisanProfile::create([
+            'user_id' => $artisanUser->id,
+            'business_name' => 'Single Dashboard Studio',
+            'slug' => 'single-dashboard-studio',
+            'city' => 'Paris',
+            'kyc_status' => 'APPROVED',
+        ]);
+
+        $this->actingAs($artisanUser)
+            ->get(route('dashboard'))
+            ->assertRedirect(route('artisan.dashboard'));
+    }
 }

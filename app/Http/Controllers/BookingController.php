@@ -25,9 +25,13 @@ class BookingController extends Controller
     /**
      * Authenticated Client Dashboard with real bookings, escrow summary, and categories.
      */
-    public function clientDashboard(): Response
+    public function clientDashboard(): Response|RedirectResponse
     {
         $user = Auth::user();
+
+        if ($user->isArtisan()) {
+            return redirect()->route('artisan.dashboard');
+        }
 
         $paidBookingsQuery = Booking::where('client_id', $user->id)
             ->whereNotIn('status', ['PENDING_PAYMENT', 'PAYMENT_FAILED']);
