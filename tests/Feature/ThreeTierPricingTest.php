@@ -294,6 +294,16 @@ class ThreeTierPricingTest extends TestCase
         $this->assertNotNull($paystackSub->fresh()->trial_charged_at);
         $this->assertEquals('ACTIVE', $stripeSub->fresh()->status);
         $this->assertEquals('ACTIVE', $paystackSub->fresh()->status);
+
+        Http::assertSent(function ($request) {
+            if (! str_contains($request->url(), 'api.stripe.com/v1/checkout/sessions') || $request->method() !== 'POST') {
+                return false;
+            }
+            $data = $request->data();
+            return ($data['allowed_payment_method_types'][0] ?? $data['allowed_payment_method_types[0]'] ?? null) === 'card'
+                && ! array_key_exists('payment_method_types', $data)
+                && ! array_key_exists('payment_method_types[0]', $data);
+        });
     }
 
     public function test_failed_trial_end_charge_marks_subscription_past_due_and_disables_featured(): void

@@ -183,7 +183,7 @@ class StripeGateway extends AbstractPaymentGateway
 
         $sessionPayload = [
             'customer' => $customerId,
-            'payment_method_types[0]' => 'card',
+            'allowed_payment_method_types[0]' => 'card',
             'success_url' => $successUrl,
             'cancel_url' => $params['cancel_url'] ?? route('subscription.show'),
             'metadata[reference]' => $reference,
