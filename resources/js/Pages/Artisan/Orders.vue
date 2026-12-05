@@ -14,7 +14,8 @@ import {
     Lock,
     MessageSquare,
     Star,
-    CornerDownRight
+    CornerDownRight,
+    AlertCircle
 } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -32,6 +33,28 @@ const replyingToReviewId = ref(null);
 const replyForm = useForm({
     artisan_reply: '',
 });
+
+const disputeTargetOrder = ref(null);
+const disputeForm = useForm({
+    reason: 'Client No-Show / Unresponsive',
+    description: '',
+});
+
+const openDisputeModal = (order) => {
+    disputeTargetOrder.value = order;
+    disputeForm.reset();
+    disputeForm.clearErrors();
+};
+
+const submitDispute = () => {
+    if (!disputeTargetOrder.value) return;
+    disputeForm.post(route('bookings.dispute', disputeTargetOrder.value.reference), {
+        onSuccess: () => {
+            disputeTargetOrder.value = null;
+            disputeForm.reset();
+        },
+    });
+};
 
 const respondToOrder = (reference, action) => {
     if (action === 'DECLINE' && !confirm('Are you sure you want to decline this booking? The client will receive a full refund.')) {
@@ -87,7 +110,7 @@ const submitReply = (reviewId) => {
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h1 class="text-2xl font-extrabold text-white font-display">Order Management</h1>
-                    <p class="text-xs text-slate-400 mt-0.5">Manage client requests, accept bookings, and track escrow settlements.</p>
+                    <p class="text-xs text-slate-400 mt-0.5">Manage client requests, accept bookings, and track protected payout settlements.</p>
                 </div>
             </div>
 
@@ -132,7 +155,7 @@ const submitReply = (reviewId) => {
                             <div class="text-left md:text-right pr-4">
                                 <span class="text-[10px] uppercase tracking-wider text-slate-400 block">Payout Value</span>
                                 <span class="text-lg font-extrabold text-white">€{{ order.subtotal_amount }}</span>
-                                <span class="text-[10px] text-emerald-400 block font-semibold">Held in Escrow</span>
+                                <span class="text-[10px] text-emerald-400 block font-semibold">Payment Protected</span>
                             </div>
 
                             <div class="flex items-center gap-2">
@@ -165,6 +188,22 @@ const submitReply = (reviewId) => {
                                         Decline
                                     </button>
                                 </template>
+
+                                <button
+                                    v-if="order.can_dispute"
+                                    type="button"
+                                    @click="openDisputeModal(order)"
+                                    class="px-3.5 py-2.5 rounded-xl text-xs font-semibold text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 transition-colors inline-flex items-center gap-1.5"
+                                >
+                                    <AlertCircle class="w-3.5 h-3.5" />
+                                    <span>Report Issue / Dispute</span>
+                                </button>
+                                <span
+                                    v-else-if="order.has_dispute"
+                                    class="px-3 py-2 rounded-xl text-[11px] font-bold bg-rose-500/15 border border-rose-500/30 text-rose-300"
+                                >
+                                    Dispute Open
+                                </span>
                             </div>
                         </div>
                     </div>
@@ -238,6 +277,49 @@ const submitReply = (reviewId) => {
                 <p class="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
                     When clients book your services from your storefront, new requests will appear here for you to accept.
                 </p>
+            </div>
+        </div>
+
+        <!-- Report Issue / Dispute Modal -->
+        <div v-if="disputeTargetOrder" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+            <div class="w-full max-w-lg p-6 sm:p-8 rounded-3xl bg-[#0B1117] border border-white/10 shadow-2xl space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-lg font-bold text-white">Report an Issue / Open Dispute</h3>
+                        <p class="text-xs text-slate-400 mt-0.5">{{ disputeTargetOrder.reference }} &bull; {{ disputeTargetOrder.service_title }}</p>
+                    </div>
+                    <button type="button" @click="disputeTargetOrder = null" class="text-slate-400 hover:text-white"><X class="w-5 h-5" /></button>
+                </div>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Submitting an issue logs a formal dispute with our Support &amp; Compliance team for review.
+                </p>
+
+                <form @submit.prevent="submitDispute" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Issue / Reason</label>
+                        <select v-model="disputeForm.reason" class="w-full py-2.5 px-3 rounded-xl bg-[#111A22] border border-white/10 text-white text-xs">
+                            <option value="Client No-Show / Unresponsive">Client No-Show / Unresponsive</option>
+                            <option value="Scope or Requirements Changed">Scope or Requirements Changed</option>
+                            <option value="Billing or Scheduling Issue">Billing or Scheduling Issue</option>
+                            <option value="Safety or Conduct Issue">Safety or Conduct Issue</option>
+                            <option value="Other Booking Issue">Other Booking Issue</option>
+                        </select>
+                        <p v-if="disputeForm.errors.reason" class="text-[11px] text-rose-400 mt-1">{{ disputeForm.errors.reason }}</p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Details &amp; Evidence Description</label>
+                        <textarea v-model="disputeForm.description" rows="4" required minlength="10" placeholder="Describe the issue clearly for our Compliance team..." class="w-full py-2.5 px-3 rounded-xl bg-white/[0.04] border border-white/10 text-white text-xs"></textarea>
+                        <p v-if="disputeForm.errors.description" class="text-[11px] text-rose-400 mt-1">{{ disputeForm.errors.description }}</p>
+                    </div>
+
+                    <div class="flex justify-end gap-3 pt-2">
+                        <button type="button" @click="disputeTargetOrder = null" class="px-4 py-2 text-xs font-semibold text-slate-400 hover:text-white">Cancel</button>
+                        <button type="submit" :disabled="disputeForm.processing" class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-50">
+                            {{ disputeForm.processing ? 'Submitting...' : 'Submit Issue / Dispute' }}
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>

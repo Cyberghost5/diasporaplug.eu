@@ -1,7 +1,13 @@
 <script setup>
 import { Head, Link } from '@inertiajs/vue3';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
-import { ArrowLeft } from 'lucide-vue-next';
+import { ArrowLeft, SlidersHorizontal } from 'lucide-vue-next';
+
+const openCookiePreferences = () => {
+    if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('open-cookie-preferences'));
+    }
+};
 </script>
 
 <template>
@@ -31,6 +37,20 @@ import { ArrowLeft } from 'lucide-vue-next';
                             <li><strong>Preferences:</strong> Stores your currency choice and recently searched European cities.</li>
                             <li><strong>Analytics:</strong> Anonymous aggregate traffic telemetry to ensure system stability.</li>
                         </ul>
+
+                        <div class="pt-4 border-t border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <p class="text-xs text-slate-400">
+                                You can update or withdraw consent for optional cookies at any time under EU GDPR.
+                            </p>
+                            <button
+                                type="button"
+                                @click="openCookiePreferences"
+                                class="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-brand-teal-600 hover:bg-brand-teal-700 transition-colors inline-flex items-center gap-2 self-start sm:self-auto"
+                            >
+                                <SlidersHorizontal class="w-3.5 h-3.5" />
+                                <span>Manage Cookie Preferences</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>

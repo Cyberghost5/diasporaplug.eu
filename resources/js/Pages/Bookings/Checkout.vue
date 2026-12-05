@@ -37,7 +37,7 @@ const props = defineProps({
     enabledGateways: {
         type: Array,
         default: () => [
-            { id: 'STRIPE', name: 'Stripe Escrow', description: 'Credit/Debit Card, Apple Pay, SEPA' },
+            { id: 'STRIPE', name: 'Stripe Connect', description: 'Credit/Debit Card, Apple Pay, SEPA' },
             { id: 'PAYSTACK', name: 'Paystack', description: 'International Cards, Mobile Money, Bank Transfer' },
             { id: 'FLUTTERWAVE', name: 'Flutterwave', description: 'Global Cards, Mobile Money, Accounts' },
         ],
@@ -77,7 +77,7 @@ const submitBooking = () => {
 </script>
 
 <template>
-    <Head :title="`Booking & Escrow Checkout - ${service.title}`" />
+    <Head :title="`Protected Booking Checkout - ${service.title}`" />
 
     <AuthenticatedLayout>
         <div class="py-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -95,7 +95,7 @@ const submitBooking = () => {
                 <div class="lg:col-span-7 p-8 rounded-3xl glass-panel border border-white/10 space-y-6">
                     <div class="flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-xs font-bold text-emerald-400 w-max">
                         <Lock class="w-3.5 h-3.5" />
-                        <span>Escrow Protected &bull; {{ form.gateway }}</span>
+                        <span>Secure Payment Protection &bull; {{ form.gateway }}</span>
                     </div>
 
                     <div>
@@ -210,7 +210,7 @@ const submitBooking = () => {
                             </div>
 
                             <p class="text-[10px] text-slate-400 italic">
-                                Your payment is held safely in escrow under DiasporaPlug client protection. Funds are only released to the artisan after you confirm completion.
+                                Your payment is held under Secure Payment Protection (funds held safely until job completion) via {{ form.gateway }}.
                             </p>
                         </div>
 
@@ -219,8 +219,8 @@ const submitBooking = () => {
                             :disabled="form.processing"
                             class="w-full py-4 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 via-orange-500 to-amber-500 hover:from-brand-orange-600 transition-all shadow-xl shadow-brand-orange-500/25 flex items-center justify-center gap-2 disabled:opacity-50"
                         >
-                            <span v-if="!form.processing">Authorize Escrow Payment with {{ form.gateway }} (€{{ pricing.total }})</span>
-                            <span v-else>Securing Escrow...</span>
+                            <span v-if="!form.processing">Authorize Protected Payment with {{ form.gateway }} (€{{ pricing.total }})</span>
+                            <span v-else>Securing Payment...</span>
                             <ArrowRight class="w-4 h-4" />
                         </button>
                     </form>
@@ -252,7 +252,7 @@ const submitBooking = () => {
 
                         <div class="flex justify-between items-center text-slate-300">
                             <div class="flex items-center gap-1.5">
-                                <span>Platform Escrow Fee ({{ pricing.platform_fee_percent ?? 0 }}%)</span>
+                                <span>Platform Protection Fee ({{ pricing.platform_fee_percent ?? 0 }}%)</span>
                                 <span v-if="pricing.is_subscriber" class="text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-400 font-bold">
                                     0% VIP
                                 </span>
@@ -274,7 +274,7 @@ const submitBooking = () => {
                             <span class="font-bold text-white">Total Amount Due</span>
                             <div class="text-right">
                                 <span class="text-xl font-extrabold text-white">€{{ pricing.total }}</span>
-                                <span class="block text-[10px] text-slate-400 font-normal">Includes escrow safeguard</span>
+                                <span class="block text-[10px] text-slate-400 font-normal">Includes payment protection</span>
                             </div>
                         </div>
                     </div>
@@ -283,7 +283,7 @@ const submitBooking = () => {
                     <div class="pt-4 border-t border-white/[0.08] space-y-2 text-xs text-slate-400">
                         <div class="flex items-center gap-2">
                             <ShieldCheck class="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                            <span>100% Escrow Hold: Released on completion</span>
+                            <span>Secure Payment Protection (funds held safely until job completion)</span>
                         </div>
                         <div class="flex items-center gap-2">
                             <CheckCircle2 class="w-4 h-4 text-brand-teal-400 flex-shrink-0" />

@@ -44,7 +44,7 @@ const reviewForm = useForm({
 });
 
 const completeBooking = () => {
-    if (confirm('Are you sure the service has been satisfactorily delivered? This will release the escrow funds to the artisan.')) {
+    if (confirm('Are you sure the service has been satisfactorily delivered? This will release the payout to the artisan.')) {
         useForm({}).post(route('bookings.complete', props.booking.reference));
     }
 };
@@ -90,7 +90,7 @@ const startChat = () => {
             <div class="p-6 sm:p-8 rounded-3xl glass-panel border border-white/10 shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div>
                     <div class="flex items-center gap-3 mb-1">
-                        <span class="text-xs uppercase font-extrabold tracking-wider text-brand-orange-400">Escrow Booking</span>
+                        <span class="text-xs uppercase font-extrabold tracking-wider text-brand-orange-400">Protected Booking</span>
                         <span class="text-xs text-slate-400">• Ref: {{ booking.reference }}</span>
                     </div>
                     <h1 class="text-2xl sm:text-3xl font-extrabold text-white font-display">
@@ -137,28 +137,47 @@ const startChat = () => {
 
                     <!-- Report Issue / Dispute Button -->
                     <button
-                        v-if="['CONFIRMED', 'IN_PROGRESS'].includes(booking.status) && !booking.has_dispute"
+                        v-if="['PENDING_ACCEPTANCE', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED'].includes(booking.status) && !booking.has_dispute"
                         type="button"
                         @click="disputeModalOpen = true"
-                        class="px-4 py-3 rounded-xl text-xs font-semibold text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 transition-colors"
+                        class="px-4 py-3 rounded-xl text-xs font-semibold text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 transition-colors inline-flex items-center gap-1.5"
                     >
-                        Report Issue / Dispute
+                        <AlertCircle class="w-4 h-4" />
+                        <span>Report an Issue / Dispute</span>
                     </button>
                 </div>
             </div>
 
-            <!-- Escrow Progress Tracker -->
+            <!-- Active Issue / Dispute Notice -->
+            <div v-if="booking.dispute" class="p-6 rounded-3xl glass-panel border border-rose-500/35 bg-rose-500/10 space-y-2">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <div class="flex items-center gap-2 text-rose-300 font-bold text-sm">
+                        <AlertCircle class="w-4 h-4" />
+                        <span>Issue Reported / Dispute Under Admin Review</span>
+                    </div>
+                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 border border-rose-500/30 text-rose-200 uppercase">
+                        {{ booking.dispute.status.replace(/_/g, ' ') }}
+                    </span>
+                </div>
+                <p class="text-xs text-white font-semibold">Reason: {{ booking.dispute.reason }}</p>
+                <p class="text-xs text-slate-300 leading-relaxed">{{ booking.dispute.description }}</p>
+                <p class="text-[11px] text-slate-400">
+                    Opened on {{ booking.dispute.created_at }} &bull; Need urgent assistance? Contact <a href="mailto:support@diasporaplug.eu" class="text-rose-200 underline">support@diasporaplug.eu</a>
+                </p>
+            </div>
+
+            <!-- Payment Protection Progress Tracker -->
             <div class="p-8 rounded-3xl glass-panel border border-white/10 space-y-6">
                 <h3 class="text-base font-bold text-white font-display flex items-center gap-2">
                     <Lock class="w-4 h-4 text-emerald-400" />
-                    <span>Escrow Protection Lifecycle</span>
+                    <span>Secure Payment Protection (funds held safely until job completion)</span>
                 </h3>
 
                 <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
                     <div class="p-4 rounded-2xl bg-white/[0.04] border border-emerald-500/40 text-left">
                         <span class="text-[10px] uppercase font-bold text-emerald-400 block mb-0.5">Step 1</span>
-                        <div class="text-xs font-bold text-white">Funds Secured</div>
-                        <p class="text-[10px] text-slate-400 mt-0.5">€{{ booking.total_amount }} held in Stripe Escrow</p>
+                        <div class="text-xs font-bold text-white">Payment Protected</div>
+                        <p class="text-[10px] text-slate-400 mt-0.5">€{{ booking.total_amount }} held safely until job completion</p>
                     </div>
 
                     <div 
@@ -196,8 +215,8 @@ const startChat = () => {
                         ]"
                     >
                         <span class="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Step 4</span>
-                        <div class="text-xs font-bold text-white">Escrow Released</div>
-                        <p class="text-[10px] text-slate-400 mt-0.5">Transferred to artisan balance</p>
+                        <div class="text-xs font-bold text-white">Payout Released</div>
+                        <p class="text-[10px] text-slate-400 mt-0.5">Transferred to artisan Stripe Connect account</p>
                     </div>
                 </div>
             </div>
@@ -266,7 +285,7 @@ const startChat = () => {
 
                 <!-- Financial Ledger & Audit Trail -->
                 <div class="p-6 rounded-3xl glass-panel border border-white/10 space-y-4">
-                    <h3 class="text-base font-bold text-white font-display">Escrow Ledger Audit Trail</h3>
+                    <h3 class="text-base font-bold text-white font-display">Payment Protection Audit Trail</h3>
                     <div class="space-y-2.5">
                         <div 
                             v-for="t in transactions" 
@@ -362,32 +381,38 @@ const startChat = () => {
         <div v-if="disputeModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
             <div class="w-full max-w-lg p-6 sm:p-8 rounded-3xl bg-[#0B1117] border border-white/10 shadow-2xl space-y-4">
                 <div class="flex items-center justify-between">
-                    <h3 class="text-lg font-bold text-white">Open Escrow Dispute</h3>
+                    <h3 class="text-lg font-bold text-white">Open Payment Dispute</h3>
                     <button @click="disputeModalOpen = false" class="text-slate-400 hover:text-white"><X class="w-5 h-5" /></button>
                 </div>
                 <p class="text-xs text-slate-300">
-                    Opening a dispute immediately freezes the escrow release. Our Admin team will inspect the case and arbitrate a resolution.
+                    Opening a dispute immediately freezes the artisan payout release. Our Admin team will inspect the case and arbitrate a resolution.
                 </p>
 
                 <form @submit.prevent="submitDispute" class="space-y-4">
                     <div>
                         <label class="block text-xs font-semibold text-slate-300 mb-1">Reason for Dispute</label>
                         <select v-model="disputeForm.reason" class="w-full py-2.5 px-3 rounded-xl bg-[#111A22] border border-white/10 text-white text-xs">
-                            <option value="Artisan No-Show">Artisan No-Show</option>
+                            <option value="Artisan No-Show">Artisan No-Show / Unresponsive</option>
                             <option value="Poor Service Quality / Not As Described">Poor Service Quality / Not As Described</option>
                             <option value="Incomplete Work">Incomplete Work</option>
+                            <option value="Billing or Scheduling Issue">Billing or Scheduling Issue</option>
                             <option value="Safety or Conduct Issue">Safety or Conduct Issue</option>
+                            <option value="Other Booking Issue">Other Booking Issue</option>
                         </select>
+                        <p v-if="disputeForm.errors.reason" class="text-[11px] text-rose-400 mt-1">{{ disputeForm.errors.reason }}</p>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-slate-300 mb-1">Details & Evidence Description</label>
-                        <textarea v-model="disputeForm.description" rows="3" required placeholder="Describe what went wrong..." class="w-full py-2 px-3 rounded-xl bg-white/[0.04] border border-white/10 text-white text-xs"></textarea>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Details &amp; Evidence Description</label>
+                        <textarea v-model="disputeForm.description" rows="3" required minlength="10" placeholder="Describe what went wrong..." class="w-full py-2 px-3 rounded-xl bg-white/[0.04] border border-white/10 text-white text-xs"></textarea>
+                        <p v-if="disputeForm.errors.description" class="text-[11px] text-rose-400 mt-1">{{ disputeForm.errors.description }}</p>
                     </div>
 
                     <div class="flex justify-end gap-3 pt-2">
                         <button type="button" @click="disputeModalOpen = false" class="px-4 py-2 text-xs font-semibold text-slate-400 hover:text-white">Cancel</button>
-                        <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700">Submit Dispute</button>
+                        <button type="submit" :disabled="disputeForm.processing" class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-50">
+                            {{ disputeForm.processing ? 'Submitting...' : 'Submit Issue / Dispute' }}
+                        </button>
                     </div>
                 </form>
             </div>

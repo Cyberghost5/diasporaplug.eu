@@ -243,7 +243,7 @@ const statusBadgeClass = (status) => {
                         <Briefcase class="w-4 h-4 text-emerald-400" />
                     </div>
                     <div class="text-lg font-black text-white">&euro;{{ stats.total_earned_eur }}</div>
-                    <div class="text-[11px] text-slate-400 mt-1">Escrow releases &amp; payouts</div>
+                    <div class="text-[11px] text-slate-400 mt-1">Completed &amp; payout transfers</div>
                 </div>
 
                 <div class="p-4 rounded-2xl bg-[#070D12] border border-white/10">

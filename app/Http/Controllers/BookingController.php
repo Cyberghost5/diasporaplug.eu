@@ -81,7 +81,7 @@ class BookingController extends Controller
         }
 
         return redirect()->route('bookings.show', $booking->booking_reference)
-            ->with('status', 'Booking initiated! Funds are safely held in escrow.');
+            ->with('status', 'Booking initiated! Secure Payment Protection is active (funds held safely until job completion).');
     }
 
     /**
@@ -91,7 +91,7 @@ class BookingController extends Controller
     {
         $user = Auth::user();
 
-        $bookings = Booking::with(['artisanProfile', 'service'])
+        $bookings = Booking::with(['artisanProfile', 'service', 'dispute'])
             ->where('client_id', $user->id)
             ->latest()
             ->get()
@@ -105,7 +105,8 @@ class BookingController extends Controller
                 'currency' => $b->currency,
                 'status' => $b->status,
                 'can_complete' => in_array($b->status, ['CONFIRMED', 'IN_PROGRESS']),
-                'can_dispute' => in_array($b->status, ['CONFIRMED', 'IN_PROGRESS']),
+                'has_dispute' => $b->dispute !== null,
+                'can_dispute' => in_array($b->status, ['PENDING_ACCEPTANCE', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED']) && $b->dispute === null,
             ]);
 
         return Inertia::render('Bookings/Index', [
@@ -144,6 +145,12 @@ class BookingController extends Controller
                     'slug' => $booking->artisanProfile->slug,
                 ],
                 'has_dispute' => $booking->dispute !== null,
+                'dispute' => $booking->dispute ? [
+                    'reason' => $booking->dispute->reason,
+                    'description' => $booking->dispute->description,
+                    'status' => $booking->dispute->status,
+                    'created_at' => $booking->dispute->created_at->toFormattedDateString(),
+                ] : null,
                 'has_review' => $booking->review !== null,
                 'review' => $booking->review ? [
                     'id' => $booking->review->id,
@@ -181,25 +188,44 @@ class BookingController extends Controller
             ]);
         }
 
-        return redirect()->back()->with('status', 'Service marked complete! Escrow funds released to artisan.');
+        return redirect()->back()->with('status', 'Service marked complete! Protected payment released to artisan.');
     }
 
     /**
-     * Report an Issue / Open a Dispute.
+     * Report an Issue / Open a Dispute (available to both booking client and artisan).
      */
     public function dispute(Request $request, string $reference): RedirectResponse
     {
-        $booking = Booking::where('booking_reference', $reference)
-            ->where('client_id', Auth::id())
+        $user = Auth::user();
+
+        $booking = Booking::with(['artisanProfile', 'dispute'])
+            ->where('booking_reference', $reference)
             ->firstOrFail();
+
+        $isClient = (int) $booking->client_id === (int) $user->id;
+        $isArtisan = $booking->artisanProfile && (int) $booking->artisanProfile->user_id === (int) $user->id;
+
+        if (! $isClient && ! $isArtisan) {
+            abort(403, 'Unauthorized to report an issue for this booking.');
+        }
+
+        if ($booking->dispute !== null || $booking->status === 'DISPUTED') {
+            return redirect()->back()->with('status', 'A dispute is already open for this booking.');
+        }
+
+        if (! in_array($booking->status, ['PENDING_ACCEPTANCE', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED'])) {
+            return redirect()->back()->withErrors([
+                'dispute' => 'Issues cannot be reported on canceled or refunded bookings.',
+            ]);
+        }
 
         $validated = $request->validate([
             'reason' => 'required|string|max:150',
-            'description' => 'required|string|max:2000',
+            'description' => 'required|string|min:10|max:2000',
         ]);
 
-        $this->escrowService->openDispute($booking, Auth::user(), $validated['reason'], $validated['description']);
+        $this->escrowService->openDispute($booking, $user, $validated['reason'], $validated['description']);
 
-        return redirect()->back()->with('status', 'Dispute opened. Escrow funds have been frozen pending Admin investigation.');
+        return redirect()->back()->with('status', 'Issue reported and dispute opened. Payment settlement is paused pending Admin review.');
     }
 }

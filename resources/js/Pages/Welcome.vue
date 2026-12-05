@@ -75,8 +75,8 @@ const toggleFaq = (index) => {
 
 const faqs = [
     {
-        q: "How does the Escrow Payment Protection work?",
-        a: "When you book an artisan, your payment is held securely in DiasporaPlug EU’s Stripe escrow account. Funds are only transferred to the artisan once you confirm the service has been satisfactorily delivered, or 48 hours post-appointment if no dispute is opened. You are completely protected against no-shows or sub-standard work.",
+        q: "How does Secure Payment Protection work?",
+        a: "When you book an artisan, your payment is processed with Secure Payment Protection (funds held safely until job completion) via our payment partners such as Stripe Connect. Payouts are only released to the artisan once you confirm the service has been satisfactorily delivered, or 48 hours post-appointment if no dispute is opened.",
     },
     {
         q: "Is browsing and connecting with artisans free for clients?",
@@ -287,14 +287,14 @@ const categoryIcons = {
                             </div>
                         </div>
 
-                        <!-- Floating Badge 2 (Escrow Guarantee) -->
+                        <!-- Floating Badge 2 (Payment Protection) -->
                         <div class="absolute -top-4 -right-2 sm:-right-6 p-3 rounded-2xl glass-panel border border-white/15 shadow-2xl flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-xl bg-brand-teal-600/30 border border-brand-teal-500/40 flex items-center justify-center">
                                 <Lock class="w-4 h-4 text-brand-cyan" />
                             </div>
                             <div class="text-left">
-                                <div class="text-[11px] font-bold text-white">Stripe Escrow</div>
-                                <div class="text-[10px] text-emerald-400">Funds released on approval</div>
+                                <div class="text-[11px] font-bold text-white">Secure Payment Protection</div>
+                                <div class="text-[10px] text-emerald-400">Funds held safely until completion</div>
                             </div>
                         </div>
                     </div>
@@ -389,17 +389,17 @@ const categoryIcons = {
                         </p>
                     </div>
 
-                    <!-- Bento 3: Escrow Payment Protection (Col 4) -->
+                    <!-- Bento 3: Secure Payment Protection (Col 4) -->
                     <div class="md:col-span-4 p-8 rounded-3xl glass-panel relative overflow-hidden group hover:border-emerald-500/30 transition-all duration-300">
                         <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mb-6">
                             <Lock class="w-6 h-6 text-emerald-400" />
                         </div>
                         <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Total Safety</span>
                         <h3 class="text-xl font-bold text-white mt-1 mb-2 font-display">
-                            Stripe Escrow Protection
+                            Secure Payment Protection
                         </h3>
                         <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">
-                            Your payment is held safely in escrow. Artisans get paid only after you confirm the job was done properly.
+                            Funds held safely until job completion. Artisans receive Stripe Connect payouts only after you confirm the job was done properly.
                         </p>
                     </div>
 
@@ -559,9 +559,9 @@ const categoryIcons = {
                         <div class="w-12 h-12 rounded-2xl bg-brand-orange-500/20 border border-brand-orange-500/40 flex items-center justify-center text-xl font-extrabold text-brand-orange-400 mb-6">
                             2
                         </div>
-                        <h3 class="text-xl font-bold text-white mb-2 font-display">Book with Escrow</h3>
+                        <h3 class="text-xl font-bold text-white mb-2 font-display">Book with Payment Protection</h3>
                         <p class="text-slate-300 text-sm leading-relaxed">
-                            Select available calendar slots. Your payment is held securely in Stripe Escrow. Funds are never released early.
+                            Select available calendar slots under Secure Payment Protection (funds held safely until job completion). Payouts are never released early.
                         </p>
                     </div>
 

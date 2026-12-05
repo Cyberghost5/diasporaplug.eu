@@ -85,7 +85,7 @@ defineProps({
                 <div>
                     <h3 class="font-bold text-sm text-white">KYC Verification Under Review</h3>
                     <p class="text-xs text-amber-200/80 mt-1 leading-relaxed">
-                        Our compliance team is verifying your government ID and proof of European address. Reviews typically take under 24 business hours. Once verified, your storefront will accept live escrow-protected bookings.
+                        Our compliance team is verifying your government ID and proof of European address. Reviews typically take under 24 business hours. Once verified, your storefront will accept live bookings protected until job completion.
                     </p>
                 </div>
             </div>
@@ -157,9 +157,9 @@ defineProps({
                     <span class="text-[11px] text-emerald-400 mt-2 block font-medium">Stripe Connect Ready</span>
                 </div>
 
-                <!-- KPI 2: Escrow Hold -->
+                <!-- KPI 2: Protected Pending Payouts -->
                 <div class="p-6 rounded-3xl glass-panel border border-white/10">
-                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">Pending In Escrow</span>
+                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">Held Until Completion</span>
                     <div class="text-3xl font-extrabold text-brand-orange-400 font-display">
                         €{{ escrowPendingAmount }}.00
                     </div>

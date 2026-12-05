@@ -28,7 +28,7 @@ const page = usePage();
 const navItems = [
     { name: 'Executive Overview', routeName: 'admin.dashboard', permission: 'view_dashboard', icon: LayoutDashboard },
     { name: 'KYC Verification', routeName: 'admin.kyc', permission: 'manage_kyc', icon: ShieldCheck },
-    { name: 'Disputes & Escrow', routeName: 'admin.disputes', permission: 'manage_disputes', icon: AlertTriangle },
+    { name: 'Disputes & Protection', routeName: 'admin.disputes', permission: 'manage_disputes', icon: AlertTriangle },
     { name: 'User Management', routeName: 'admin.users', activeMatch: 'admin.users*', permission: 'manage_users', icon: Users },
     { name: 'Categories', routeName: 'admin.categories', permission: 'manage_categories', icon: Layers },
     { name: 'Affiliates', routeName: 'admin.affiliates.index', permission: 'manage_affiliates', icon: Link2 },

@@ -269,4 +269,50 @@ class BookingAndEscrowTest extends TestCase
         $this->assertNotNull($payout);
         $this->assertEquals(85, $payout->amount);
     }
+
+    public function test_artisan_can_report_issue_or_dispute_on_order(): void
+    {
+        $booking = $this->escrowService->createBooking($this->client, [
+            'service_id' => $this->service->id,
+            'scheduled_start_at' => Carbon::now()->addDays(2)->toDateTimeString(),
+            'service_address' => '15 Rue de Belleville, Paris',
+        ]);
+
+        $this->escrowService->artisanRespond($booking, 'ACCEPT');
+
+        $response = $this->actingAs($this->artisanUser)->post(route('bookings.dispute', $booking->booking_reference), [
+            'reason' => 'Client No-Show / Unresponsive',
+            'description' => 'The client was unreachable at the agreed service location for 45 minutes.',
+        ]);
+
+        $response->assertRedirect();
+        $booking->refresh();
+        $this->assertEquals('DISPUTED', $booking->status);
+        $this->assertNotNull($booking->dispute);
+        $this->assertEquals($this->artisanUser->id, $booking->dispute->opened_by_user_id);
+    }
+
+    public function test_unrelated_user_cannot_open_dispute_on_booking(): void
+    {
+        $booking = $this->escrowService->createBooking($this->client, [
+            'service_id' => $this->service->id,
+            'scheduled_start_at' => Carbon::now()->addDays(2)->toDateTimeString(),
+            'service_address' => '15 Rue de Belleville, Paris',
+        ]);
+
+        $stranger = User::create([
+            'name' => 'Stranger',
+            'email' => 'stranger@example.com',
+            'password' => 'password123',
+            'role' => 'CLIENT',
+            'email_verified_at' => now(),
+        ]);
+
+        $response = $this->actingAs($stranger)->post(route('bookings.dispute', $booking->booking_reference), [
+            'reason' => 'Other Booking Issue',
+            'description' => 'Unauthorized dispute submission test.',
+        ]);
+
+        $response->assertStatus(403);
+    }
 }

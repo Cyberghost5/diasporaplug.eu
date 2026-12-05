@@ -234,7 +234,7 @@ const page = usePage();
                                         </span>
                                     </div>
                                     <p class="text-xs text-slate-400 leading-relaxed max-w-lg">
-                                        Customized to your requirements. Includes all preparation, equipment, and delivery. Backed by our 100% Escrow Guarantee.
+                                        Customized to your requirements. Includes all preparation, equipment, and delivery. Backed by Secure Payment Protection (funds held safely until job completion).
                                     </p>
                                 </div>
 
@@ -390,7 +390,7 @@ const page = usePage();
                                     class="w-full py-3.5 rounded-2xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 via-orange-500 to-amber-500 hover:from-brand-orange-600 hover:to-orange-500 shadow-xl shadow-brand-orange-500/30 transition-all flex items-center justify-center gap-2"
                                 >
                                     <Calendar class="w-4 h-4" />
-                                    <span>Book with Escrow Protection</span>
+                                    <span>Book with Payment Protection</span>
                                 </button>
 
                                 <button
@@ -410,11 +410,11 @@ const page = usePage();
                                 </Link>
                             </div>
 
-                            <!-- Escrow Trust Badges -->
+                            <!-- Payment Protection Trust Badges -->
                             <div class="pt-4 border-t border-white/[0.08] space-y-2.5 text-xs text-slate-400">
                                 <div class="flex items-center gap-2 text-slate-300">
                                     <Lock class="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                                    <span>Stripe Escrow: Funds released on your confirmation</span>
+                                    <span>Secure Payment Protection (funds held safely until job completion)</span>
                                 </div>
                                 <div class="flex items-center gap-2 text-slate-300">
                                     <ShieldCheck class="w-4 h-4 text-brand-teal-400 flex-shrink-0" />
@@ -451,7 +451,7 @@ const page = usePage();
             <div class="relative w-full max-w-lg rounded-3xl bg-[#0B1117] border border-white/10 shadow-2xl p-6 sm:p-8 z-10">
                 <div v-if="bookingStep === 1">
                     <div class="flex items-center justify-between mb-4">
-                        <span class="text-xs uppercase font-bold text-brand-orange-400">Escrow Protected Booking</span>
+                        <span class="text-xs uppercase font-bold text-brand-orange-400">Protected Booking Checkout</span>
                         <span class="text-xs text-slate-400">Step 1 of 2</span>
                     </div>
 
@@ -511,7 +511,7 @@ const page = usePage();
                                 <span class="text-emerald-400 font-bold">€0.00 (0% Fee)</span>
                             </div>
                             <div class="flex justify-between text-sm font-extrabold text-white pt-2 border-t border-white/[0.08]">
-                                <span>Total Escrow Hold:</span>
+                                <span>Protected Booking Total:</span>
                                 <span>{{ artisan.currency_symbol }}{{ selectedService?.price }}</span>
                             </div>
                         </div>
@@ -521,7 +521,7 @@ const page = usePage();
                             @click="proceedToCheckout"
                             class="w-full py-3.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 to-amber-500 hover:from-brand-orange-600 transition-all flex items-center justify-center gap-2 shadow-lg shadow-brand-orange-500/25"
                         >
-                            <span>Continue to Stripe Escrow</span>
+                            <span>Continue to Secure Checkout</span>
                             <ArrowRight class="w-4 h-4" />
                         </button>
                     </div>
@@ -533,7 +533,7 @@ const page = usePage();
                     </div>
                     <h3 class="text-xl font-bold text-white font-display">Booking Slot Reserved!</h3>
                     <p class="text-xs text-slate-300 mt-2 max-w-sm mx-auto leading-relaxed">
-                        In the full release, your payment is placed in Stripe Connect escrow and {{ artisan.owner_name }} is notified instantly to accept the request.
+                        Your booking payment is processed under Secure Payment Protection (funds held safely until job completion) via Stripe Connect, and {{ artisan.owner_name }} is notified instantly to accept the request.
                     </p>
                     <button
                         type="button"

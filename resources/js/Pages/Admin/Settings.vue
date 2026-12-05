@@ -81,7 +81,7 @@ const submitSettings = () => {
                 <div>
                     <h2 class="text-xl font-black text-white font-display flex items-center gap-2">
                         <CreditCard class="w-5 h-5 text-amber-400" />
-                        <span>Payment Gateways & Escrow Routing</span>
+                        <span>Payment Gateways & Payout Routing</span>
                     </h2>
                     <p class="text-xs text-slate-400 mt-1">
                         Select the primary payment gateway for DiasporaPlug EU and configure API credentials for Stripe, Paystack, and Flutterwave.
@@ -130,7 +130,7 @@ const submitSettings = () => {
                                 </span>
                             </div>
 
-                            <h3 class="text-base font-extrabold text-white">Stripe Escrow</h3>
+                            <h3 class="text-base font-extrabold text-white">Stripe Connect</h3>
                             <p class="text-xs text-slate-400 mt-1 leading-relaxed">
                                 Standard European card rails, Apple Pay, Google Pay, and SEPA direct debit.
                             </p>
@@ -138,7 +138,7 @@ const submitSettings = () => {
                             <div class="mt-4 pt-3 border-t border-white/[0.08] space-y-1.5 text-[11px] text-slate-300">
                                 <div><strong>Currency:</strong> EUR (€)</div>
                                 <div><strong>Payouts:</strong> Stripe Connect Custom/Express</div>
-                                <div><strong>Escrow Hold:</strong> PaymentIntent Authorization</div>
+                                <div><strong>Protection Hold:</strong> PaymentIntent Authorization</div>
                             </div>
                         </div>
 
@@ -183,7 +183,7 @@ const submitSettings = () => {
                             <div class="mt-4 pt-3 border-t border-white/[0.08] space-y-1.5 text-[11px] text-slate-300">
                                 <div><strong>Currency:</strong> EUR (€)</div>
                                 <div><strong>Payouts:</strong> Paystack Transfers API</div>
-                                <div><strong>Escrow Hold:</strong> Transaction Verification / Subaccount Split</div>
+                                <div><strong>Protection Hold:</strong> Transaction Verification / Subaccount Split</div>
                             </div>
                         </div>
 
@@ -228,7 +228,7 @@ const submitSettings = () => {
                             <div class="mt-4 pt-3 border-t border-white/[0.08] space-y-1.5 text-[11px] text-slate-300">
                                 <div><strong>Currency:</strong> EUR (€)</div>
                                 <div><strong>Payouts:</strong> Flutterwave Transfers</div>
-                                <div><strong>Escrow Hold:</strong> Hosted Checkout & TX Ref Verification</div>
+                                <div><strong>Protection Hold:</strong> Hosted Checkout & TX Ref Verification</div>
                             </div>
                         </div>
 
@@ -284,10 +284,10 @@ const submitSettings = () => {
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                         <h3 class="text-sm font-black text-white uppercase tracking-wider">
-                            Client Booking Escrow Fee (%)
+                            Client Booking Protection Fee (%)
                         </h3>
                         <p class="text-xs text-slate-400 mt-0.5">
-                            Set the platform escrow service fee percentage applied to Free Access client bookings at checkout (set to 0% for completely free checkout).
+                            Set the platform service fee percentage applied to Free Access client bookings at checkout (set to 0% for completely free checkout).
                         </p>
                     </div>
                     <span class="px-3 py-1 rounded-full bg-brand-teal-500/15 border border-brand-teal-500/30 text-xs font-bold text-brand-teal-300 w-max">

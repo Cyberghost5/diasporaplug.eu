@@ -92,7 +92,7 @@ const handleQuickJoin = () => {
                         </div>
                         <div class="flex items-center gap-1.5">
                             <Lock class="w-4 h-4 text-brand-orange-400" />
-                            <span>Escrow Protected</span>
+                            <span>Secure Payment Protection</span>
                         </div>
                         <div class="flex items-center gap-1.5">
                             <Globe class="w-4 h-4 text-brand-cyan" />
@@ -119,10 +119,11 @@ const handleQuickJoin = () => {
                     <h4 class="text-white font-semibold text-sm tracking-wider uppercase mb-4 font-display">Platform</h4>
                     <ul class="space-y-2.5 text-sm">
                         <li><Link :href="route('pricing')" class="hover:text-white transition-colors">Membership & Pricing</Link></li>
-                        <li><Link :href="route('how-it-works')" class="hover:text-white transition-colors">How Escrow Works</Link></li>
+                        <li><Link :href="route('how-it-works')" class="hover:text-white transition-colors">How Payment Protection Works</Link></li>
+                        <li><Link :href="route('artisan.apply')" class="hover:text-brand-teal-300 transition-colors">How to Apply / Get KYC-Vetted</Link></li>
                         <li><Link :href="route('register')" class="hover:text-brand-orange-400 transition-colors text-left">Create Free Account</Link></li>
                         <li><a href="#faq" class="hover:text-white transition-colors">Frequently Asked Questions</a></li>
-                        <li><a href="mailto:hello@diasporaplug.eu" class="hover:text-white transition-colors">Support & Inquiries</a></li>
+                        <li><a href="mailto:support@diasporaplug.eu" class="hover:text-white transition-colors">Support & Inquiries</a></li>
                     </ul>
                 </div>
 
@@ -133,6 +134,20 @@ const handleQuickJoin = () => {
                         <li><Link :href="route('privacy')" class="hover:text-white transition-colors">GDPR Privacy Policy</Link></li>
                         <li><Link :href="route('terms')" class="hover:text-white transition-colors">Terms of Service</Link></li>
                         <li><Link :href="route('cookies')" class="hover:text-white transition-colors">Cookie Policy</Link></li>
+                        <li>
+                            <button
+                                type="button"
+                                onclick="window.dispatchEvent(new CustomEvent('open-cookie-preferences'))"
+                                class="hover:text-white transition-colors text-left"
+                            >
+                                Cookie Preferences
+                            </button>
+                        </li>
+                        <li>
+                            <a href="mailto:support@diasporaplug.eu" class="text-brand-teal-300 hover:text-white transition-colors font-medium">
+                                support@diasporaplug.eu
+                            </a>
+                        </li>
                         <li><span class="inline-block px-2 py-0.5 rounded text-[11px] bg-brand-teal-900/50 text-brand-teal-300 border border-brand-teal-700/40 mt-1">EU/UK/Global Coverage</span></li>
                     </ul>
                 </div>
@@ -146,7 +161,7 @@ const handleQuickJoin = () => {
                 <div class="flex items-center gap-4">
                     <span class="flex items-center gap-1.5 text-slate-400">
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                        <span>Stripe Connect & Escrow Active</span>
+                        <span>Stripe Connect Payment Protection Active</span>
                     </span>
                     <span>Currency: EUR (€)</span>
                 </div>

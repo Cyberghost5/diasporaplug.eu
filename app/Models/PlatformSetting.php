@@ -97,11 +97,11 @@ class PlatformSetting extends Model
         if (static::get('stripe_enabled', true)) {
             $gateways[] = [
                 'id' => 'STRIPE',
-                'name' => 'Stripe Escrow',
+                'name' => 'Stripe Connect',
                 'description' => 'Credit/Debit Card, Apple Pay, Google Pay, SEPA Direct Debit',
                 'currencies' => ['EUR'],
                 'icon' => 'CreditCard',
-                'badge' => 'Global & EU Preferred',
+                'badge' => 'Secure Payment Protection',
             ];
         }
 
@@ -131,7 +131,7 @@ class PlatformSetting extends Model
         if (empty($gateways)) {
             $gateways[] = [
                 'id' => 'STRIPE',
-                'name' => 'Stripe Escrow',
+                'name' => 'Stripe Connect',
                 'description' => 'Global Cards, Apple Pay, SEPA',
                 'currencies' => ['EUR'],
                 'icon' => 'CreditCard',

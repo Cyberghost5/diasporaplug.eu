@@ -323,7 +323,7 @@ class ArtisanSeeder extends Seeder
                 [
                     'rating' => 5,
                     'service_title' => $item['services'][0]['title'] ?? 'Custom Service',
-                    'comment' => 'Outstanding quality and true authentic cultural connection. DiasporaPlug EU escrow made payment seamless and safe.',
+                    'comment' => 'Outstanding quality and true authentic cultural connection. DiasporaPlug EU payment protection made checkout seamless and safe.',
                     'artisan_reply' => 'Thank you for your warm words! It was a delight.',
                 ]
             );

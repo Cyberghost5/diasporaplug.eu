@@ -68,8 +68,8 @@ const ROLE_PRESETS = [
     },
     {
         label: 'Dispute Arbitrator',
-        name: 'Dispute & Escrow Arbitrator',
-        description: 'Handles escrow disputes, client refunds, and split settlements.',
+        name: 'Dispute & Payment Protection Arbitrator',
+        description: 'Handles booking disputes, client refunds, and split settlements.',
         permissions: ['view_dashboard', 'manage_disputes', 'manage_users'],
         is_super_admin: false,
     },

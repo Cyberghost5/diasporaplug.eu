@@ -193,6 +193,32 @@ class PublicPageController extends Controller
         return Inertia::render('HowItWorks');
     }
 
+    public function becomeArtisan(Request $request): Response
+    {
+        $user = $request->user();
+        $artisanSummary = null;
+
+        if ($user && $user->isArtisan() && $user->artisanProfile) {
+            $profile = $user->artisanProfile;
+            $artisanSummary = [
+                'business_name' => $profile->business_name,
+                'kyc_status' => $profile->kyc_status,
+                'kyc_rejection_reason' => $profile->kyc_rejection_reason,
+                'has_id_doc' => ! empty($profile->kyc_id_doc_path),
+                'has_address_doc' => ! empty($profile->kyc_address_doc_path),
+            ];
+        }
+
+        $categories = Category::where('is_active', true)
+            ->orderBy('sort_order')
+            ->get(['id', 'name', 'slug']);
+
+        return Inertia::render('Artisan/Apply', [
+            'artisanSummary' => $artisanSummary,
+            'categories' => $categories,
+        ]);
+    }
+
     public function privacy(): Response
     {
         return Inertia::render('Legal/Privacy');

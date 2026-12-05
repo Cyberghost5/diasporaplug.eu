@@ -212,7 +212,7 @@ const deleteItem = (item) => {
 
                     <div>
                         <label class="block font-semibold text-slate-300 mb-1">Title or Question</label>
-                        <input v-model="form.title" type="text" required placeholder="e.g. How does the escrow guarantee protect clients?" class="w-full p-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white" />
+                        <input v-model="form.title" type="text" required placeholder="e.g. How does Secure Payment Protection work?" class="w-full p-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white" />
                     </div>
 
                     <div>

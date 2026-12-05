@@ -26,8 +26,8 @@ class AdminRole extends Model
         ],
         'manage_disputes' => [
             'key' => 'manage_disputes',
-            'label' => 'Disputes & Escrow Arbitration',
-            'description' => 'Review booking disputes and arbitrate refunds, escrow releases, or splits.',
+            'label' => 'Disputes & Payment Protection',
+            'description' => 'Review booking disputes and arbitrate refunds, protected payment releases, or splits.',
             'route' => 'admin.disputes',
         ],
         'manage_users' => [

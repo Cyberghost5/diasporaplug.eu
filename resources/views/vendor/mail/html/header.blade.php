@@ -15,7 +15,7 @@
             <span style="display: inline-block; margin-left: 6px; padding: 2px 7px; background-color: #0E6E85; color: #ffffff; font-size: 11px; font-weight: 800; border-radius: 6px; vertical-align: middle; letter-spacing: 0;">EU</span>
         </div>
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 11px; color: #64748B; font-weight: 600; margin-top: 3px; letter-spacing: 0.3px;">
-            THE DIASPORA SERVICE CLUB &bull; ESCROW PROTECTED
+            THE DIASPORA SERVICE CLUB &bull; SECURE PAYMENT PROTECTION
         </div>
     </td>
 </tr>

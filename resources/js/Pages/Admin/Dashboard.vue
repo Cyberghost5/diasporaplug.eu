@@ -58,7 +58,7 @@ const props = defineProps({
                     </div>
                     <p class="text-[11px] text-slate-400 mt-2 flex items-center gap-1">
                         <span class="text-emerald-400 font-bold">€{{ Number(metrics.escrow_held).toLocaleString('en-EU', { minimumFractionDigits: 2 }) }}</span>
-                        <span>currently protected in escrow</span>
+                        <span>under Secure Payment Protection</span>
                     </p>
                 </div>
 
@@ -214,14 +214,14 @@ const props = defineProps({
                     <!-- Open Disputes Widget -->
                     <div class="p-6 rounded-3xl bg-[#070D12] border border-white/10 shadow-2xl">
                         <div class="flex items-center justify-between mb-4">
-                            <h3 class="text-base font-bold text-white font-display">Escrow Disputes</h3>
+                            <h3 class="text-base font-bold text-white font-display">Payment Disputes</h3>
                             <Link :href="route('admin.disputes')" class="text-xs text-rose-400 font-bold hover:underline">
                                 Arbitrate &rarr;
                             </Link>
                         </div>
 
                         <div v-if="recentDisputes.length === 0" class="py-8 text-center text-xs text-slate-500">
-                            No active disputes. Marketplace escrow health is 100%.
+                            No active disputes. Marketplace payment protection health is 100%.
                         </div>
 
                         <div v-else class="space-y-3">

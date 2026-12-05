@@ -19,7 +19,6 @@ export function useLocale() {
             code: 'en',
             name: 'English',
             native: 'English',
-            flag: '🇬🇧',
         };
     });
 

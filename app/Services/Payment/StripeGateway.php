@@ -15,7 +15,7 @@ class StripeGateway extends AbstractPaymentGateway
 
     public function getName(): string
     {
-        return 'Stripe Escrow';
+        return 'Stripe Connect';
     }
 
     public function initializePayment(array $params): array
@@ -128,7 +128,7 @@ class StripeGateway extends AbstractPaymentGateway
                     'amount' => (int) round($amount * 100),
                     'currency' => strtolower($currency),
                     'destination' => $connectId,
-                    'description' => 'DiasporaPlug Escrow Payout',
+                    'description' => 'DiasporaPlug Protected Payout',
                 ]);
         } catch (\Throwable $e) {
             throw new PaymentGatewayException('Unable to connect to Stripe for payout: ' . $e->getMessage(), 0, $e);

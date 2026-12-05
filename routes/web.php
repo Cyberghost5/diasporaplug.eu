@@ -24,6 +24,7 @@ Route::get('/artisans/{slug}', [PublicPageController::class, 'artisan'])->name('
 Route::get('/membership', [PublicPageController::class, 'pricing'])->name('pricing');
 Route::get('/pricing', [PublicPageController::class, 'pricing']);
 Route::get('/how-it-works', [PublicPageController::class, 'howItWorks'])->name('how-it-works');
+Route::get('/become-an-artisan', [PublicPageController::class, 'becomeArtisan'])->name('artisan.apply');
 
 // Affiliate Portal & Invite Tracking
 Route::middleware('auth')->get('/affiliate', [AffiliateController::class, 'dashboard'])->name('affiliate.dashboard');

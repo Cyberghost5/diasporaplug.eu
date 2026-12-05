@@ -34,7 +34,7 @@ import { ShieldCheck, ArrowLeft } from 'lucide-vue-next';
                         <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm">
                             <li><strong>Account Data:</strong> Name, email address, password hash, preferred currency, and phone number.</li>
                             <li><strong>KYC Verification Documents (Artisans):</strong> Government-issued identity document and proof of address, stored securely in an encrypted private object store with access restricted strictly to authorized compliance officers.</li>
-                            <li><strong>Transaction Data:</strong> Payment tokens, escrow transaction records, and invoice receipts managed securely via Stripe. DiasporaPlug EU never stores full credit card numbers.</li>
+                            <li><strong>Transaction Data:</strong> Payment tokens, protected booking payment records, and invoice receipts managed securely via Stripe Connect. DiasporaPlug EU never stores full credit card numbers.</li>
                             <li><strong>Geolocation Data:</strong> City, postcode, and approximate coordinates to facilitate radius-based searches for local service providers.</li>
                         </ul>
 

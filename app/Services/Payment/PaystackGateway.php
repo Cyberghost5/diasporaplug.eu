@@ -110,7 +110,7 @@ class PaystackGateway extends AbstractPaymentGateway
                 ->post("{$this->baseUrl}/refund", [
                     'transaction' => $reference,
                     'amount' => (int) round($amount * 100),
-                    'merchant_note' => $reason ?? 'DiasporaPlug Escrow Refund',
+                    'merchant_note' => $reason ?? 'DiasporaPlug Booking Protection Refund',
                 ]);
         } catch (\Throwable $e) {
             throw new PaymentGatewayException('Unable to connect to Paystack for refund: ' . $e->getMessage(), 0, $e);
@@ -144,7 +144,7 @@ class PaystackGateway extends AbstractPaymentGateway
                 ->acceptJson()
                 ->post("{$this->baseUrl}/transfer", [
                     'source' => 'balance',
-                    'reason' => 'DiasporaPlug Artisan Escrow Release',
+                    'reason' => 'DiasporaPlug Artisan Payout Release',
                     'amount' => (int) round($amount * 100),
                     'recipient' => $recipientCode,
                 ]);

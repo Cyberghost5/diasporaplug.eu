@@ -116,6 +116,20 @@ const googleSignupUrl = () => {
             </button>
         </div>
 
+        <div
+            v-if="form.role === 'ARTISAN'"
+            class="mb-5 p-3.5 rounded-2xl bg-brand-teal-900/25 border border-brand-teal-500/30 flex items-start gap-2.5 text-xs text-slate-300"
+        >
+            <ShieldCheck class="w-4 h-4 text-brand-teal-300 flex-shrink-0 mt-0.5" />
+            <div>
+                <span class="font-bold text-white block">Vendor Application &amp; KYC Vetting</span>
+                <span class="text-[11px] text-slate-300">
+                    After registration, you'll complete your storefront setup and upload Government ID + Proof of European Address for KYC approval (24–48h).
+                    <Link :href="route('artisan.apply')" class="text-brand-teal-300 hover:text-white underline font-semibold ml-1">View full guide</Link>
+                </span>
+            </div>
+        </div>
+
         <!-- Google Sign Up -->
         <a
             :href="googleSignupUrl()"
@@ -228,9 +242,6 @@ const googleSignupUrl = () => {
                     <label for="preferred_locale" class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
                         {{ t('preferred_language') }}
                     </label>
-                    <span v-if="!manuallyPickedLocale && localeMeta.isAuto" class="text-[10px] text-brand-teal-300 font-semibold">
-                        {{ t('auto_detected_location') }}
-                    </span>
                 </div>
                 <div class="relative">
                     <Globe class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -245,7 +256,7 @@ const googleSignupUrl = () => {
                             :key="lang.code"
                             :value="lang.code"
                         >
-                            {{ lang.flag }} {{ lang.native }} ({{ lang.label }})
+                            {{ lang.native }} {{ lang.name }}
                         </option>
                     </select>
                 </div>

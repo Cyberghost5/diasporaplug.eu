@@ -95,6 +95,17 @@ class PublicPagesTest extends TestCase
         $this->get('/cookies')->assertStatus(200);
     }
 
+    public function test_become_an_artisan_application_page_can_be_rendered(): void
+    {
+        $response = $this->get('/become-an-artisan');
+
+        $response->assertStatus(200);
+        $response->assertInertia(fn (Assert $page) => $page
+            ->component('Artisan/Apply')
+            ->has('categories')
+        );
+    }
+
     public function test_waitlist_submission_api(): void
     {
         $response = $this->postJson('/waitlist', [

@@ -4,6 +4,7 @@ import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
 import LanguageSwitcher from '@/Components/LanguageSwitcher.vue';
+import CookieConsentBanner from '@/Components/CookieConsentBanner.vue';
 import { useLocale } from '@/composables/useLocale';
 import { Link } from '@inertiajs/vue3';
 import { 
@@ -259,5 +260,8 @@ const { t } = useLocale();
         <main>
             <slot />
         </main>
+
+        <!-- EU GDPR Cookie Consent Banner -->
+        <CookieConsentBanner />
     </div>
 </template>

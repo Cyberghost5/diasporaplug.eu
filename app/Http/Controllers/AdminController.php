@@ -948,7 +948,7 @@ class AdminController extends Controller
                 'client_booking_fee_percent',
                 (string) $validated['client_booking_fee_percent'],
                 'pricing',
-                'Platform escrow booking fee percentage for Free Access clients'
+                'Platform booking protection fee percentage for Free Access clients'
             );
         }
 
@@ -976,7 +976,7 @@ class AdminController extends Controller
         }
 
         $names = [
-            'STRIPE' => 'Stripe Escrow',
+            'STRIPE' => 'Stripe Connect',
             'PAYSTACK' => 'Paystack',
             'FLUTTERWAVE' => 'Flutterwave',
         ];

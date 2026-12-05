@@ -217,7 +217,7 @@ class ArtisanController extends Controller
 
         $profile = $user->artisanProfile;
 
-        $orders = Booking::with(['client', 'service', 'review'])
+        $orders = Booking::with(['client', 'service', 'review', 'dispute'])
             ->where('artisan_profile_id', $profile->id)
             ->latest()
             ->get()
@@ -235,6 +235,8 @@ class ArtisanController extends Controller
                 'status' => $b->status,
                 'can_respond' => $b->status === 'PENDING_ACCEPTANCE',
                 'can_complete' => in_array($b->status, ['CONFIRMED', 'IN_PROGRESS']),
+                'has_dispute' => $b->dispute !== null,
+                'can_dispute' => in_array($b->status, ['PENDING_ACCEPTANCE', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED']) && $b->dispute === null,
                 'review' => $b->review ? [
                     'id' => $b->review->id,
                     'rating' => $b->review->rating,

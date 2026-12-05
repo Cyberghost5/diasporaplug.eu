@@ -35,7 +35,7 @@ const audienceTab = ref('clients'); // 'clients' or 'artisans'
                         How DiasporaPlug EU Works
                     </h1>
                     <p class="mt-4 text-slate-300 text-base sm:text-lg">
-                        Learn how our escrow-backed platform safeguards clients while empowering diaspora artisans to build sustainable businesses.
+                        Learn how our Secure Payment Protection platform safeguards clients while empowering diaspora artisans to build sustainable businesses.
                     </p>
 
                     <!-- Audience Switcher -->
@@ -78,9 +78,9 @@ const audienceTab = ref('clients'); // 'clients' or 'artisans'
 
                         <div class="p-8 rounded-3xl glass-panel border border-white/10 space-y-4">
                             <div class="w-10 h-10 rounded-xl bg-brand-teal-500/20 text-brand-cyan flex items-center justify-center font-bold text-lg">2</div>
-                            <h3 class="text-xl font-bold text-white font-display">Lock Slot with Stripe Escrow</h3>
+                            <h3 class="text-xl font-bold text-white font-display">Book with Secure Payment Protection</h3>
                             <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                                Pick a date from the artisan’s live availability calendar. Your payment is held securely in Stripe escrow. The artisan cannot access these funds until the service is performed and you confirm satisfactory delivery.
+                                Pick a date from the artisan’s live availability calendar. Your payment is processed under Secure Payment Protection (funds held safely until job completion). The artisan only receives payout after the service is delivered and confirmed.
                             </p>
                         </div>
 
@@ -133,20 +133,42 @@ const audienceTab = ref('clients'); // 'clients' or 'artisans'
                             <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-lg">4</div>
                             <h3 class="text-xl font-bold text-white font-display">Guaranteed Stripe Payouts</h3>
                             <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                                No more chasing clients for payment or dealing with bounced transfers. Funds are pre-held in escrow and transferred directly to your bank account via Stripe Connect Express (SEPA, Faster Payments, or ACH).
+                                No more chasing clients for payment or dealing with bounced transfers. Payments are protected safely until job completion and transferred directly to your bank account via Stripe Connect Express (SEPA, Faster Payments, or ACH).
                             </p>
                         </div>
+                    </div>
+
+                    <div class="p-6 sm:p-8 rounded-3xl glass-panel border border-brand-teal-500/30 bg-brand-teal-900/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h4 class="text-base sm:text-lg font-extrabold text-white font-display">Ready to Join as a Verified Artisan?</h4>
+                            <p class="text-xs text-slate-300 mt-1">View the full KYC document checklist, encryption standards, and 4-step vetting process.</p>
+                        </div>
+                        <Link
+                            :href="route('artisan.apply')"
+                            class="px-5 py-3 rounded-xl text-xs font-bold text-white bg-brand-teal-600 hover:bg-brand-teal-700 transition-colors inline-flex items-center gap-2 whitespace-nowrap self-start sm:self-auto"
+                        >
+                            <ShieldCheck class="w-4 h-4" />
+                            <span>How to Apply &amp; Get KYC-Vetted</span>
+                            <ArrowRight class="w-4 h-4" />
+                        </Link>
                     </div>
                 </div>
 
                 <!-- Call to action -->
-                <div class="mt-16 text-center">
+                <div class="mt-16 flex flex-wrap items-center justify-center gap-4 text-center">
                     <Link
                         :href="route('register')"
                         class="inline-flex items-center gap-2 px-8 py-4 rounded-2xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 via-orange-500 to-amber-500 hover:from-brand-orange-600 transition-all shadow-xl shadow-brand-orange-500/25"
                     >
                         <span>Create Your Free Account</span>
                         <ArrowRight class="w-4 h-4" />
+                    </Link>
+                    <Link
+                        :href="route('artisan.apply')"
+                        class="inline-flex items-center gap-2 px-7 py-4 rounded-2xl font-bold text-sm text-brand-teal-300 hover:text-white bg-white/[0.05] hover:bg-white/[0.1] border border-brand-teal-500/30 transition-all"
+                    >
+                        <ShieldCheck class="w-4 h-4" />
+                        <span>Apply as an Artisan (KYC)</span>
                     </Link>
                 </div>
             </div>

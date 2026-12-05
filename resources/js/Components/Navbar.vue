@@ -11,7 +11,8 @@ import {
     Compass, 
     CreditCard, 
     HelpCircle, 
-    ArrowRight
+    ArrowRight,
+    ShieldCheck
 } from 'lucide-vue-next';
 
 defineProps({
@@ -96,6 +97,19 @@ onUnmounted(() => {
                 >
                     <HelpCircle class="w-3.5 h-3.5 text-brand-cyan" />
                     <span>{{ t('how_it_works') }}</span>
+                </Link>
+
+                <Link 
+                    :href="route('artisan.apply')" 
+                    :class="[
+                        'px-3.5 py-1.5 text-xs font-semibold rounded-xl transition-all flex items-center gap-1.5',
+                        route().current('artisan.apply') 
+                            ? 'bg-brand-teal-500/20 text-brand-teal-300 shadow-sm' 
+                            : 'text-brand-teal-300 hover:text-white hover:bg-white/[0.05]'
+                    ]"
+                >
+                    <ShieldCheck class="w-3.5 h-3.5 text-brand-teal-400" />
+                    <span>Become an Artisan</span>
                 </Link>
             </nav>
 
@@ -186,6 +200,15 @@ onUnmounted(() => {
             >
                 <HelpCircle class="w-4 h-4 text-brand-cyan" />
                 <span>{{ t('how_it_works') }}</span>
+            </Link>
+
+            <Link 
+                :href="route('artisan.apply')" 
+                @click="mobileMenuOpen = false"
+                class="px-3.5 py-2.5 rounded-xl text-brand-teal-300 hover:bg-white/[0.06] flex items-center gap-3 text-xs font-semibold"
+            >
+                <ShieldCheck class="w-4 h-4 text-brand-teal-400" />
+                <span>Become an Artisan (KYC)</span>
             </Link>
 
             <div class="pt-3 border-t border-white/[0.08] flex flex-col gap-2">

@@ -47,16 +47,16 @@ const submitResolution = () => {
 </script>
 
 <template>
-    <AdminLayout title="Escrow Dispute Resolution">
+    <AdminLayout title="Dispute & Payment Protection Resolution">
         <div class="space-y-6">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h2 class="text-xl font-black text-white font-display flex items-center gap-2">
                         <Scale class="w-5 h-5 text-rose-400" />
-                        <span>Escrow Dispute Arbitration Tribunal</span>
+                        <span>Dispute &amp; Payment Protection Tribunal</span>
                     </h2>
                     <p class="text-xs text-slate-400 mt-1">
-                        Arbitrate customer dissatisfaction claims, no-shows, and release or refund escrow funds.
+                        Arbitrate customer dissatisfaction claims, no-shows, and release or refund protected booking payments.
                     </p>
                 </div>
             </div>
@@ -65,7 +65,7 @@ const submitResolution = () => {
                 <CheckCircle2 class="w-12 h-12 text-emerald-400 mx-auto mb-3" />
                 <h3 class="text-base font-bold text-white">No active dispute tickets</h3>
                 <p class="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-                    All bookings are operating smoothly under standard escrow completion rules.
+                    All bookings are operating smoothly under Secure Payment Protection rules.
                 </p>
             </div>
 
@@ -158,7 +158,7 @@ const submitResolution = () => {
                 <div class="flex items-center justify-between">
                     <div>
                         <h3 class="text-lg font-black text-white">Dispute Arbitration Ruling</h3>
-                        <p class="text-xs text-slate-400">Ref: {{ activeDispute.booking_reference }} &bull; Escrow Frozen: €{{ activeDispute.total_amount }}</p>
+                        <p class="text-xs text-slate-400">Ref: {{ activeDispute.booking_reference }} &bull; Protected Amount: €{{ activeDispute.total_amount }}</p>
                     </div>
                     <button @click="activeDispute = null" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-white/[0.05]">
                         <X class="w-5 h-5" />
@@ -175,15 +175,15 @@ const submitResolution = () => {
                                     <input type="radio" value="REFUND_CLIENT" v-model="resolveForm.resolution" class="accent-rose-500" />
                                     <span class="text-xs font-bold">100% Refund to Client (€{{ activeDispute.total_amount }})</span>
                                 </div>
-                                <p class="text-[11px] text-slate-400 mt-1 ml-5">Returns full escrow amount to the client's original payment method. Booking marked REFUNDED.</p>
+                                <p class="text-[11px] text-slate-400 mt-1 ml-5">Returns the full protected payment to the client's original payment method. Booking marked REFUNDED.</p>
                             </label>
 
                             <label :class="['p-3 rounded-2xl border cursor-pointer block transition-all', resolveForm.resolution === 'RELEASE_ARTISAN' ? 'bg-emerald-500/15 border-emerald-500 text-white' : 'bg-white/[0.03] border-white/10 text-slate-300 hover:bg-white/[0.05]']">
                                 <div class="flex items-center gap-2">
                                     <input type="radio" value="RELEASE_ARTISAN" v-model="resolveForm.resolution" class="accent-emerald-500" />
-                                    <span class="text-xs font-bold">Release Escrow to Artisan (€{{ activeDispute.subtotal_amount }})</span>
+                                    <span class="text-xs font-bold">Release Payout to Artisan (€{{ activeDispute.subtotal_amount }})</span>
                                 </div>
-                                <p class="text-[11px] text-slate-400 mt-1 ml-5">Dismisses the claim and releases funds to the artisan's pending payout ledger. Booking marked COMPLETED.</p>
+                                <p class="text-[11px] text-slate-400 mt-1 ml-5">Dismisses the claim and releases funds to the artisan's payout balance. Booking marked COMPLETED.</p>
                             </label>
 
                             <label :class="['p-3 rounded-2xl border cursor-pointer block transition-all', resolveForm.resolution === 'SPLIT' ? 'bg-amber-500/15 border-amber-500 text-white' : 'bg-white/[0.03] border-white/10 text-slate-300 hover:bg-white/[0.05]']">

@@ -25,9 +25,9 @@ import { ArrowLeft } from 'lucide-vue-next';
                             DiasporaPlug EU operates a digital marketplace facilitating connections between consumers seeking culturally aligned services and independent vetted service providers across Europe and globally.
                         </p>
 
-                        <h2 class="text-lg font-bold text-white">2. Escrow & Payment Protection</h2>
+                        <h2 class="text-lg font-bold text-white">2. Secure Payment Protection</h2>
                         <p>
-                            Client booking payments are captured into platform escrow managed via Stripe. Escrow funds are released to the artisan either upon the client clicking "Confirm Service Completed" or 48 hours after scheduled appointment completion in the absence of an active dispute.
+                            Client booking payments are processed through our integrated payment providers (including Stripe Connect) with Secure Payment Protection (funds held safely until job completion). Payouts are released to the artisan's connected payout account either upon the client clicking "Confirm Service Completed" or 48 hours after scheduled appointment completion in the absence of an active dispute.
                         </p>
 
                         <h2 class="text-lg font-bold text-white">3. Subscriptions & Cancellations</h2>

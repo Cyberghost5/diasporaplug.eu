@@ -86,7 +86,7 @@ const form = useForm({
                         :key="lang.code"
                         :value="lang.code"
                     >
-                        {{ lang.flag }} {{ lang.native }} ({{ lang.label }})
+                        {{ lang.native }} ({{ lang.name }})
                     </option>
                 </select>
 

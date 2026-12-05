@@ -39,8 +39,8 @@ class FlutterwaveGateway extends AbstractPaymentGateway
                 'phonenumber' => $params['phone'] ?? null,
             ],
             'customizations' => [
-                'title' => 'DiasporaPlug EU Escrow',
-                'description' => 'Secure artisan booking escrow',
+                'title' => 'DiasporaPlug EU Payment Protection',
+                'description' => 'Secure Payment Protection (funds held safely until job completion)',
                 'logo' => url('/images/logo.png'),
             ],
             'meta' => $params['metadata'] ?? [],
@@ -113,7 +113,7 @@ class FlutterwaveGateway extends AbstractPaymentGateway
                 ->acceptJson()
                 ->post("{$this->baseUrl}/transactions/{$reference}/refund", [
                     'amount' => $amount,
-                    'comments' => $reason ?? 'DiasporaPlug Escrow Settlement Refund',
+                    'comments' => $reason ?? 'DiasporaPlug Booking Settlement Refund',
                 ]);
         } catch (\Throwable $e) {
             throw new PaymentGatewayException('Unable to connect to Flutterwave for refund: ' . $e->getMessage(), 0, $e);
@@ -150,7 +150,7 @@ class FlutterwaveGateway extends AbstractPaymentGateway
                     'account_bank' => $bankCode,
                     'account_number' => $bankAccount,
                     'amount' => $amount,
-                    'narration' => 'DiasporaPlug Escrow Release',
+                    'narration' => 'DiasporaPlug Artisan Payout Release',
                     'currency' => $currency,
                     'reference' => 'tr_' . Str::random(18),
                     'debit_currency' => $currency,

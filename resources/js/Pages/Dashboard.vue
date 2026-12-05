@@ -23,7 +23,7 @@ import {
                         Client Dashboard
                     </h2>
                     <p class="text-xs text-slate-400 mt-0.5">
-                        Manage your active bookings, escrow holds, and membership perks.
+                        Manage your active bookings, payment protection status, and membership perks.
                     </p>
                 </div>
 
@@ -55,7 +55,7 @@ import {
                                 Browse All 30 Specialist Categories & Connect Directly
                             </h3>
                             <p class="text-xs text-slate-300 mt-1 max-w-xl">
-                                Your client account includes completely free access to view verified vendor profiles, read reviews, and send booking inquiries with 100% Escrow Protection.
+                                Your client account includes completely free access to view verified vendor profiles, read reviews, and send booking inquiries with Secure Payment Protection (funds held safely until job completion).
                             </p>
                         </div>
 
@@ -74,7 +74,7 @@ import {
                     <div class="lg:col-span-8 space-y-4">
                         <div class="flex items-center justify-between">
                             <h3 class="text-lg font-bold text-white font-display">Your Recent Bookings</h3>
-                            <span class="text-xs text-slate-400">All bookings escrow-protected</span>
+                            <span class="text-xs text-slate-400">Protected until job completion</span>
                         </div>
 
                         <!-- Empty state / Demo state -->
@@ -91,6 +91,27 @@ import {
                                 class="inline-flex items-center gap-2 mt-4 px-5 py-2 rounded-xl text-xs font-bold text-white bg-brand-orange-500 hover:bg-brand-orange-600 transition-colors"
                             >
                                 <span>Explore Directory</span>
+                                <ArrowRight class="w-3.5 h-3.5" />
+                            </Link>
+                        </div>
+
+                        <div
+                            v-if="$page.props.auth?.user?.role === 'CLIENT'"
+                            class="p-6 rounded-3xl glass-panel border border-brand-teal-500/30 bg-brand-teal-900/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                        >
+                            <div class="space-y-1">
+                                <div class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand-teal-300">
+                                    <ShieldCheck class="w-3.5 h-3.5" />
+                                    <span>Offer Your Craft on DiasporaPlug EU</span>
+                                </div>
+                                <h4 class="text-sm font-bold text-white">Apply to Become a KYC-Vetted Artisan</h4>
+                                <p class="text-xs text-slate-400">Complete ID verification, list your services, and receive protected Stripe Connect payouts.</p>
+                            </div>
+                            <Link
+                                :href="route('artisan.apply')"
+                                class="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-brand-teal-600 hover:bg-brand-teal-700 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap self-start sm:self-auto"
+                            >
+                                <span>How to Apply (KYC)</span>
                                 <ArrowRight class="w-3.5 h-3.5" />
                             </Link>
                         </div>

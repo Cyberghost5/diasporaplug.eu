@@ -1,5 +1,6 @@
 <script setup>
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
+import CookieConsentBanner from '@/Components/CookieConsentBanner.vue';
 import { Link } from '@inertiajs/vue3';
 import { ShieldCheck, Lock } from 'lucide-vue-next';
 </script>
@@ -31,8 +32,10 @@ import { ShieldCheck, Lock } from 'lucide-vue-next';
             <span>•</span>
             <div class="flex items-center gap-1.5">
                 <Lock class="w-4 h-4 text-brand-orange-400" />
-                <span>Stripe Connect Escrow</span>
+                <span>Secure Payment Protection</span>
             </div>
         </div>
+
+        <CookieConsentBanner />
     </div>
 </template>

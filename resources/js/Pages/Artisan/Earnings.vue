@@ -65,7 +65,7 @@ const requestPayout = () => {
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
             <div>
                 <h1 class="text-2xl font-extrabold text-white font-display">Earnings & Payouts</h1>
-                <p class="text-xs text-slate-400 mt-0.5">Track your escrow ledger and withdraw available funds via Stripe Connect.</p>
+                <p class="text-xs text-slate-400 mt-0.5">Track your protected booking payments and withdraw available funds via Stripe Connect.</p>
             </div>
 
             <!-- Balance Cards -->
@@ -94,18 +94,18 @@ const requestPayout = () => {
                     </div>
                 </div>
 
-                <!-- Escrow Pending -->
+                <!-- Payment Protection Pending -->
                 <div class="p-8 rounded-3xl glass-panel border border-brand-orange-500/30 flex flex-col justify-between">
                     <div>
-                        <span class="text-xs font-bold uppercase tracking-wider text-brand-orange-400 block mb-1">Held In Escrow</span>
+                        <span class="text-xs font-bold uppercase tracking-wider text-brand-orange-400 block mb-1">Held Until Completion</span>
                         <div class="text-4xl font-extrabold text-brand-orange-400 font-display">
                             €{{ escrowPending }}.00
                         </div>
-                        <p class="text-xs text-slate-400 mt-2">Secured in Stripe escrow for your upcoming appointments.</p>
+                        <p class="text-xs text-slate-400 mt-2">Protected via Secure Payment Protection (funds held safely until job completion) for your upcoming appointments.</p>
                     </div>
                     <div class="mt-6 p-3 rounded-xl bg-white/[0.03] text-xs text-slate-300 flex items-center gap-2">
                         <Lock class="w-4 h-4 text-brand-orange-400 flex-shrink-0" />
-                        <span>Automatically released upon client confirmation or 48h post-service.</span>
+                        <span>Automatically released to Stripe Connect upon client confirmation or 48h post-service.</span>
                     </div>
                 </div>
 
@@ -120,14 +120,14 @@ const requestPayout = () => {
                     </div>
                     <div class="mt-6 flex items-center gap-1.5 text-xs text-brand-teal-300 font-semibold">
                         <ShieldCheck class="w-4 h-4 text-brand-cyan" />
-                        <span>100% Guaranteed Payment Protection</span>
+                        <span>Secure Payment Protection</span>
                     </div>
                 </div>
             </div>
 
             <!-- Transactions Ledger -->
             <div class="p-8 rounded-3xl glass-panel border border-white/10 space-y-4">
-                <h3 class="text-base font-bold text-white font-display">Payout & Escrow History</h3>
+                <h3 class="text-base font-bold text-white font-display">Payout &amp; Payment Protection History</h3>
 
                 <div v-if="transactions.length > 0" class="space-y-2">
                     <div

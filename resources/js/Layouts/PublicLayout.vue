@@ -1,6 +1,7 @@
 <script setup>
 import Navbar from '@/Components/Navbar.vue';
 import Footer from '@/Components/Footer.vue';
+import CookieConsentBanner from '@/Components/CookieConsentBanner.vue';
 
 defineProps({
     canLogin: {
@@ -29,5 +30,8 @@ defineProps({
 
         <!-- Footer -->
         <Footer />
+
+        <!-- EU GDPR Cookie Consent Banner -->
+        <CookieConsentBanner />
     </div>
 </template>
