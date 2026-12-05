@@ -1,5 +1,5 @@
 <script setup>
-import { Link, useForm } from '@inertiajs/vue3';
+import { Link, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import UserAvatar from '@/Components/UserAvatar.vue';
 import { useLocale } from '@/composables/useLocale';
@@ -24,7 +24,8 @@ import {
     Globe,
     CheckCircle2,
     XCircle,
-    Receipt
+    Receipt,
+    LogIn
 } from 'lucide-vue-next';
 
 const { t, tStatus, tCategory } = useLocale();
@@ -83,6 +84,12 @@ const toggleDirectory = () => {
     }
 };
 
+const impersonateUser = () => {
+    if (confirm(t('adm_usr_confirm_impersonate', { name: props.user.name }))) {
+        router.post(route('admin.users.impersonate', props.user.id));
+    }
+};
+
 const roleLabel = (role) => {
     if (role === 'ADMIN') return t('adm_ushow_role_admin');
     if (role === 'ARTISAN') return t('adm_ushow_role_artisan');
@@ -135,6 +142,16 @@ const statusBadgeClass = (status) => {
                         <span>{{ t('adm_ushow_view_storefront') }}</span>
                         <ExternalLink class="w-3.5 h-3.5" />
                     </Link>
+
+                    <button
+                        v-if="user.role !== 'ADMIN'"
+                        type="button"
+                        @click="impersonateUser"
+                        class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 transition-colors inline-flex items-center gap-1.5"
+                    >
+                        <LogIn class="w-3.5 h-3.5" />
+                        <span>{{ t('adm_usr_impersonate') }}</span>
+                    </button>
 
                     <button
                         v-if="user.role !== 'ADMIN'"

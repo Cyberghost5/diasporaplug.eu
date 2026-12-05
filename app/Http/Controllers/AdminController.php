@@ -18,6 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -722,6 +723,97 @@ class AdminController extends Controller
 
         $statusStr = $user->is_suspended ? 'suspended' : 're-activated';
         return redirect()->back()->with('status', "User {$user->name} has been {$statusStr}.");
+    }
+
+    /**
+     * Impersonate a non-admin user account while retaining the admin's return session.
+     */
+    public function impersonateUser(Request $request, User $user): RedirectResponse
+    {
+        $admin = $request->user();
+        if (! $admin || ! $admin->isAdmin() || $admin->is_suspended) {
+            abort(403, 'Unauthorized access.');
+        }
+
+        if ($request->session()->has('impersonator_id')) {
+            return redirect()->back()->withErrors(['error' => 'Exit the current impersonation session before impersonating another user.']);
+        }
+
+        if ($user->id === $admin->id) {
+            return redirect()->back()->withErrors(['error' => 'You cannot impersonate your own admin account.']);
+        }
+
+        if ($user->isAdmin()) {
+            return redirect()->back()->withErrors(['error' => 'Administrator accounts cannot be impersonated.']);
+        }
+
+        $request->session()->put([
+            'impersonator_id' => $admin->id,
+            'impersonator_name' => $admin->name,
+            'impersonator_return_url' => route('admin.users.show', $user->id),
+        ]);
+
+        Log::info('Admin user impersonation started', [
+            'admin_id' => $admin->id,
+            'target_user_id' => $user->id,
+            'target_role' => $user->role,
+            'ip' => $request->ip(),
+        ]);
+
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        $destination = match (true) {
+            $user->role === 'AFFILIATE' => route('affiliate.dashboard'),
+            $user->isArtisan() => route('artisan.dashboard'),
+            default => route('dashboard'),
+        };
+
+        return redirect()->to($destination)->with('status', __('You are now impersonating :name.', ['name' => $user->name]));
+    }
+
+    /**
+     * Exit active impersonation and restore the original admin session.
+     */
+    public function stopImpersonation(Request $request): RedirectResponse
+    {
+        $impersonatorId = $request->session()->get('impersonator_id');
+        if (! $impersonatorId) {
+            return redirect()->route('dashboard');
+        }
+
+        $returnUrl = $request->session()->get('impersonator_return_url');
+        $targetUser = $request->user();
+
+        $admin = User::with('adminRole')->find($impersonatorId);
+        if (
+            ! $admin
+            || ! $admin->isAdmin()
+            || $admin->is_suspended
+            || ($admin->admin_role_id !== null && (! $admin->adminRole || ! $admin->adminRole->is_active))
+        ) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')->withErrors([
+                'email' => __('Your admin session is no longer active.'),
+            ]);
+        }
+
+        $request->session()->forget(['impersonator_id', 'impersonator_name', 'impersonator_return_url']);
+
+        Log::info('Admin user impersonation stopped', [
+            'admin_id' => $admin->id,
+            'target_user_id' => $targetUser?->id,
+            'ip' => $request->ip(),
+        ]);
+
+        Auth::login($admin);
+        $request->session()->regenerate();
+
+        return redirect()->to($returnUrl ?: route('admin.users'))
+            ->with('status', __('Returned to your Admin account.'));
     }
 
     /**

@@ -2,6 +2,7 @@
 import Navbar from '@/Components/Navbar.vue';
 import Footer from '@/Components/Footer.vue';
 import CookieConsentBanner from '@/Components/CookieConsentBanner.vue';
+import ImpersonationBanner from '@/Components/ImpersonationBanner.vue';
 
 defineProps({
     canLogin: {
@@ -33,5 +34,6 @@ defineProps({
 
         <!-- EU GDPR Cookie Consent Banner -->
         <CookieConsentBanner />
+        <ImpersonationBanner :floating="true" />
     </div>
 </template>

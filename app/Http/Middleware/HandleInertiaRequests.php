@@ -50,6 +50,13 @@ class HandleInertiaRequests extends Middleware
                 'admin_role_name' => $user && $user->isAdmin() ? ($user->adminRole?->name ?? 'Super Admin') : null,
                 'admin_home_route' => $user && $user->isAdmin() ? $user->firstAccessibleAdminRoute() : null,
             ],
+            'impersonation' => $user && $request->session()->has('impersonator_id') ? [
+                'active' => true,
+                'impersonator_name' => $request->session()->get('impersonator_name', 'Admin'),
+                'target_name' => $user->name,
+                'target_email' => $user->email,
+                'target_role' => $user->role,
+            ] : null,
             'locale' => $localeMeta['locale'] ?? app()->getLocale(),
             'localeMeta' => [
                 'isAuto' => (bool) ($localeMeta['is_auto'] ?? true),

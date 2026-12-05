@@ -148,6 +148,8 @@ const en = {
     adm_usr_suspend: 'Suspend',
     adm_usr_confirm_reactivate: "Are you sure you want to re-activate {name}'s account?",
     adm_usr_confirm_suspend: "Are you sure you want to suspend {name}'s account?",
+    adm_usr_impersonate: 'Impersonate',
+    adm_usr_confirm_impersonate: 'Sign in as {name} to view their account as they see it?',
 
     // User Show (adm_ushow_)
     adm_ushow_title: 'User: {name}',
@@ -372,6 +374,8 @@ const fr = {
     adm_usr_suspend: 'Suspendre',
     adm_usr_confirm_reactivate: 'Voulez-vous vraiment réactiver le compte de {name} ?',
     adm_usr_confirm_suspend: 'Voulez-vous vraiment suspendre le compte de {name} ?',
+    adm_usr_impersonate: 'Incarner',
+    adm_usr_confirm_impersonate: 'Vous connecter en tant que {name} pour voir son compte ?',
 
     // User Show (adm_ushow_)
     adm_ushow_title: 'Utilisateur : {name}',
@@ -596,6 +600,8 @@ const de = {
     adm_usr_suspend: 'Sperren',
     adm_usr_confirm_reactivate: 'Möchten Sie das Konto von {name} wirklich reaktivieren?',
     adm_usr_confirm_suspend: 'Möchten Sie das Konto von {name} wirklich sperren?',
+    adm_usr_impersonate: 'Anmelden als',
+    adm_usr_confirm_impersonate: 'Möchten Sie sich als {name} anmelden, um das Konto aus Benutzersicht zu prüfen?',
 
     // User Show (adm_ushow_)
     adm_ushow_title: 'Benutzer: {name}',
@@ -820,6 +826,8 @@ const nl = {
     adm_usr_suspend: 'Schorsen',
     adm_usr_confirm_reactivate: 'Weet u zeker dat u het account van {name} wilt heractiveren?',
     adm_usr_confirm_suspend: 'Weet u zeker dat u het account van {name} wilt schorsen?',
+    adm_usr_impersonate: 'Overnemen',
+    adm_usr_confirm_impersonate: 'Wilt u inloggen als {name} om het account te bekijken?',
 
     // User Show (adm_ushow_)
     adm_ushow_title: 'Gebruiker: {name}',
@@ -1044,6 +1052,8 @@ const es = {
     adm_usr_suspend: 'Suspender',
     adm_usr_confirm_reactivate: '¿Seguro que deseas reactivar la cuenta de {name}?',
     adm_usr_confirm_suspend: '¿Seguro que deseas suspender la cuenta de {name}?',
+    adm_usr_impersonate: 'Suplantar',
+    adm_usr_confirm_impersonate: '¿Deseas iniciar sesión como {name} para ver su cuenta?',
 
     // User Show (adm_ushow_)
     adm_ushow_title: 'Usuario: {name}',
@@ -1268,6 +1278,8 @@ const pt = {
     adm_usr_suspend: 'Suspender',
     adm_usr_confirm_reactivate: 'Tem a certeza de que pretende reativar a conta de {name}?',
     adm_usr_confirm_suspend: 'Tem a certeza de que pretende suspender a conta de {name}?',
+    adm_usr_impersonate: 'Representar',
+    adm_usr_confirm_impersonate: 'Pretende iniciar sessão como {name} para ver a conta?',
 
     // User Show (adm_ushow_)
     adm_ushow_title: 'Utilizador: {name}',
@@ -1492,6 +1504,8 @@ const it = {
     adm_usr_suspend: 'Sospendi',
     adm_usr_confirm_reactivate: 'Sei sicuro di voler riattivare l\'account di {name}?',
     adm_usr_confirm_suspend: 'Sei sicuro di voler sospendere l\'account di {name}?',
+    adm_usr_impersonate: 'Impersona',
+    adm_usr_confirm_impersonate: 'Vuoi accedere come {name} per visualizzare il suo account?',
 
     // User Show (adm_ushow_)
     adm_ushow_title: 'Utente: {name}',

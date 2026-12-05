@@ -5,6 +5,7 @@ import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
 import LanguageSwitcher from '@/Components/LanguageSwitcher.vue';
 import CookieConsentBanner from '@/Components/CookieConsentBanner.vue';
+import ImpersonationBanner from '@/Components/ImpersonationBanner.vue';
 import UserAvatar from '@/Components/UserAvatar.vue';
 import { useLocale } from '@/composables/useLocale';
 import { Link } from '@inertiajs/vue3';
@@ -28,6 +29,7 @@ const { t } = useLocale();
 
 <template>
     <div class="min-h-screen bg-[#04080C] text-slate-100 selection:bg-[#F15A24] selection:text-white">
+        <ImpersonationBanner />
         <!-- Top Nav -->
         <nav class="border-b border-white/[0.08] bg-[#070D12]/80 backdrop-blur-xl sticky top-0 z-40">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

@@ -1,6 +1,7 @@
 <script setup>
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import CookieConsentBanner from '@/Components/CookieConsentBanner.vue';
+import ImpersonationBanner from '@/Components/ImpersonationBanner.vue';
 import { useLocale } from '@/composables/useLocale';
 import { Link } from '@inertiajs/vue3';
 import { ShieldCheck, Lock } from 'lucide-vue-next';
@@ -40,5 +41,6 @@ const { t } = useLocale();
         </div>
 
         <CookieConsentBanner />
+        <ImpersonationBanner :floating="true" />
     </div>
 </template>

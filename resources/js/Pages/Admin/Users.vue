@@ -14,7 +14,8 @@ import {
     Briefcase, 
     User,
     CheckCircle2,
-    Eye
+    Eye,
+    LogIn
 } from 'lucide-vue-next';
 
 const { t, tStatus, tCategory } = useLocale();
@@ -58,6 +59,12 @@ const toggleSuspension = (user) => {
         : t('adm_usr_confirm_suspend', { name: user.name });
     if (confirm(message)) {
         useForm({}).post(route('admin.users.toggle-suspension', user.id));
+    }
+};
+
+const impersonateUser = (user) => {
+    if (confirm(t('adm_usr_confirm_impersonate', { name: user.name }))) {
+        router.post(route('admin.users.impersonate', user.id));
     }
 };
 
@@ -224,6 +231,16 @@ const roleLabel = (user) => {
                                             <Eye class="w-3.5 h-3.5 text-brand-cyan-400 shrink-0" />
                                             <span>{{ t('adm_usr_details') }}</span>
                                         </Link>
+
+                                        <button
+                                            v-if="user.role !== 'ADMIN'"
+                                            type="button"
+                                            @click="impersonateUser(user)"
+                                            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                                        >
+                                            <LogIn class="w-3.5 h-3.5 shrink-0" />
+                                            <span>{{ t('adm_usr_impersonate') }}</span>
+                                        </button>
 
                                         <button
                                             v-if="user.role !== 'ADMIN'"

@@ -135,6 +135,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
+// Return from Admin User Impersonation (accessible as any authenticated user, verified or not)
+Route::middleware('auth')->post('/impersonation/stop', [AdminController::class, 'stopImpersonation'])
+    ->name('impersonation.stop');
+
 // Admin Console (Restricted by role & granular permissions)
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [AdminController::class, 'dashboard'])
@@ -164,6 +168,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         Route::get('/users/{user}', [AdminController::class, 'showUser'])->name('users.show');
         Route::post('/users/{user}/toggle-suspension', [AdminController::class, 'toggleUserSuspension'])->name('users.toggle-suspension');
         Route::post('/users/{user}/toggle-directory', [AdminController::class, 'toggleUserDirectoryVisibility'])->name('users.toggle-directory');
+        Route::post('/users/{user}/impersonate', [AdminController::class, 'impersonateUser'])->name('users.impersonate');
     });
 
     Route::middleware('admin:manage_categories')->group(function () {
