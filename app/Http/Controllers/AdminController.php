@@ -935,19 +935,24 @@ class AdminController extends Controller
         $paystackSecret = PlatformSetting::get('paystack_secret_key') ?: config('services.paystack.secret_key');
         $flutterwaveSecret = PlatformSetting::get('flutterwave_secret_key') ?: config('services.flutterwave.secret_key');
 
+        $stripeWebhook = PlatformSetting::get('stripe_webhook_secret') ?: config('services.stripe.webhook_secret');
+        $flutterwaveWebhookHash = PlatformSetting::get('flutterwave_webhook_hash') ?: config('services.flutterwave.webhook_hash');
+
         $gateways = [
             'stripe' => [
                 'enabled' => (bool) PlatformSetting::get('stripe_enabled', true),
                 'publishable_key' => PlatformSetting::get('stripe_publishable_key') ?: config('services.stripe.key'),
                 'secret_key_configured' => !empty($stripeSecret),
                 'secret_key_preview' => $this->maskSecret($stripeSecret),
-                'webhook_secret' => PlatformSetting::get('stripe_webhook_secret'),
+                'webhook_secret' => $this->maskSecret($stripeWebhook),
+                'webhook_url' => route('webhooks.stripe'),
             ],
             'paystack' => [
                 'enabled' => (bool) PlatformSetting::get('paystack_enabled', true),
                 'public_key' => PlatformSetting::get('paystack_public_key') ?: config('services.paystack.public_key'),
                 'secret_key_configured' => !empty($paystackSecret),
                 'secret_key_preview' => $this->maskSecret($paystackSecret),
+                'webhook_url' => route('webhooks.paystack'),
             ],
             'flutterwave' => [
                 'enabled' => (bool) PlatformSetting::get('flutterwave_enabled', true),
@@ -955,6 +960,8 @@ class AdminController extends Controller
                 'secret_key_configured' => !empty($flutterwaveSecret),
                 'secret_key_preview' => $this->maskSecret($flutterwaveSecret),
                 'encryption_key' => PlatformSetting::get('flutterwave_encryption_key'),
+                'webhook_hash' => $this->maskSecret($flutterwaveWebhookHash),
+                'webhook_url' => route('webhooks.flutterwave'),
             ],
         ];
 
@@ -985,6 +992,7 @@ class AdminController extends Controller
             'flutterwave_public_key' => 'nullable|string|max:255',
             'flutterwave_secret_key' => 'nullable|string|max:255',
             'flutterwave_encryption_key' => 'nullable|string|max:255',
+            'flutterwave_webhook_hash' => 'nullable|string|max:255',
         ]);
 
         // Save active gateway selection & client booking fee
@@ -1014,6 +1022,7 @@ class AdminController extends Controller
             'flutterwave_public_key' => false,
             'flutterwave_secret_key' => true,
             'flutterwave_encryption_key' => true,
+            'flutterwave_webhook_hash' => true,
         ];
 
         foreach ($keysToSave as $k => $isSecret) {

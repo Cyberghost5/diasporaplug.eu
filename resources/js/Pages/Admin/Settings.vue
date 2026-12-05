@@ -15,7 +15,9 @@ import {
     EyeOff, 
     Save,
     Sparkles,
-    AlertCircle
+    AlertCircle,
+    Copy,
+    Check
 } from 'lucide-vue-next';
 
 const { t } = useLocale();
@@ -42,6 +44,16 @@ const props = defineProps({
 const showStripeSecret = ref(false);
 const showPaystackSecret = ref(false);
 const showFlutterwaveSecret = ref(false);
+const copiedWebhook = ref(null);
+
+const copyWebhookUrl = async (gatewayId, url) => {
+    if (!url || !navigator?.clipboard) return;
+    await navigator.clipboard.writeText(url);
+    copiedWebhook.value = gatewayId;
+    setTimeout(() => {
+        if (copiedWebhook.value === gatewayId) copiedWebhook.value = null;
+    }, 2000);
+};
 
 const form = useForm({
     active_payment_gateway: props.activeGateway,
@@ -63,6 +75,7 @@ const form = useForm({
     flutterwave_public_key: props.gateways.flutterwave?.public_key || '',
     flutterwave_secret_key: props.gateways.flutterwave?.secret_key_preview || '',
     flutterwave_encryption_key: props.gateways.flutterwave?.encryption_key || '',
+    flutterwave_webhook_hash: props.gateways.flutterwave?.webhook_hash || '',
 });
 
 const selectActiveGateway = (gatewayId) => {
@@ -386,6 +399,27 @@ const submitSettings = () => {
                                 class="w-full p-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white font-mono text-xs focus:border-[#635BFF]"
                             />
                         </div>
+
+                        <div class="md:col-span-2">
+                            <label class="block font-semibold text-slate-300 mb-1">{{ t('adm_set_label_webhook_url') }}</label>
+                            <div class="flex items-center gap-2">
+                                <input
+                                    :value="gateways.stripe?.webhook_url"
+                                    type="text"
+                                    readonly
+                                    class="flex-1 p-2.5 rounded-xl bg-white/[0.02] border border-white/10 text-slate-300 font-mono text-xs"
+                                />
+                                <button
+                                    type="button"
+                                    @click="copyWebhookUrl('stripe', gateways.stripe?.webhook_url)"
+                                    class="px-3 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-white inline-flex items-center gap-1.5"
+                                >
+                                    <Check v-if="copiedWebhook === 'stripe'" class="w-3.5 h-3.5 text-emerald-400" />
+                                    <Copy v-else class="w-3.5 h-3.5" />
+                                    <span>{{ copiedWebhook === 'stripe' ? t('adm_set_btn_copied') : t('adm_set_btn_copy') }}</span>
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -428,6 +462,28 @@ const submitSettings = () => {
                                     <Eye v-else class="w-4 h-4" />
                                 </button>
                             </div>
+                        </div>
+
+                        <div class="md:col-span-2">
+                            <label class="block font-semibold text-slate-300 mb-1">{{ t('adm_set_label_webhook_url') }}</label>
+                            <div class="flex items-center gap-2">
+                                <input
+                                    :value="gateways.paystack?.webhook_url"
+                                    type="text"
+                                    readonly
+                                    class="flex-1 p-2.5 rounded-xl bg-white/[0.02] border border-white/10 text-slate-300 font-mono text-xs"
+                                />
+                                <button
+                                    type="button"
+                                    @click="copyWebhookUrl('paystack', gateways.paystack?.webhook_url)"
+                                    class="px-3 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-white inline-flex items-center gap-1.5"
+                                >
+                                    <Check v-if="copiedWebhook === 'paystack'" class="w-3.5 h-3.5 text-emerald-400" />
+                                    <Copy v-else class="w-3.5 h-3.5" />
+                                    <span>{{ copiedWebhook === 'paystack' ? t('adm_set_btn_copied') : t('adm_set_btn_copy') }}</span>
+                                </button>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-1">{{ t('adm_set_paystack_webhook_note') }}</p>
                         </div>
                     </div>
                 </div>
@@ -473,7 +529,7 @@ const submitSettings = () => {
                             </div>
                         </div>
 
-                        <div class="md:col-span-2">
+                        <div>
                             <label class="block font-semibold text-slate-300 mb-1">{{ t('adm_set_label_encryption_key') }}</label>
                             <input
                                 v-model="form.flutterwave_encryption_key"
@@ -481,6 +537,37 @@ const submitSettings = () => {
                                 placeholder="FLWSECK_TEST_ENCR-..."
                                 class="w-full p-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white font-mono text-xs focus:border-[#F5A623]"
                             />
+                        </div>
+
+                        <div>
+                            <label class="block font-semibold text-slate-300 mb-1">{{ t('adm_set_label_flutterwave_webhook_hash') }}</label>
+                            <input
+                                v-model="form.flutterwave_webhook_hash"
+                                type="text"
+                                placeholder="verif-hash secret..."
+                                class="w-full p-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white font-mono text-xs focus:border-[#F5A623]"
+                            />
+                        </div>
+
+                        <div class="md:col-span-2">
+                            <label class="block font-semibold text-slate-300 mb-1">{{ t('adm_set_label_webhook_url') }}</label>
+                            <div class="flex items-center gap-2">
+                                <input
+                                    :value="gateways.flutterwave?.webhook_url"
+                                    type="text"
+                                    readonly
+                                    class="flex-1 p-2.5 rounded-xl bg-white/[0.02] border border-white/10 text-slate-300 font-mono text-xs"
+                                />
+                                <button
+                                    type="button"
+                                    @click="copyWebhookUrl('flutterwave', gateways.flutterwave?.webhook_url)"
+                                    class="px-3 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-white inline-flex items-center gap-1.5"
+                                >
+                                    <Check v-if="copiedWebhook === 'flutterwave'" class="w-3.5 h-3.5 text-emerald-400" />
+                                    <Copy v-else class="w-3.5 h-3.5" />
+                                    <span>{{ copiedWebhook === 'flutterwave' ? t('adm_set_btn_copied') : t('adm_set_btn_copy') }}</span>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>

@@ -8,6 +8,7 @@ use App\Http\Controllers\ArtisanController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\PaymentWebhookController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicPageController;
 use App\Http\Controllers\ReviewController;
@@ -37,6 +38,11 @@ Route::get('/affiliate/{code}', [AffiliateController::class, 'track'])
 Route::get('/privacy', [PublicPageController::class, 'privacy'])->name('privacy');
 Route::get('/terms', [PublicPageController::class, 'terms'])->name('terms');
 Route::get('/cookies', [PublicPageController::class, 'cookies'])->name('cookies');
+
+// Public Payment Gateway Webhooks (CSRF-exempt, cryptographically signed)
+Route::post('/webhooks/stripe', [PaymentWebhookController::class, 'stripe'])->name('webhooks.stripe');
+Route::post('/webhooks/paystack', [PaymentWebhookController::class, 'paystack'])->name('webhooks.paystack');
+Route::post('/webhooks/flutterwave', [PaymentWebhookController::class, 'flutterwave'])->name('webhooks.flutterwave');
 
 // Fallback media routes for uploaded media when storage symlink is unavailable
 Route::get('/storage/avatars/{filename}', function (string $filename) {
