@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from 'vue';
 import { Head, Link, useForm, router } from '@inertiajs/vue3';
-import ApplicationLogo from '@/Components/ApplicationLogo.vue';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { useLocale } from '@/composables/useLocale';
 import {
     Briefcase,
@@ -141,34 +141,31 @@ const removePortfolioItem = (item) => {
 <template>
     <Head :title="t('srv_head_title')" />
 
-    <div class="min-h-screen bg-[#04080C] text-slate-100 pb-20">
-        <header class="border-b border-white/[0.08] bg-[#070D12]/80 backdrop-blur-xl px-4 sm:px-6 lg:px-8 py-4">
-            <div class="max-w-7xl mx-auto flex items-center justify-between">
-                <Link :href="route('artisan.dashboard')">
-                    <ApplicationLogo size="sm" />
-                </Link>
-                <Link :href="route('artisan.dashboard')" class="text-xs font-semibold text-slate-400 hover:text-white inline-flex items-center gap-1.5">
-                    <ArrowLeft class="w-3.5 h-3.5" />
-                    <span>{{ t('srv_back_dashboard') }}</span>
-                </Link>
-            </div>
-        </header>
-
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-6">
+    <AuthenticatedLayout>
+        <template #header>
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h1 class="text-2xl font-extrabold text-white font-display">{{ t('srv_title') }}</h1>
                     <p class="text-xs text-slate-400 mt-0.5">{{ t('srv_subtitle', { business: profile.business_name }) }}</p>
                 </div>
-                <button
-                    type="button"
-                    @click="openCreate"
-                    class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-brand-orange-500 to-amber-500 hover:from-brand-orange-600 shadow-lg shadow-brand-orange-500/20 inline-flex items-center gap-2 self-start sm:self-auto"
-                >
-                    <Plus class="w-4 h-4" />
-                    <span>{{ t('srv_btn_add') }}</span>
-                </button>
+                <div class="flex flex-wrap items-center gap-3">
+                    <Link :href="route('artisan.dashboard')" class="text-xs font-semibold text-slate-400 hover:text-white inline-flex items-center gap-1.5">
+                        <ArrowLeft class="w-3.5 h-3.5" />
+                        <span>{{ t('srv_back_dashboard') }}</span>
+                    </Link>
+                    <button
+                        type="button"
+                        @click="openCreate"
+                        class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-brand-orange-500 to-amber-500 hover:from-brand-orange-600 shadow-lg shadow-brand-orange-500/20 inline-flex items-center gap-2"
+                    >
+                        <Plus class="w-4 h-4" />
+                        <span>{{ t('srv_btn_add') }}</span>
+                    </button>
+                </div>
             </div>
+        </template>
+
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-20 space-y-6">
 
             <div v-if="services.length > 0" class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div
@@ -411,5 +408,5 @@ const removePortfolioItem = (item) => {
                 </form>
             </div>
         </div>
-    </div>
+    </AuthenticatedLayout>
 </template>

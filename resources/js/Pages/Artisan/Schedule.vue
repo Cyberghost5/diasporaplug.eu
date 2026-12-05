@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { Head, Link, useForm, router } from '@inertiajs/vue3';
-import ApplicationLogo from '@/Components/ApplicationLogo.vue';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { useLocale } from '@/composables/useLocale';
 import { Calendar, Clock, Ban, ArrowLeft, Plus, Trash2, CheckCircle2 } from 'lucide-vue-next';
 
@@ -69,29 +69,26 @@ const removeEntry = (id) => {
 <template>
     <Head :title="t('sch_head_title')" />
 
-    <div class="min-h-screen bg-[#04080C] text-slate-100 pb-20">
-        <header class="border-b border-white/[0.08] bg-[#070D12]/80 backdrop-blur-xl px-4 sm:px-6 lg:px-8 py-4">
-            <div class="max-w-7xl mx-auto flex items-center justify-between">
-                <Link :href="route('artisan.dashboard')">
-                    <ApplicationLogo size="sm" />
-                </Link>
-                <Link :href="route('artisan.dashboard')" class="text-xs font-semibold text-slate-400 hover:text-white inline-flex items-center gap-1.5">
-                    <ArrowLeft class="w-3.5 h-3.5" />
-                    <span>{{ t('sch_back_dashboard') }}</span>
-                </Link>
-            </div>
-        </header>
-
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
+    <AuthenticatedLayout>
+        <template #header>
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h1 class="text-2xl font-extrabold text-white font-display">{{ t('sch_title') }}</h1>
                     <p class="text-xs text-slate-400 mt-0.5">{{ t('sch_subtitle', { business: profile.business_name }) }}</p>
                 </div>
-                <Link :href="route('artisan.orders')" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 self-start sm:self-auto">
-                    {{ t('sch_view_orders') }}
-                </Link>
+                <div class="flex flex-wrap items-center gap-3">
+                    <Link :href="route('artisan.dashboard')" class="text-xs font-semibold text-slate-400 hover:text-white inline-flex items-center gap-1.5">
+                        <ArrowLeft class="w-3.5 h-3.5" />
+                        <span>{{ t('sch_back_dashboard') }}</span>
+                    </Link>
+                    <Link :href="route('artisan.orders')" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-white/[0.06] hover:bg-white/[0.1] border border-white/10">
+                        {{ t('sch_view_orders') }}
+                    </Link>
+                </div>
             </div>
+        </template>
+
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-20 space-y-8">
 
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <!-- Weekly Working Hours -->
@@ -175,5 +172,5 @@ const removeEntry = (id) => {
                 </div>
             </div>
         </div>
-    </div>
+    </AuthenticatedLayout>
 </template>

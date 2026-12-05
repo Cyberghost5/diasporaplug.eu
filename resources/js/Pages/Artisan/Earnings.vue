@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue';
 import { Head, Link, useForm, router } from '@inertiajs/vue3';
-import ApplicationLogo from '@/Components/ApplicationLogo.vue';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { useLocale } from '@/composables/useLocale';
 import {
     CreditCard,
@@ -215,24 +215,20 @@ const requestPayout = () => {
 <template>
     <Head :title="t('earn_head_title')" />
 
-    <div class="min-h-screen bg-[#04080C] text-slate-100 pb-20">
-        <!-- Top Nav -->
-        <header class="border-b border-white/[0.08] bg-[#070D12]/80 backdrop-blur-xl px-4 sm:px-6 lg:px-8 py-4">
-            <div class="max-w-7xl mx-auto flex items-center justify-between">
-                <Link :href="route('artisan.dashboard')">
-                    <ApplicationLogo size="sm" />
-                </Link>
-                <Link :href="route('artisan.dashboard')" class="text-xs font-semibold text-slate-400 hover:text-white">
-                    ← {{ t('earn_nav_dashboard') }}
+    <AuthenticatedLayout>
+        <template #header>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-extrabold text-white font-display">{{ t('earn_title') }}</h1>
+                    <p class="text-xs text-slate-400 mt-0.5">{{ t('earn_subtitle') }}</p>
+                </div>
+                <Link :href="route('artisan.dashboard')" class="text-xs font-semibold text-slate-400 hover:text-white self-start sm:self-auto">
+                    &larr; {{ t('earn_nav_dashboard') }}
                 </Link>
             </div>
-        </header>
+        </template>
 
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
-            <div>
-                <h1 class="text-2xl font-extrabold text-white font-display">{{ t('earn_title') }}</h1>
-                <p class="text-xs text-slate-400 mt-0.5">{{ t('earn_subtitle') }}</p>
-            </div>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-20 space-y-8">
 
             <div
                 v-if="$page.props.flash?.status"
@@ -503,5 +499,5 @@ const requestPayout = () => {
                 </div>
             </div>
         </div>
-    </div>
+    </AuthenticatedLayout>
 </template>

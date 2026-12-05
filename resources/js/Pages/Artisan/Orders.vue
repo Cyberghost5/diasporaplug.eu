@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from 'vue';
 import { Head, Link, useForm, router } from '@inertiajs/vue3';
-import ApplicationLogo from '@/Components/ApplicationLogo.vue';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { useLocale } from '@/composables/useLocale';
 import { 
     Calendar, 
@@ -103,26 +103,21 @@ const submitReply = (reviewId) => {
 <template>
     <Head :title="t('ord_head_title')" />
 
-    <div class="min-h-screen bg-[#04080C] text-slate-100 pb-20">
-        <!-- Top Nav -->
-        <header class="border-b border-white/[0.08] bg-[#070D12]/80 backdrop-blur-xl px-4 sm:px-6 lg:px-8 py-4">
-            <div class="max-w-7xl mx-auto flex items-center justify-between">
-                <Link :href="route('artisan.dashboard')">
-                    <ApplicationLogo size="sm" />
-                </Link>
-                <div class="flex items-center gap-3">
-                    <Link :href="route('messages.index')" class="text-xs font-semibold text-brand-cyan-400 hover:text-brand-cyan-300 flex items-center gap-1.5">
-                        <MessageSquare class="w-3.5 h-3.5" />
-                        <span>{{ t('ord_nav_messages') }}</span>
-                    </Link>
-                    <Link :href="route('artisan.dashboard')" class="text-xs font-semibold text-slate-400 hover:text-white">
-                        &larr; {{ t('ord_nav_dashboard') }}
-                    </Link>
+    <AuthenticatedLayout>
+        <template #header>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-extrabold text-white font-display">{{ t('ord_title') }}</h1>
+                    <p class="text-xs text-slate-400 mt-0.5">{{ t('ord_subtitle') }}</p>
                 </div>
+                <Link :href="route('artisan.dashboard')" class="text-xs font-semibold text-slate-400 hover:text-white inline-flex items-center gap-1.5 self-start sm:self-auto">
+                    <ArrowLeft class="w-3.5 h-3.5" />
+                    <span>{{ t('ord_nav_dashboard') }}</span>
+                </Link>
             </div>
-        </header>
+        </template>
 
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-6">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-20 space-y-6">
             <div
                 v-if="$page.props.flash?.status"
                 class="p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-xs font-semibold text-emerald-300"
@@ -135,13 +130,6 @@ const submitReply = (reviewId) => {
                 class="p-4 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-xs font-semibold text-rose-300"
             >
                 {{ $page.props.errors?.error || $page.props.errors?.gateway }}
-            </div>
-
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                    <h1 class="text-2xl font-extrabold text-white font-display">{{ t('ord_title') }}</h1>
-                    <p class="text-xs text-slate-400 mt-0.5">{{ t('ord_subtitle') }}</p>
-                </div>
             </div>
 
             <div v-if="orders.length > 0" class="space-y-4">
@@ -355,5 +343,5 @@ const submitReply = (reviewId) => {
                 </form>
             </div>
         </div>
-    </div>
+    </AuthenticatedLayout>
 </template>

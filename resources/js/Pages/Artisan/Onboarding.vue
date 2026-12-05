@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue';
 import { Head, useForm, usePage, Link } from '@inertiajs/vue3';
-import ApplicationLogo from '@/Components/ApplicationLogo.vue';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import UserAvatar from '@/Components/UserAvatar.vue';
 import { useLocale } from '@/composables/useLocale';
 import { 
@@ -161,21 +161,21 @@ const submitKyc = () => {
 <template>
     <Head :title="t('onb_head_title')" />
 
-    <div class="min-h-screen bg-[#04080C] text-slate-100 py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
-        <!-- Ambient Background Lights -->
-        <div class="absolute -top-32 left-1/2 -translate-x-1/2 w-[700px] h-[350px] bg-brand-teal-700/15 rounded-full blur-[140px] pointer-events-none"></div>
-
-        <div class="max-w-3xl mx-auto relative z-10">
-            <!-- Header Brand -->
-            <div class="flex items-center justify-between pb-8 mb-8 border-b border-white/[0.08]">
-                <Link :href="route('home')">
-                    <ApplicationLogo size="md" />
-                </Link>
+    <AuthenticatedLayout>
+        <template #header>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-xl font-extrabold text-white font-display">{{ t('onb_head_title') }}</h1>
+                </div>
                 <div class="flex items-center gap-2 text-xs font-semibold text-brand-teal-300">
                     <ShieldCheck class="w-4 h-4 text-emerald-400" />
                     <span>{{ t('onb_portal_badge') }}</span>
                 </div>
             </div>
+        </template>
+
+        <div class="py-10 px-4 sm:px-6 lg:px-8 relative">
+            <div class="max-w-3xl mx-auto relative z-10">
 
             <!-- Wizard Step Pills -->
             <div class="grid grid-cols-3 gap-2 sm:gap-4 mb-10">
@@ -613,5 +613,6 @@ const submitKyc = () => {
                 </div>
             </div>
         </div>
-    </div>
+        </div>
+    </AuthenticatedLayout>
 </template>
