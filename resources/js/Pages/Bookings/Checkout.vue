@@ -51,11 +51,16 @@ const props = defineProps({
 const calculateInitialStart = () => {
     if (props.prefill?.date && props.prefill?.time) {
         try {
-            const [timePart, modifier] = props.prefill.time.split(' ');
+            const rawTime = String(props.prefill.time).trim();
+            if (/^\d{2}:\d{2}$/.test(rawTime)) {
+                return `${props.prefill.date}T${rawTime}`;
+            }
+
+            const [timePart, modifier] = rawTime.split(' ');
             let [hours, minutes] = timePart.split(':');
             if (modifier === 'PM' && hours !== '12') hours = String(parseInt(hours, 10) + 12).padStart(2, '0');
             if (modifier === 'AM' && hours === '12') hours = '00';
-            return `${props.prefill.date}T${hours}:${minutes}`;
+            return `${props.prefill.date}T${String(hours).padStart(2, '0')}:${minutes}`;
         } catch (e) {
             return '';
         }
@@ -124,7 +129,7 @@ const submitBooking = () => {
                                 v-model="form.scheduled_start_at" 
                                 type="datetime-local" 
                                 required
-                                class="w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white text-sm focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500"
+                                class="w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white text-sm focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500 [color-scheme:dark]"
                             />
                             <p class="text-[11px] text-slate-400 mt-1">
                                 Duration: {{ service.duration }}. The artisan will confirm within 24 hours.

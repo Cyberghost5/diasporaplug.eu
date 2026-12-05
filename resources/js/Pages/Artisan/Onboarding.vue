@@ -28,7 +28,7 @@ const props = defineProps({
     },
 });
 
-const initialStep = ['PENDING_REVIEW', 'APPROVED', 'REJECTED'].includes(props.profile?.kyc_status) ? 3 : 1;
+const initialStep = ['PENDING', 'PENDING_REVIEW', 'APPROVED', 'REJECTED'].includes(props.profile?.kyc_status) ? 3 : 1;
 const currentStep = ref(initialStep); // 1: Business Info, 2: KYC Upload, 3: Review
 
 const form = useForm({
@@ -42,15 +42,30 @@ const form = useForm({
 });
 
 const hasValidationErrors = computed(() => Object.keys(form.errors).length > 0);
+const hasIdDocument = computed(() => Boolean(form.id_doc || props.profile?.kyc_id_doc_path));
+const hasAddressDocument = computed(() => Boolean(form.address_doc || props.profile?.kyc_address_doc_path));
+const canSubmitKyc = computed(() => hasIdDocument.value && hasAddressDocument.value);
 
 const idFileName = ref('');
 const addressFileName = ref('');
+const stepError = ref('');
+
+const goToKycStep = () => {
+    stepError.value = '';
+    if (!form.business_name?.trim() || !form.city?.trim() || !form.bio?.trim()) {
+        stepError.value = 'Please fill in your Business Name, Primary City, and Professional Bio before continuing.';
+        return;
+    }
+    currentStep.value = 2;
+};
 
 const handleIdFile = (e) => {
     const file = e.target.files[0];
     if (file) {
         form.id_doc = file;
         idFileName.value = file.name;
+        form.clearErrors('id_doc');
+        stepError.value = '';
     }
 };
 
@@ -59,10 +74,18 @@ const handleAddressFile = (e) => {
     if (file) {
         form.address_doc = file;
         addressFileName.value = file.name;
+        form.clearErrors('address_doc');
+        stepError.value = '';
     }
 };
 
 const submitKyc = () => {
+    stepError.value = '';
+    if (!canSubmitKyc.value) {
+        stepError.value = 'You must upload both your Government-Issued Photo ID and Proof of European Residential Address before submitting for Compliance Review.';
+        return;
+    }
+
     form.post(route('artisan.kyc.submit'), {
         forceFormData: true,
         onError: (errors) => {
@@ -144,14 +167,14 @@ const submitKyc = () => {
             <!-- Form Card -->
             <div class="p-8 sm:p-10 rounded-3xl glass-panel border border-white/10 shadow-2xl space-y-6">
                 <div
-                    v-if="hasValidationErrors"
+                    v-if="hasValidationErrors || stepError"
                     class="p-4 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-xs text-rose-200 space-y-1"
                 >
                     <div class="font-bold text-rose-300 flex items-center gap-1.5">
                         <AlertCircle class="w-4 h-4" />
-                        <span>Please review the highlighted fields before submitting:</span>
+                        <span>{{ stepError || 'Please review the highlighted fields before submitting:' }}</span>
                     </div>
-                    <ul class="list-disc pl-5 space-y-0.5">
+                    <ul v-if="hasValidationErrors" class="list-disc pl-5 space-y-0.5">
                         <li v-for="(msg, field) in form.errors" :key="field">{{ msg }}</li>
                     </ul>
                 </div>
@@ -233,7 +256,7 @@ const submitKyc = () => {
                     <div class="pt-4 flex justify-end">
                         <button 
                             type="button" 
-                            @click="currentStep = 2" 
+                            @click="goToKycStep" 
                             class="px-6 py-3.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-brand-teal-600 to-cyan-600 hover:from-brand-teal-700 transition-all flex items-center gap-2 shadow-lg shadow-brand-teal-600/30"
                         >
                             <span>Continue to KYC Upload</span>
@@ -249,17 +272,32 @@ const submitKyc = () => {
                             <Lock class="w-3.5 h-3.5" />
                             <span>Encrypted Private Storage</span>
                         </div>
-                        <h2 class="text-2xl font-bold text-white font-display">Government ID & Proof of Address</h2>
+                        <h2 class="text-2xl font-bold text-white font-display">Government ID &amp; Proof of Address</h2>
                         <p class="text-xs sm:text-sm text-slate-300 mt-1">
-                            To ensure 100% trust and Secure Payment Protection (funds held safely until job completion), all artisans must submit valid identification. These documents are never public.
+                            To ensure 100% trust and Secure Payment Protection (funds held safely until job completion), both documents below are mandatory before submitting for Compliance Review.
                         </p>
                     </div>
 
                     <div class="space-y-6">
                         <!-- ID Document Upload -->
-                        <div class="p-6 rounded-2xl bg-white/[0.03] border border-dashed border-white/20 text-center">
+                        <div
+                            :class="[
+                                'p-6 rounded-2xl border border-dashed text-center transition-colors',
+                                hasIdDocument
+                                    ? 'bg-emerald-500/5 border-emerald-500/40'
+                                    : 'bg-white/[0.03] border-white/20'
+                            ]"
+                        >
                             <Upload class="w-8 h-8 mx-auto text-brand-teal-400 mb-2" />
-                            <h4 class="text-sm font-bold text-white">Government-Issued Photo ID</h4>
+                            <div class="flex items-center justify-center gap-2 flex-wrap">
+                                <h4 class="text-sm font-bold text-white">Government-Issued Photo ID</h4>
+                                <span
+                                    :class="hasIdDocument ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-amber-500/15 text-amber-300 border-amber-500/30'"
+                                    class="px-2 py-0.5 rounded-full text-[10px] font-bold border uppercase"
+                                >
+                                    {{ idFileName ? 'Selected' : (profile.kyc_id_doc_path ? 'On File' : 'Required') }}
+                                </span>
+                            </div>
                             <p class="text-xs text-slate-400 mt-1 mb-3">Passport, EU National ID Card, or Residence Permit (PDF, JPG, PNG up to 10MB)</p>
                             <input 
                                 type="file" 
@@ -272,14 +310,30 @@ const submitKyc = () => {
                                 for="id_doc_file" 
                                 class="inline-block px-4 py-2 rounded-xl text-xs font-bold text-white bg-white/10 hover:bg-white/20 cursor-pointer transition-colors"
                             >
-                                {{ idFileName ? 'Change: ' + idFileName : 'Browse ID Document' }}
+                                {{ idFileName ? 'Change: ' + idFileName : (profile.kyc_id_doc_path ? 'Replace Uploaded ID Document' : 'Browse ID Document') }}
                             </label>
+                            <p v-if="form.errors.id_doc" class="text-xs text-rose-400 mt-2 font-semibold">{{ form.errors.id_doc }}</p>
                         </div>
 
                         <!-- Proof of Address Upload -->
-                        <div class="p-6 rounded-2xl bg-white/[0.03] border border-dashed border-white/20 text-center">
+                        <div
+                            :class="[
+                                'p-6 rounded-2xl border border-dashed text-center transition-colors',
+                                hasAddressDocument
+                                    ? 'bg-emerald-500/5 border-emerald-500/40'
+                                    : 'bg-white/[0.03] border-white/20'
+                            ]"
+                        >
                             <FileText class="w-8 h-8 mx-auto text-brand-orange-400 mb-2" />
-                            <h4 class="text-sm font-bold text-white">Proof of European Residential Address</h4>
+                            <div class="flex items-center justify-center gap-2 flex-wrap">
+                                <h4 class="text-sm font-bold text-white">Proof of European Residential Address</h4>
+                                <span
+                                    :class="hasAddressDocument ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-amber-500/15 text-amber-300 border-amber-500/30'"
+                                    class="px-2 py-0.5 rounded-full text-[10px] font-bold border uppercase"
+                                >
+                                    {{ addressFileName ? 'Selected' : (profile.kyc_address_doc_path ? 'On File' : 'Required') }}
+                                </span>
+                            </div>
                             <p class="text-xs text-slate-400 mt-1 mb-3">Recent Utility bill, Bank statement, or Tenancy agreement within last 3 months</p>
                             <input 
                                 type="file" 
@@ -292,9 +346,18 @@ const submitKyc = () => {
                                 for="address_doc_file" 
                                 class="inline-block px-4 py-2 rounded-xl text-xs font-bold text-white bg-white/10 hover:bg-white/20 cursor-pointer transition-colors"
                             >
-                                {{ addressFileName ? 'Change: ' + addressFileName : 'Browse Proof of Address' }}
+                                {{ addressFileName ? 'Change: ' + addressFileName : (profile.kyc_address_doc_path ? 'Replace Uploaded Proof of Address' : 'Browse Proof of Address') }}
                             </label>
+                            <p v-if="form.errors.address_doc" class="text-xs text-rose-400 mt-2 font-semibold">{{ form.errors.address_doc }}</p>
                         </div>
+                    </div>
+
+                    <div
+                        v-if="!canSubmitKyc"
+                        class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 flex items-center gap-2"
+                    >
+                        <AlertCircle class="w-4 h-4 text-amber-400 flex-shrink-0" />
+                        <span>Upload both required documents above to enable <strong>Submit for Compliance Review</strong>.</span>
                     </div>
 
                     <div class="pt-4 flex items-center justify-between border-t border-white/[0.08]">
@@ -309,11 +372,11 @@ const submitKyc = () => {
                         <button 
                             type="button" 
                             @click="submitKyc" 
-                            :disabled="form.processing"
-                            class="px-6 py-3.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 via-orange-500 to-amber-500 hover:from-brand-orange-600 transition-all flex items-center gap-2 shadow-lg shadow-brand-orange-500/25 disabled:opacity-50"
+                            :disabled="form.processing || !canSubmitKyc"
+                            class="px-6 py-3.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 via-orange-500 to-amber-500 hover:from-brand-orange-600 transition-all flex items-center gap-2 shadow-lg shadow-brand-orange-500/25 disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                             <span v-if="!form.processing">Submit for Compliance Review</span>
-                            <span v-else>Uploading & Encrypting...</span>
+                            <span v-else>Uploading &amp; Encrypting...</span>
                             <CheckCircle2 class="w-4 h-4" />
                         </button>
                     </div>

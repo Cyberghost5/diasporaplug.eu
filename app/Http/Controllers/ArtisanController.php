@@ -14,6 +14,7 @@ use App\Services\Payment\PaymentManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -27,8 +28,14 @@ class ArtisanController extends Controller
     /**
      * Upgrade a Free Access Client account into an Artisan/Vendor account and open KYC onboarding.
      */
-    public function becomeVendor(): RedirectResponse
+    public function becomeVendor(Request $request): RedirectResponse
     {
+        $request->validate([
+            'confirm_permanent_switch' => 'accepted',
+        ], [
+            'confirm_permanent_switch.accepted' => 'You must confirm that switching to an Artisan account is permanent and cannot be reverted to a Client account.',
+        ]);
+
         $user = Auth::user();
 
         if ($user->isClient()) {
@@ -95,8 +102,23 @@ class ArtisanController extends Controller
             'city' => 'required|string|max:100',
             'bio' => 'required|string|max:1000',
             'hourly_rate' => 'required|numeric|min:15|max:500',
-            'id_doc' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:10240',
-            'address_doc' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:10240',
+            'id_doc' => [
+                Rule::requiredIf(empty($profile->kyc_id_doc_path)),
+                'nullable',
+                'file',
+                'mimes:jpg,jpeg,png,pdf',
+                'max:10240',
+            ],
+            'address_doc' => [
+                Rule::requiredIf(empty($profile->kyc_address_doc_path)),
+                'nullable',
+                'file',
+                'mimes:jpg,jpeg,png,pdf',
+                'max:10240',
+            ],
+        ], [
+            'id_doc.required' => 'Please upload your Government-Issued Photo ID before submitting for compliance review.',
+            'address_doc.required' => 'Please upload your Proof of European Residential Address before submitting for compliance review.',
         ]);
 
         $idPath = $profile->kyc_id_doc_path;

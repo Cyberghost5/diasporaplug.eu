@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import ConfirmBecomeArtisanModal from '@/Components/ConfirmBecomeArtisanModal.vue';
 import { 
     Sparkles, 
     Check, 
@@ -64,7 +65,10 @@ const subscribeForm = useForm({
 });
 
 const cancelForm = useForm({});
-const becomeVendorForm = useForm({});
+const confirmSwitchOpen = ref(false);
+const becomeVendorForm = useForm({
+    confirm_permanent_switch: true,
+});
 
 const formattedPrice = (tierId, interval) => {
     const prices = {
@@ -75,7 +79,15 @@ const formattedPrice = (tierId, interval) => {
 };
 
 const handleBecomeVendor = () => {
-    becomeVendorForm.post(route('artisan.become'));
+    confirmSwitchOpen.value = true;
+};
+
+const confirmBecomeVendor = () => {
+    becomeVendorForm.post(route('artisan.become'), {
+        onSuccess: () => {
+            confirmSwitchOpen.value = false;
+        },
+    });
 };
 
 const handleSubscribe = () => {
@@ -367,5 +379,13 @@ const handleCancel = () => {
                 </button>
             </div>
         </div>
+
+        <ConfirmBecomeArtisanModal
+            :show="confirmSwitchOpen"
+            :processing="becomeVendorForm.processing"
+            :error="becomeVendorForm.errors.confirm_permanent_switch || ''"
+            @close="confirmSwitchOpen = false"
+            @confirm="confirmBecomeVendor"
+        />
     </AuthenticatedLayout>
 </template>

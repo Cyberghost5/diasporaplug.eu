@@ -153,4 +153,41 @@ class AuthAndOnboardingTest extends TestCase
         Storage::disk('local')->assertExists($profile->kyc_id_doc_path);
         Storage::disk('local')->assertExists($profile->kyc_address_doc_path);
     }
+
+    public function test_artisan_cannot_submit_kyc_for_compliance_without_documents(): void
+    {
+        $category = Category::create([
+            'name' => 'Cooks & Catering',
+            'slug' => 'cooks-required-docs',
+            'starting_price' => 35,
+        ]);
+
+        $artisanUser = User::create([
+            'name' => 'Chef Amaka',
+            'email' => 'amaka.nodoc@example.com',
+            'password' => 'Password123!',
+            'role' => 'ARTISAN',
+            'preferred_currency' => 'EUR',
+            'email_verified_at' => now(),
+        ]);
+
+        $profile = ArtisanProfile::create([
+            'user_id' => $artisanUser->id,
+            'business_name' => 'Amaka Kitchen',
+            'slug' => 'amaka-kitchen-nodoc',
+            'city' => 'Paris',
+            'kyc_status' => 'NOT_SUBMITTED',
+        ]);
+
+        $response = $this->actingAs($artisanUser)->post('/artisan/kyc', [
+            'business_name' => 'Amaka Kitchen Paris',
+            'category_id' => $category->id,
+            'city' => 'Paris',
+            'bio' => 'Authentic Nigerian and Caribbean catering.',
+            'hourly_rate' => 50,
+        ]);
+
+        $response->assertSessionHasErrors(['id_doc', 'address_doc']);
+        $this->assertEquals('NOT_SUBMITTED', $profile->fresh()->kyc_status);
+    }
 }

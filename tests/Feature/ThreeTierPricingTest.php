@@ -179,7 +179,7 @@ class ThreeTierPricingTest extends TestCase
         ]);
     }
 
-    public function test_client_can_upgrade_account_to_vendor_and_begin_onboarding(): void
+    public function test_client_cannot_switch_to_vendor_without_permanent_switch_confirmation(): void
     {
         $client = User::factory()->create([
             'role' => 'CLIENT',
@@ -187,6 +187,22 @@ class ThreeTierPricingTest extends TestCase
         ]);
 
         $response = $this->actingAs($client)->post('/artisan/become-vendor');
+
+        $response->assertSessionHasErrors('confirm_permanent_switch');
+        $this->assertEquals('CLIENT', $client->fresh()->role);
+        $this->assertNull($client->fresh()->artisanProfile);
+    }
+
+    public function test_client_can_upgrade_account_to_vendor_and_begin_onboarding(): void
+    {
+        $client = User::factory()->create([
+            'role' => 'CLIENT',
+            'email_verified_at' => now(),
+        ]);
+
+        $response = $this->actingAs($client)->post('/artisan/become-vendor', [
+            'confirm_permanent_switch' => true,
+        ]);
 
         $response->assertRedirect(route('artisan.onboarding'));
         $this->assertEquals('ARTISAN', $client->fresh()->role);

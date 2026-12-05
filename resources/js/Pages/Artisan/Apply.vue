@@ -1,6 +1,8 @@
 <script setup>
+import { ref } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
+import ConfirmBecomeArtisanModal from '@/Components/ConfirmBecomeArtisanModal.vue';
 import {
     ShieldCheck,
     FileCheck,
@@ -27,10 +29,17 @@ const props = defineProps({
     },
 });
 
-const becomeVendorForm = useForm({});
+const confirmSwitchOpen = ref(false);
+const becomeVendorForm = useForm({
+    confirm_permanent_switch: true,
+});
 
-const upgradeToArtisan = () => {
-    becomeVendorForm.post(route('artisan.become'));
+const confirmUpgradeToArtisan = () => {
+    becomeVendorForm.post(route('artisan.become'), {
+        onSuccess: () => {
+            confirmSwitchOpen.value = false;
+        },
+    });
 };
 
 const steps = [
@@ -113,7 +122,7 @@ const steps = [
                         <template v-else-if="$page.props.auth.user.role === 'CLIENT'">
                             <button
                                 type="button"
-                                @click="upgradeToArtisan"
+                                @click="confirmSwitchOpen = true"
                                 :disabled="becomeVendorForm.processing"
                                 class="px-7 py-3.5 rounded-2xl text-sm font-black text-white bg-gradient-to-r from-brand-teal-600 to-cyan-600 hover:from-brand-teal-700 shadow-xl shadow-brand-teal-500/25 inline-flex items-center gap-2 transition-all disabled:opacity-50"
                             >
@@ -139,7 +148,7 @@ const steps = [
                                 class="px-7 py-3.5 rounded-2xl text-sm font-black text-white bg-gradient-to-r from-brand-orange-500 to-amber-500 hover:from-brand-orange-600 shadow-xl inline-flex items-center gap-2 transition-all"
                             >
                                 <FileCheck class="w-4 h-4" />
-                                <span>{{ artisanSummary?.kyc_status === 'PENDING_REVIEW' ? 'View KYC Submission Status' : 'Continue KYC Onboarding' }}</span>
+                                <span>{{ ['PENDING', 'PENDING_REVIEW'].includes(artisanSummary?.kyc_status) ? 'View KYC Submission Status' : 'Continue KYC Onboarding' }}</span>
                                 <ArrowRight class="w-4 h-4" />
                             </Link>
                         </template>
@@ -155,14 +164,14 @@ const steps = [
                             ? 'border-emerald-500/40 bg-emerald-500/5'
                             : artisanSummary.kyc_status === 'REJECTED'
                                 ? 'border-rose-500/40 bg-rose-500/5'
-                                : artisanSummary.kyc_status === 'PENDING_REVIEW'
+                                : ['PENDING', 'PENDING_REVIEW'].includes(artisanSummary.kyc_status)
                                     ? 'border-amber-500/40 bg-amber-500/5'
                                     : 'border-white/10'
                     "
                 >
                     <div class="flex items-start gap-3">
                         <CheckCircle2 v-if="artisanSummary.kyc_status === 'APPROVED'" class="w-6 h-6 text-emerald-400 flex-shrink-0 mt-0.5" />
-                        <Clock v-else-if="artisanSummary.kyc_status === 'PENDING_REVIEW'" class="w-6 h-6 text-amber-400 flex-shrink-0 mt-0.5" />
+                        <Clock v-else-if="['PENDING', 'PENDING_REVIEW'].includes(artisanSummary.kyc_status)" class="w-6 h-6 text-amber-400 flex-shrink-0 mt-0.5" />
                         <AlertCircle v-else class="w-6 h-6 text-rose-400 flex-shrink-0 mt-0.5" />
 
                         <div>
@@ -175,7 +184,7 @@ const steps = [
                             <p v-if="artisanSummary.kyc_status === 'REJECTED' && artisanSummary.kyc_rejection_reason" class="text-xs text-rose-300 mt-1">
                                 Reviewer Note: {{ artisanSummary.kyc_rejection_reason }}
                             </p>
-                            <p v-else-if="artisanSummary.kyc_status === 'PENDING_REVIEW'" class="text-xs text-slate-300 mt-1">
+                            <p v-else-if="['PENDING', 'PENDING_REVIEW'].includes(artisanSummary.kyc_status)" class="text-xs text-slate-300 mt-1">
                                 Your documents are encrypted and queued for Compliance review (typically 24–48 hours).
                             </p>
                             <p v-else-if="artisanSummary.kyc_status === 'NOT_SUBMITTED'" class="text-xs text-slate-300 mt-1">
@@ -261,5 +270,13 @@ const steps = [
                 </div>
             </div>
         </div>
+
+        <ConfirmBecomeArtisanModal
+            :show="confirmSwitchOpen"
+            :processing="becomeVendorForm.processing"
+            :error="becomeVendorForm.errors.confirm_permanent_switch || ''"
+            @close="confirmSwitchOpen = false"
+            @confirm="confirmUpgradeToArtisan"
+        />
     </PublicLayout>
 </template>

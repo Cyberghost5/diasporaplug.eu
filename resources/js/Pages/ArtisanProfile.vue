@@ -41,8 +41,12 @@ const bookingModalOpen = ref(false);
 const bookingStep = ref(1); // 1: Slot selection, 2: Confirmation
 
 // Interactive Booking Form State
-const timeSlots = ref(['10:00 AM', '02:00 PM', '05:30 PM']);
-const selectedTimeSlot = ref('10:00 AM');
+const quickTimeSlots = [
+    { label: '10:00 AM', value: '10:00' },
+    { label: '02:00 PM', value: '14:00' },
+    { label: '05:30 PM', value: '17:30' },
+];
+const selectedTime = ref('10:00');
 
 const today = new Date();
 const tomorrow = new Date(today);
@@ -51,8 +55,8 @@ const selectedDate = ref(tomorrow.toISOString().split('T')[0]);
 const minDate = today.toISOString().split('T')[0];
 const bookingAddress = ref('');
 
-const selectTimeSlot = (slot) => {
-    selectedTimeSlot.value = slot;
+const selectTimeSlot = (slotValue) => {
+    selectedTime.value = slotValue;
 };
 
 const proceedToCheckout = () => {
@@ -63,7 +67,7 @@ const proceedToCheckout = () => {
     router.visit(route('bookings.checkout', selectedService.value.id), {
         data: {
             date: selectedDate.value,
-            time: selectedTimeSlot.value,
+            time: selectedTime.value || '10:00',
             address: bookingAddress.value,
         },
     });
@@ -473,21 +477,29 @@ const page = usePage();
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Select Time Slot</label>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Select Preferred Time</label>
+                            <div class="relative mb-2.5">
+                                <input 
+                                    v-model="selectedTime"
+                                    type="time" 
+                                    required
+                                    class="w-full py-2.5 px-4 rounded-xl bg-white/[0.05] border border-white/10 text-white text-sm focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500 [color-scheme:dark]" 
+                                />
+                            </div>
                             <div class="grid grid-cols-3 gap-2">
                                 <button 
-                                    v-for="slot in timeSlots"
-                                    :key="slot"
+                                    v-for="slot in quickTimeSlots"
+                                    :key="slot.value"
                                     type="button" 
-                                    @click="selectTimeSlot(slot)"
+                                    @click="selectTimeSlot(slot.value)"
                                     :class="[
-                                        'py-2.5 px-2 rounded-xl text-xs font-bold transition-all border',
-                                        selectedTimeSlot === slot
+                                        'py-2 px-2 rounded-xl text-xs font-bold transition-all border',
+                                        selectedTime === slot.value
                                             ? 'bg-brand-orange-500 border-brand-orange-500 text-white shadow-lg shadow-brand-orange-500/30 ring-2 ring-brand-orange-500/30'
                                             : 'bg-white/[0.05] border-white/5 text-slate-300 hover:text-white hover:bg-white/[0.09]'
                                     ]"
                                 >
-                                    {{ slot }}
+                                    {{ slot.label }}
                                 </button>
                             </div>
                         </div>
