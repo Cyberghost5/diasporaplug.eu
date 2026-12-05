@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import { useLocale } from '@/composables/useLocale';
 import { 
     CreditCard, 
     Zap, 
@@ -16,6 +17,8 @@ import {
     Sparkles,
     AlertCircle
 } from 'lucide-vue-next';
+
+const { t } = useLocale();
 
 const props = defineProps({
     activeGateway: {
@@ -74,17 +77,17 @@ const submitSettings = () => {
 </script>
 
 <template>
-    <AdminLayout title="Payment Gateways Configuration">
+    <AdminLayout :title="t('adm_set_title')">
         <div class="space-y-8 max-w-5xl mx-auto">
             <!-- Header -->
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h2 class="text-xl font-black text-white font-display flex items-center gap-2">
                         <CreditCard class="w-5 h-5 text-amber-400" />
-                        <span>Payment Gateways & Payout Routing</span>
+                        <span>{{ t('adm_set_heading') }}</span>
                     </h2>
                     <p class="text-xs text-slate-400 mt-1">
-                        Select the primary payment gateway for DiasporaPlug EU and configure API credentials for Stripe, Paystack, and Flutterwave.
+                        {{ t('adm_set_subtitle') }}
                     </p>
                 </div>
 
@@ -95,14 +98,14 @@ const submitSettings = () => {
                     class="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-brand-orange-500 hover:from-amber-600 hover:to-brand-orange-600 text-white font-black text-xs flex items-center gap-2 shadow-lg shadow-brand-orange-500/20 disabled:opacity-50 self-start sm:self-auto transition-all"
                 >
                     <Save class="w-4 h-4" />
-                    <span>{{ form.processing ? 'Saving...' : 'Save Configuration' }}</span>
+                    <span>{{ form.processing ? t('adm_set_saving') : t('adm_set_save_config') }}</span>
                 </button>
             </div>
 
             <!-- Active Gateway Selection Grid -->
             <div>
                 <label class="block text-xs font-black uppercase tracking-wider text-slate-300 mb-3">
-                    Active Primary Gateway (Used by default in Booking Checkout & Subscriptions)
+                    {{ t('adm_set_primary_gateway_label') }}
                 </label>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -126,19 +129,19 @@ const submitSettings = () => {
                                     class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-1"
                                 >
                                     <CheckCircle2 class="w-3 h-3" />
-                                    <span>ACTIVE</span>
+                                    <span>{{ t('adm_set_badge_active') }}</span>
                                 </span>
                             </div>
 
-                            <h3 class="text-base font-extrabold text-white">Stripe Connect</h3>
+                            <h3 class="text-base font-extrabold text-white">{{ t('adm_set_stripe_name') }}</h3>
                             <p class="text-xs text-slate-400 mt-1 leading-relaxed">
-                                Standard European card rails, Apple Pay, Google Pay, and SEPA direct debit.
+                                {{ t('adm_set_stripe_desc') }}
                             </p>
 
                             <div class="mt-4 pt-3 border-t border-white/[0.08] space-y-1.5 text-[11px] text-slate-300">
-                                <div><strong>Currency:</strong> EUR (€)</div>
-                                <div><strong>Payouts:</strong> Stripe Connect Custom/Express</div>
-                                <div><strong>Protection Hold:</strong> PaymentIntent Authorization</div>
+                                <div><strong>{{ t('adm_set_field_currency') }}</strong> {{ t('adm_set_eur_value') }}</div>
+                                <div><strong>{{ t('adm_set_field_payouts') }}</strong> {{ t('adm_set_stripe_payouts') }}</div>
+                                <div><strong>{{ t('adm_set_field_protection_hold') }}</strong> {{ t('adm_set_stripe_hold') }}</div>
                             </div>
                         </div>
 
@@ -147,7 +150,7 @@ const submitSettings = () => {
                             class="mt-5 w-full py-2 rounded-xl text-xs font-bold transition-colors"
                             :class="form.active_payment_gateway === 'STRIPE' ? 'bg-emerald-500 text-[#04080C]' : 'bg-white/[0.05] text-slate-300 hover:bg-white/[0.1]'"
                         >
-                            {{ form.active_payment_gateway === 'STRIPE' ? 'Selected as Default' : 'Select Stripe' }}
+                            {{ form.active_payment_gateway === 'STRIPE' ? t('adm_set_selected_default') : t('adm_set_select_stripe') }}
                         </button>
                     </div>
 
@@ -171,19 +174,19 @@ const submitSettings = () => {
                                     class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-[#00C3F7]/20 text-[#00C3F7] border border-[#00C3F7]/40 flex items-center gap-1"
                                 >
                                     <CheckCircle2 class="w-3 h-3" />
-                                    <span>ACTIVE</span>
+                                    <span>{{ t('adm_set_badge_active') }}</span>
                                 </span>
                             </div>
 
-                            <h3 class="text-base font-extrabold text-white">Paystack</h3>
+                            <h3 class="text-base font-extrabold text-white">{{ t('adm_set_paystack_name') }}</h3>
                             <p class="text-xs text-slate-400 mt-1 leading-relaxed">
-                                Direct integration for African diaspora & international cards, Apple Pay, and local bank transfers.
+                                {{ t('adm_set_paystack_desc') }}
                             </p>
 
                             <div class="mt-4 pt-3 border-t border-white/[0.08] space-y-1.5 text-[11px] text-slate-300">
-                                <div><strong>Currency:</strong> EUR (€)</div>
-                                <div><strong>Payouts:</strong> Paystack Transfers API</div>
-                                <div><strong>Protection Hold:</strong> Transaction Verification / Subaccount Split</div>
+                                <div><strong>{{ t('adm_set_field_currency') }}</strong> {{ t('adm_set_eur_value') }}</div>
+                                <div><strong>{{ t('adm_set_field_payouts') }}</strong> {{ t('adm_set_paystack_payouts') }}</div>
+                                <div><strong>{{ t('adm_set_field_protection_hold') }}</strong> {{ t('adm_set_paystack_hold') }}</div>
                             </div>
                         </div>
 
@@ -192,7 +195,7 @@ const submitSettings = () => {
                             class="mt-5 w-full py-2 rounded-xl text-xs font-bold transition-colors"
                             :class="form.active_payment_gateway === 'PAYSTACK' ? 'bg-[#00C3F7] text-[#04080C]' : 'bg-white/[0.05] text-slate-300 hover:bg-white/[0.1]'"
                         >
-                            {{ form.active_payment_gateway === 'PAYSTACK' ? 'Selected as Default' : 'Select Paystack' }}
+                            {{ form.active_payment_gateway === 'PAYSTACK' ? t('adm_set_selected_default') : t('adm_set_select_paystack') }}
                         </button>
                     </div>
 
@@ -216,19 +219,19 @@ const submitSettings = () => {
                                     class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-[#F5A623]/20 text-[#F5A623] border border-[#F5A623]/40 flex items-center gap-1"
                                 >
                                     <CheckCircle2 class="w-3 h-3" />
-                                    <span>ACTIVE</span>
+                                    <span>{{ t('adm_set_badge_active') }}</span>
                                 </span>
                             </div>
 
-                            <h3 class="text-base font-extrabold text-white">Flutterwave</h3>
+                            <h3 class="text-base font-extrabold text-white">{{ t('adm_set_flutterwave_name') }}</h3>
                             <p class="text-xs text-slate-400 mt-1 leading-relaxed">
-                                Pan-African coverage, Mobile Money, global cards, and cross-border accounts billed in EUR (€).
+                                {{ t('adm_set_flutterwave_desc') }}
                             </p>
 
                             <div class="mt-4 pt-3 border-t border-white/[0.08] space-y-1.5 text-[11px] text-slate-300">
-                                <div><strong>Currency:</strong> EUR (€)</div>
-                                <div><strong>Payouts:</strong> Flutterwave Transfers</div>
-                                <div><strong>Protection Hold:</strong> Hosted Checkout & TX Ref Verification</div>
+                                <div><strong>{{ t('adm_set_field_currency') }}</strong> {{ t('adm_set_eur_value') }}</div>
+                                <div><strong>{{ t('adm_set_field_payouts') }}</strong> {{ t('adm_set_flutterwave_payouts') }}</div>
+                                <div><strong>{{ t('adm_set_field_protection_hold') }}</strong> {{ t('adm_set_flutterwave_hold') }}</div>
                             </div>
                         </div>
 
@@ -237,7 +240,7 @@ const submitSettings = () => {
                             class="mt-5 w-full py-2 rounded-xl text-xs font-bold transition-colors"
                             :class="form.active_payment_gateway === 'FLUTTERWAVE' ? 'bg-[#F5A623] text-[#04080C]' : 'bg-white/[0.05] text-slate-300 hover:bg-white/[0.1]'"
                         >
-                            {{ form.active_payment_gateway === 'FLUTTERWAVE' ? 'Selected as Default' : 'Select Flutterwave' }}
+                            {{ form.active_payment_gateway === 'FLUTTERWAVE' ? t('adm_set_selected_default') : t('adm_set_select_flutterwave') }}
                         </button>
                     </div>
                 </div>
@@ -246,33 +249,33 @@ const submitSettings = () => {
             <!-- Gateway Enablement Switches -->
             <div class="p-6 rounded-3xl bg-[#070D12] border border-white/10 space-y-4">
                 <h3 class="text-sm font-black text-white uppercase tracking-wider">
-                    Checkout Gateway Availability
+                    {{ t('adm_set_availability_heading') }}
                 </h3>
                 <p class="text-xs text-slate-400">
-                    Enable or disable specific gateways shown as options on the client checkout page.
+                    {{ t('adm_set_availability_desc') }}
                 </p>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
                     <label class="p-4 rounded-2xl bg-white/[0.02] border border-white/5 flex items-center justify-between cursor-pointer hover:bg-white/[0.04] transition-colors">
                         <div>
-                            <span class="text-xs font-bold text-white block">Enable Stripe</span>
-                            <span class="text-[10px] text-slate-400">Credit cards, Apple Pay, SEPA</span>
+                            <span class="text-xs font-bold text-white block">{{ t('adm_set_enable_stripe') }}</span>
+                            <span class="text-[10px] text-slate-400">{{ t('adm_set_enable_stripe_desc') }}</span>
                         </div>
                         <input type="checkbox" v-model="form.stripe_enabled" class="rounded accent-emerald-500 w-4 h-4 cursor-pointer" />
                     </label>
 
                     <label class="p-4 rounded-2xl bg-white/[0.02] border border-white/5 flex items-center justify-between cursor-pointer hover:bg-white/[0.04] transition-colors">
                         <div>
-                            <span class="text-xs font-bold text-white block">Enable Paystack</span>
-                            <span class="text-[10px] text-slate-400">Cards, bank transfer, Apple Pay</span>
+                            <span class="text-xs font-bold text-white block">{{ t('adm_set_enable_paystack') }}</span>
+                            <span class="text-[10px] text-slate-400">{{ t('adm_set_enable_paystack_desc') }}</span>
                         </div>
                         <input type="checkbox" v-model="form.paystack_enabled" class="rounded accent-[#00C3F7] w-4 h-4 cursor-pointer" />
                     </label>
 
                     <label class="p-4 rounded-2xl bg-white/[0.02] border border-white/5 flex items-center justify-between cursor-pointer hover:bg-white/[0.04] transition-colors">
                         <div>
-                            <span class="text-xs font-bold text-white block">Enable Flutterwave</span>
-                            <span class="text-[10px] text-slate-400">Mobile Money, cards, accounts</span>
+                            <span class="text-xs font-bold text-white block">{{ t('adm_set_enable_flutterwave') }}</span>
+                            <span class="text-[10px] text-slate-400">{{ t('adm_set_enable_flutterwave_desc') }}</span>
                         </div>
                         <input type="checkbox" v-model="form.flutterwave_enabled" class="rounded accent-[#F5A623] w-4 h-4 cursor-pointer" />
                     </label>
@@ -284,14 +287,14 @@ const submitSettings = () => {
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                         <h3 class="text-sm font-black text-white uppercase tracking-wider">
-                            Client Booking Protection Fee (%)
+                            {{ t('adm_set_fee_heading') }}
                         </h3>
                         <p class="text-xs text-slate-400 mt-0.5">
-                            Set the platform service fee percentage applied to Free Access client bookings at checkout (set to 0% for completely free checkout).
+                            {{ t('adm_set_fee_desc') }}
                         </p>
                     </div>
                     <span class="px-3 py-1 rounded-full bg-brand-teal-500/15 border border-brand-teal-500/30 text-xs font-bold text-brand-teal-300 w-max">
-                        Current: {{ form.client_booking_fee_percent }}%
+                        {{ t('adm_set_fee_current', { percent: form.client_booking_fee_percent }) }}
                     </span>
                 </div>
 
@@ -321,7 +324,7 @@ const submitSettings = () => {
                                     : 'bg-white/[0.04] border-white/10 text-slate-300 hover:bg-white/[0.08]'
                             ]"
                         >
-                            {{ preset === 0 ? '0% (Free)' : `${preset}%` }}
+                            {{ preset === 0 ? t('adm_set_fee_zero_free') : `${preset}%` }}
                         </button>
                     </div>
                 </div>
@@ -330,7 +333,7 @@ const submitSettings = () => {
             <!-- API Credentials Configuration Panels -->
             <div class="space-y-6">
                 <h3 class="text-sm font-black text-white uppercase tracking-wider">
-                    API Credentials & Secret Keys
+                    {{ t('adm_set_api_heading') }}
                 </h3>
 
                 <!-- 1. Stripe Credentials -->
@@ -338,14 +341,14 @@ const submitSettings = () => {
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-2">
                             <CreditCard class="w-4 h-4 text-[#635BFF]" />
-                            <h4 class="text-sm font-bold text-white">Stripe API Configuration</h4>
+                            <h4 class="text-sm font-bold text-white">{{ t('adm_set_stripe_api_title') }}</h4>
                         </div>
                         <span class="text-[10px] text-slate-400 font-mono">dashboard.stripe.com</span>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                         <div>
-                            <label class="block font-semibold text-slate-300 mb-1">Publishable Key</label>
+                            <label class="block font-semibold text-slate-300 mb-1">{{ t('adm_set_label_publishable_key') }}</label>
                             <input
                                 v-model="form.stripe_publishable_key"
                                 type="text"
@@ -355,7 +358,7 @@ const submitSettings = () => {
                         </div>
 
                         <div>
-                            <label class="block font-semibold text-slate-300 mb-1">Secret Key</label>
+                            <label class="block font-semibold text-slate-300 mb-1">{{ t('adm_set_label_secret_key') }}</label>
                             <div class="relative">
                                 <input
                                     v-model="form.stripe_secret_key"
@@ -375,7 +378,7 @@ const submitSettings = () => {
                         </div>
 
                         <div class="md:col-span-2">
-                            <label class="block font-semibold text-slate-300 mb-1">Webhook Signing Secret</label>
+                            <label class="block font-semibold text-slate-300 mb-1">{{ t('adm_set_label_webhook_secret') }}</label>
                             <input
                                 v-model="form.stripe_webhook_secret"
                                 type="text"
@@ -391,14 +394,14 @@ const submitSettings = () => {
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-2">
                             <Zap class="w-4 h-4 text-[#00C3F7]" />
-                            <h4 class="text-sm font-bold text-white">Paystack API Configuration</h4>
+                            <h4 class="text-sm font-bold text-white">{{ t('adm_set_paystack_api_title') }}</h4>
                         </div>
                         <span class="text-[10px] text-slate-400 font-mono">dashboard.paystack.com</span>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                         <div>
-                            <label class="block font-semibold text-slate-300 mb-1">Public Key</label>
+                            <label class="block font-semibold text-slate-300 mb-1">{{ t('adm_set_label_public_key') }}</label>
                             <input
                                 v-model="form.paystack_public_key"
                                 type="text"
@@ -408,7 +411,7 @@ const submitSettings = () => {
                         </div>
 
                         <div>
-                            <label class="block font-semibold text-slate-300 mb-1">Secret Key</label>
+                            <label class="block font-semibold text-slate-300 mb-1">{{ t('adm_set_label_secret_key') }}</label>
                             <div class="relative">
                                 <input
                                     v-model="form.paystack_secret_key"
@@ -434,14 +437,14 @@ const submitSettings = () => {
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-2">
                             <Globe class="w-4 h-4 text-[#F5A623]" />
-                            <h4 class="text-sm font-bold text-white">Flutterwave API Configuration</h4>
+                            <h4 class="text-sm font-bold text-white">{{ t('adm_set_flutterwave_api_title') }}</h4>
                         </div>
                         <span class="text-[10px] text-slate-400 font-mono">dashboard.flutterwave.com</span>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                         <div>
-                            <label class="block font-semibold text-slate-300 mb-1">Public Key</label>
+                            <label class="block font-semibold text-slate-300 mb-1">{{ t('adm_set_label_public_key') }}</label>
                             <input
                                 v-model="form.flutterwave_public_key"
                                 type="text"
@@ -451,7 +454,7 @@ const submitSettings = () => {
                         </div>
 
                         <div>
-                            <label class="block font-semibold text-slate-300 mb-1">Secret Key</label>
+                            <label class="block font-semibold text-slate-300 mb-1">{{ t('adm_set_label_secret_key') }}</label>
                             <div class="relative">
                                 <input
                                     v-model="form.flutterwave_secret_key"
@@ -471,7 +474,7 @@ const submitSettings = () => {
                         </div>
 
                         <div class="md:col-span-2">
-                            <label class="block font-semibold text-slate-300 mb-1">Encryption Key (Optional)</label>
+                            <label class="block font-semibold text-slate-300 mb-1">{{ t('adm_set_label_encryption_key') }}</label>
                             <input
                                 v-model="form.flutterwave_encryption_key"
                                 type="text"
@@ -487,7 +490,7 @@ const submitSettings = () => {
             <div class="flex items-center justify-between p-6 rounded-3xl bg-[#070D12] border border-white/10">
                 <div class="flex items-center gap-2 text-xs text-slate-400">
                     <ShieldCheck class="w-4 h-4 text-emerald-400" />
-                    <span>Keys are encrypted and stored in DiasporaPlug platform settings.</span>
+                    <span>{{ t('adm_set_encrypted_note') }}</span>
                 </div>
 
                 <button
@@ -497,7 +500,7 @@ const submitSettings = () => {
                     class="px-6 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-brand-orange-500 hover:from-amber-600 hover:to-brand-orange-600 text-white font-black text-xs flex items-center gap-2 shadow-lg disabled:opacity-50"
                 >
                     <Save class="w-4 h-4" />
-                    <span>{{ form.processing ? 'Saving Changes...' : 'Save Configuration' }}</span>
+                    <span>{{ form.processing ? t('adm_set_saving_changes') : t('adm_set_save_config') }}</span>
                 </button>
             </div>
         </div>

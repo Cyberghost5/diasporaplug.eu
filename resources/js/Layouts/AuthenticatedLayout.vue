@@ -119,7 +119,7 @@ const { t } = useLocale();
                                 class="px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-orange-500/15 text-brand-orange-300 border border-brand-orange-500/30 hover:bg-brand-orange-500/25 transition-colors flex items-center gap-1.5"
                             >
                                 <ShieldCheck class="w-3.5 h-3.5" />
-                                <span>Affiliate Portal</span>
+                                <span>{{ t('affiliate_portal') }}</span>
                             </Link>
                         </div>
                     </div>
@@ -139,8 +139,8 @@ const { t } = useLocale();
                                             {{ $page.props.auth.user.name.charAt(0) }}
                                         </div>
                                         <span>{{ $page.props.auth.user.name }}</span>
-                                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/[0.06] font-bold text-slate-400">
-                                            {{ $page.props.auth.user.role }}
+                                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/[0.06] font-bold text-slate-400 uppercase">
+                                            {{ t('role_' + ($page.props.auth.user.role || '').toLowerCase(), $page.props.auth.user.role) }}
                                         </span>
                                     </button>
                                 </template>
@@ -231,7 +231,7 @@ const { t } = useLocale();
                     :href="route('affiliate.dashboard')"
                     class="block px-3 py-2 rounded-xl text-sm font-semibold text-brand-orange-300 hover:bg-white/[0.05]"
                 >
-                    Affiliate Portal
+                    {{ t('affiliate_portal') }}
                 </Link>
                 <Link
                     v-if="$page.props.auth?.user?.role === 'ADMIN'"

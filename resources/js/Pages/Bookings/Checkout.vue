@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { useLocale } from '@/composables/useLocale';
 import { 
     Lock, 
     ShieldCheck, 
@@ -16,6 +17,8 @@ import {
     Zap,
     Globe
 } from 'lucide-vue-next';
+
+const { t, tStatus } = useLocale();
 
 const props = defineProps({
     service: {
@@ -76,13 +79,22 @@ const form = useForm({
     gateway: props.activeGateway || 'STRIPE',
 });
 
+const gatewayDescription = (gw) => {
+    const map = {
+        STRIPE: t('chk_gw_stripe_desc'),
+        PAYSTACK: t('chk_gw_paystack_desc'),
+        FLUTTERWAVE: t('chk_gw_flutterwave_desc'),
+    };
+    return map[gw.id] || gw.description;
+};
+
 const submitBooking = () => {
     form.post(route('bookings.store'));
 };
 </script>
 
 <template>
-    <Head :title="`Protected Booking Checkout - ${service.title}`" />
+    <Head :title="t('chk_page_title', { title: service.title })" />
 
     <AuthenticatedLayout>
         <div class="py-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -92,7 +104,7 @@ const submitBooking = () => {
                 class="inline-flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-white transition-colors mb-6"
             >
                 <ArrowLeft class="w-4 h-4" />
-                <span>Cancel & Return to Directory</span>
+                <span>{{ t('chk_back_directory') }}</span>
             </Link>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -100,15 +112,15 @@ const submitBooking = () => {
                 <div class="lg:col-span-7 p-8 rounded-3xl glass-panel border border-white/10 space-y-6">
                     <div class="flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-xs font-bold text-emerald-400 w-max">
                         <Lock class="w-3.5 h-3.5" />
-                        <span>Secure Payment Protection &bull; {{ form.gateway }}</span>
+                        <span>{{ t('chk_secure_badge', { gateway: form.gateway }) }}</span>
                     </div>
 
                     <div>
                         <h1 class="text-2xl font-extrabold text-white font-display">
-                            Schedule Your Booking
+                            {{ t('chk_heading') }}
                         </h1>
                         <p class="text-xs text-slate-300 mt-1">
-                            With <strong>{{ artisan.business_name }}</strong> in {{ artisan.city }}
+                            {{ t('chk_with_prefix') }} <strong>{{ artisan.business_name }}</strong> {{ t('chk_in_city') }} {{ artisan.city }}
                         </p>
                     </div>
 
@@ -123,7 +135,7 @@ const submitBooking = () => {
                         <!-- Date & Time -->
                         <div>
                             <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                                Preferred Date & Start Time
+                                {{ t('chk_date_label') }}
                             </label>
                             <input 
                                 v-model="form.scheduled_start_at" 
@@ -132,14 +144,14 @@ const submitBooking = () => {
                                 class="w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white text-sm focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500 [color-scheme:dark]"
                             />
                             <p class="text-[11px] text-slate-400 mt-1">
-                                Duration: {{ service.duration }}. The artisan will confirm within 24 hours.
+                                {{ t('chk_duration_hint', { duration: service.duration }) }}
                             </p>
                         </div>
 
                         <!-- Service Address -->
                         <div>
                             <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                                Service Location Address
+                                {{ t('chk_address_label') }}
                             </label>
                             <div class="relative">
                                 <MapPin class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
@@ -147,7 +159,7 @@ const submitBooking = () => {
                                     v-model="form.service_address" 
                                     type="text" 
                                     required
-                                    placeholder="e.g. 14 Rue de Belleville, 75020 Paris"
+                                    :placeholder="t('chk_address_placeholder')"
                                     class="w-full pl-10 pr-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white text-sm focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500"
                                 />
                             </div>
@@ -156,12 +168,12 @@ const submitBooking = () => {
                         <!-- Client Notes -->
                         <div>
                             <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                                Instructions or Preferences (Optional)
+                                {{ t('chk_notes_label') }}
                             </label>
                             <textarea 
                                 v-model="form.client_notes" 
                                 rows="3"
-                                placeholder="Specific styling instructions, dietary preferences, access gate codes, or luggage descriptions..."
+                                :placeholder="t('chk_notes_placeholder')"
                                 class="w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white text-sm focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500 leading-relaxed"
                             ></textarea>
                         </div>
@@ -169,7 +181,7 @@ const submitBooking = () => {
                         <!-- Multi-Gateway Payment Selector -->
                         <div class="space-y-3">
                             <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
-                                Select Payment Gateway
+                                {{ t('chk_gateway_label') }}
                             </label>
 
                             <div class="space-y-2">
@@ -204,18 +216,18 @@ const submitBooking = () => {
                                             v-if="gw.id === activeGateway" 
                                             class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
                                         >
-                                            Platform Default
+                                            {{ t('chk_platform_default') }}
                                         </span>
                                     </div>
 
                                     <p class="text-[11px] text-slate-400 mt-1 ml-7">
-                                        {{ gw.description }}
+                                        {{ gatewayDescription(gw) }}
                                     </p>
                                 </label>
                             </div>
 
                             <p class="text-[10px] text-slate-400 italic">
-                                Your payment is held under Secure Payment Protection (funds held safely until job completion) via {{ form.gateway }}.
+                                {{ t('chk_gateway_protection_note', { gateway: form.gateway }) }}
                             </p>
                         </div>
 
@@ -224,8 +236,8 @@ const submitBooking = () => {
                             :disabled="form.processing"
                             class="w-full py-4 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 via-orange-500 to-amber-500 hover:from-brand-orange-600 transition-all shadow-xl shadow-brand-orange-500/25 flex items-center justify-center gap-2 disabled:opacity-50"
                         >
-                            <span v-if="!form.processing">Authorize Protected Payment with {{ form.gateway }} (€{{ pricing.total }})</span>
-                            <span v-else>Securing Payment...</span>
+                            <span v-if="!form.processing">{{ t('chk_submit_btn', { gateway: form.gateway, amount: pricing.total }) }}</span>
+                            <span v-else>{{ t('chk_submitting') }}</span>
                             <ArrowRight class="w-4 h-4" />
                         </button>
                     </form>
@@ -233,7 +245,7 @@ const submitBooking = () => {
 
                 <!-- Right: Summary Card (Col 5) -->
                 <div class="lg:col-span-5 p-8 rounded-3xl glass-panel border border-white/10 space-y-6">
-                    <h3 class="text-lg font-bold text-white font-display">Booking Summary</h3>
+                    <h3 class="text-lg font-bold text-white font-display">{{ t('chk_summary_title') }}</h3>
 
                     <div class="flex items-start gap-4 pb-6 border-b border-white/[0.08]">
                         <div class="w-14 h-14 rounded-2xl overflow-hidden ring-2 ring-white/10 flex-shrink-0">
@@ -251,35 +263,35 @@ const submitBooking = () => {
                     <!-- Price breakdown -->
                     <div class="space-y-3 text-xs">
                         <div class="flex justify-between text-slate-300">
-                            <span>Service Subtotal</span>
+                            <span>{{ t('chk_subtotal') }}</span>
                             <span class="font-bold text-white">€{{ pricing.subtotal }}</span>
                         </div>
 
                         <div class="flex justify-between items-center text-slate-300">
                             <div class="flex items-center gap-1.5">
-                                <span>Platform Protection Fee ({{ pricing.platform_fee_percent ?? 0 }}%)</span>
+                                <span>{{ t('chk_protection_fee', { percent: pricing.platform_fee_percent ?? 0 }) }}</span>
                                 <span v-if="pricing.is_subscriber" class="text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-400 font-bold">
-                                    0% VIP
+                                    {{ t('chk_vip_badge') }}
                                 </span>
                             </div>
                             <span :class="(pricing.is_subscriber || pricing.platform_fee === 0) ? 'text-emerald-400 font-bold' : 'text-white font-bold'">
-                                {{ pricing.is_subscriber ? '€0 (Waived)' : (pricing.platform_fee === 0 ? '€0 (Free)' : `€${pricing.platform_fee}`) }}
+                                {{ pricing.is_subscriber ? t('chk_fee_waived') : (pricing.platform_fee === 0 ? t('chk_fee_free') : `€${pricing.platform_fee}`) }}
                             </span>
                         </div>
 
                         <div v-if="pricing.savings > 0" class="flex justify-between text-brand-orange-400 font-semibold bg-brand-orange-500/10 p-2.5 rounded-xl border border-brand-orange-500/20">
                             <span class="flex items-center gap-1">
                                 <Sparkles class="w-3.5 h-3.5" />
-                                <span>VIP Founding Member Savings</span>
+                                <span>{{ t('chk_vip_savings') }}</span>
                             </span>
-                            <span>Save €{{ pricing.savings }}</span>
+                            <span>{{ t('chk_save_amount', { amount: pricing.savings }) }}</span>
                         </div>
 
                         <div class="pt-3 border-t border-white/[0.08] flex justify-between items-baseline text-sm">
-                            <span class="font-bold text-white">Total Amount Due</span>
+                            <span class="font-bold text-white">{{ t('chk_total_due') }}</span>
                             <div class="text-right">
                                 <span class="text-xl font-extrabold text-white">€{{ pricing.total }}</span>
-                                <span class="block text-[10px] text-slate-400 font-normal">Includes payment protection</span>
+                                <span class="block text-[10px] text-slate-400 font-normal">{{ t('chk_includes_protection') }}</span>
                             </div>
                         </div>
                     </div>
@@ -288,15 +300,15 @@ const submitBooking = () => {
                     <div class="pt-4 border-t border-white/[0.08] space-y-2 text-xs text-slate-400">
                         <div class="flex items-center gap-2">
                             <ShieldCheck class="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                            <span>Secure Payment Protection (funds held safely until job completion)</span>
+                            <span>{{ t('chk_badge_protection') }}</span>
                         </div>
                         <div class="flex items-center gap-2">
                             <CheckCircle2 class="w-4 h-4 text-brand-teal-400 flex-shrink-0" />
-                            <span>Free cancellation up to 24h prior</span>
+                            <span>{{ t('chk_badge_cancellation') }}</span>
                         </div>
                         <div class="flex items-center gap-2">
                             <Lock class="w-4 h-4 text-brand-orange-400 flex-shrink-0" />
-                            <span>Encrypted payment via {{ form.gateway }}</span>
+                            <span>{{ t('chk_badge_encrypted', { gateway: form.gateway }) }}</span>
                         </div>
                     </div>
                 </div>

@@ -81,7 +81,7 @@ class BookingController extends Controller
         }
 
         return redirect()->route('bookings.show', $booking->booking_reference)
-            ->with('status', 'Booking initiated! Secure Payment Protection is active (funds held safely until job completion).');
+            ->with('status', __('Booking initiated! Secure Payment Protection is active (funds held safely until job completion).'));
     }
 
     /**
@@ -188,7 +188,7 @@ class BookingController extends Controller
             ]);
         }
 
-        return redirect()->back()->with('status', 'Service marked complete! Protected payment released to artisan.');
+        return redirect()->back()->with('status', __('Service marked complete! Protected payment released to artisan.'));
     }
 
     /**
@@ -210,12 +210,12 @@ class BookingController extends Controller
         }
 
         if ($booking->dispute !== null || $booking->status === 'DISPUTED') {
-            return redirect()->back()->with('status', 'A dispute is already open for this booking.');
+            return redirect()->back()->with('status', __('A dispute is already open for this booking.'));
         }
 
         if (! in_array($booking->status, ['PENDING_ACCEPTANCE', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED'])) {
             return redirect()->back()->withErrors([
-                'dispute' => 'Issues cannot be reported on canceled or refunded bookings.',
+                'dispute' => __('Issues cannot be reported on canceled or refunded bookings.'),
             ]);
         }
 
@@ -226,6 +226,6 @@ class BookingController extends Controller
 
         $this->escrowService->openDispute($booking, $user, $validated['reason'], $validated['description']);
 
-        return redirect()->back()->with('status', 'Issue reported and dispute opened. Payment settlement is paused pending Admin review.');
+        return redirect()->back()->with('status', __('Issue reported and dispute opened. Payment settlement is paused pending Admin review.'));
     }
 }

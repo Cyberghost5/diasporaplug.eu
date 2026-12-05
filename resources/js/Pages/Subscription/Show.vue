@@ -3,6 +3,7 @@ import { ref, computed } from 'vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ConfirmBecomeArtisanModal from '@/Components/ConfirmBecomeArtisanModal.vue';
+import { useLocale } from '@/composables/useLocale';
 import { 
     Sparkles, 
     Check, 
@@ -11,6 +12,8 @@ import {
     Users,
     Award
 } from 'lucide-vue-next';
+
+const { t, tStatus } = useLocale();
 
 const props = defineProps({
     subscription: {
@@ -97,20 +100,29 @@ const handleSubscribe = () => {
     subscribeForm.post(route('subscription.subscribe'));
 };
 
+const gatewayDescription = (gw) => {
+    const map = {
+        STRIPE: t('sub_gw_stripe_desc'),
+        PAYSTACK: t('sub_gw_paystack_desc'),
+        FLUTTERWAVE: t('sub_gw_flutterwave_desc'),
+    };
+    return map[gw.id] || gw.description;
+};
+
 const handleCancel = () => {
-    if (confirm('Are you sure you want to cancel your vendor listing subscription? You will retain your plan benefits until the end of this billing cycle.')) {
+    if (confirm(t('sub_cancel_confirm'))) {
         cancelForm.post(route('subscription.cancel'));
     }
 };
 </script>
 
 <template>
-    <Head title="Membership & Vendor Plans | DiasporaPlug EU" />
+    <Head :title="t('sub_page_title')" />
 
     <AuthenticatedLayout>
         <template #header>
-            <h1 class="text-2xl font-extrabold text-white font-display">Plans & Subscription</h1>
-            <p class="text-xs text-slate-400 mt-0.5">Manage your Free Access account or upgrade, downgrade, or cancel vendor listing tiers anytime (all billed in EUR €).</p>
+            <h1 class="text-2xl font-extrabold text-white font-display">{{ t('sub_heading') }}</h1>
+            <p class="text-xs text-slate-400 mt-0.5">{{ t('sub_subheading') }}</p>
         </template>
 
         <div class="py-8 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
@@ -134,22 +146,22 @@ const handleCancel = () => {
                     <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-xs font-bold text-emerald-400">
                         <Crown v-if="subscription.tier === 'PRO_BUSINESS'" class="w-3.5 h-3.5" />
                         <Sparkles v-else class="w-3.5 h-3.5" />
-                        <span>Active: {{ subscription.tier === 'PRO_BUSINESS' ? 'Pro Business' : 'Standard Vendor' }}</span>
+                        <span>{{ t('sub_active_badge', { tier: subscription.tier === 'PRO_BUSINESS' ? t('sub_tier_pro') : t('sub_tier_standard') }) }}</span>
                     </div>
 
                     <span v-if="subscription.trial_ends_at" class="px-3 py-1 rounded-full bg-brand-orange-500/20 border border-brand-orange-500/30 text-xs font-bold text-brand-orange-300">
-                        3-Day Free Trial ends {{ subscription.trial_ends_at }}
+                        {{ t('sub_trial_ends', { date: subscription.trial_ends_at }) }}
                     </span>
                 </div>
 
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-6 pb-6 border-b border-white/[0.08]">
                     <div>
                         <h2 class="text-2xl font-bold text-white font-display">
-                            {{ subscription.tier === 'PRO_BUSINESS' ? 'Pro Business Plan' : 'Standard Vendor Plan' }}
-                            ({{ subscription.plan_interval === 'ANNUAL' ? 'Annual' : 'Monthly' }})
+                            {{ subscription.tier === 'PRO_BUSINESS' ? t('sub_plan_pro') : t('sub_plan_standard') }}
+                            ({{ subscription.plan_interval === 'ANNUAL' ? t('sub_interval_annual') : t('sub_interval_monthly') }})
                         </h2>
                         <p class="text-xs text-slate-300 mt-1">
-                            Next renewal: {{ subscription.current_period_end }} • Gateway: {{ subscription.gateway }} • Currency: EUR (€)
+                            {{ t('sub_renewal_info', { date: subscription.current_period_end, gateway: subscription.gateway }) }}
                         </p>
                     </div>
 
@@ -157,19 +169,19 @@ const handleCancel = () => {
                         <span class="text-3xl font-extrabold text-white font-display">
                             {{ formattedPrice(subscription.tier === 'PRO_BUSINESS' ? 'PRO_BUSINESS' : 'STANDARD_VENDOR', subscription.plan_interval) }}
                         </span>
-                        <span class="text-xs text-slate-400 block font-normal">/ {{ subscription.plan_interval === 'ANNUAL' ? 'year' : 'month' }}</span>
+                        <span class="text-xs text-slate-400 block font-normal">/ {{ subscription.plan_interval === 'ANNUAL' ? t('sub_unit_year') : t('sub_unit_month') }}</span>
                     </div>
                 </div>
 
                 <div class="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                    <span class="text-xs text-slate-400">You can upgrade, downgrade, or cancel anytime below.</span>
+                    <span class="text-xs text-slate-400">{{ t('sub_manage_hint') }}</span>
                     <button
                         type="button"
                         @click="handleCancel"
                         :disabled="cancelForm.processing"
                         class="text-xs text-rose-400 hover:text-rose-300 hover:underline font-semibold"
                     >
-                        Cancel Subscription
+                        {{ t('sub_cancel_btn') }}
                     </button>
                 </div>
             </div>
@@ -181,23 +193,23 @@ const handleCancel = () => {
                         <div>
                             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-teal-500/15 border border-brand-teal-500/30 text-xs font-bold text-brand-teal-300 mb-2">
                                 <Users class="w-3.5 h-3.5" />
-                                <span>Active Plan • Free Forever</span>
+                                <span>{{ t('sub_free_active_badge') }}</span>
                             </div>
-                            <h2 class="text-2xl font-bold text-white font-display">1. Free Access (Clients & Everyday Users)</h2>
+                            <h2 class="text-2xl font-bold text-white font-display">{{ t('sub_free_title') }}</h2>
                             <p class="text-xs text-slate-300 mt-1">
-                                You have full free access to browse specialist service categories, read verified reviews, and connect directly with artisans.
+                                {{ t('sub_free_desc') }}
                             </p>
                         </div>
                         <div class="text-left sm:text-right">
                             <span class="text-3xl font-extrabold text-white font-display">€0</span>
-                            <span class="text-xs text-emerald-400 block font-semibold">Free Forever</span>
+                            <span class="text-xs text-emerald-400 block font-semibold">{{ t('sub_free_forever') }}</span>
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-white/[0.08] text-xs text-slate-200">
-                        <div class="flex items-center gap-2"><Check class="w-4 h-4 text-brand-teal-400" /><span>Browse all service categories</span></div>
-                        <div class="flex items-center gap-2"><Check class="w-4 h-4 text-brand-teal-400" /><span>Verified profiles & reviews</span></div>
-                        <div class="flex items-center gap-2"><Check class="w-4 h-4 text-brand-teal-400" /><span>Direct booking inquiries</span></div>
+                        <div class="flex items-center gap-2"><Check class="w-4 h-4 text-brand-teal-400" /><span>{{ t('sub_free_perk_1') }}</span></div>
+                        <div class="flex items-center gap-2"><Check class="w-4 h-4 text-brand-teal-400" /><span>{{ t('sub_free_perk_2') }}</span></div>
+                        <div class="flex items-center gap-2"><Check class="w-4 h-4 text-brand-teal-400" /><span>{{ t('sub_free_perk_3') }}</span></div>
                     </div>
                 </div>
 
@@ -206,11 +218,11 @@ const handleCancel = () => {
                     <div class="space-y-2">
                         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-orange-500/15 border border-brand-orange-500/30 text-xs font-bold text-brand-orange-300">
                             <Store class="w-3.5 h-3.5" />
-                            <span>Artisans & Businesses Only</span>
+                            <span>{{ t('sub_artisans_only_badge') }}</span>
                         </div>
-                        <h3 class="text-xl font-bold text-white font-display">Want to Offer Your Services on DiasporaPlug?</h3>
+                        <h3 class="text-xl font-bold text-white font-display">{{ t('sub_offer_services_title') }}</h3>
                         <p class="text-xs text-slate-300 max-w-xl leading-relaxed">
-                            Paid listing subscriptions (<strong class="text-white">Standard Vendor €2.99/mo</strong> and <strong class="text-white">Pro Business €4.99/mo</strong>) are exclusively for verified Vendors. Switch your account to a Vendor profile to complete KYC and activate a storefront.
+                            {{ t('sub_offer_services_desc_1') }}<strong class="text-white">{{ t('sub_offer_services_std') }}</strong>{{ t('sub_offer_services_and') }}<strong class="text-white">{{ t('sub_offer_services_pro') }}</strong>{{ t('sub_offer_services_desc_2') }}
                         </p>
                     </div>
 
@@ -221,7 +233,7 @@ const handleCancel = () => {
                         class="px-6 py-3.5 rounded-2xl text-xs sm:text-sm font-extrabold text-white bg-gradient-to-r from-brand-orange-500 via-orange-500 to-amber-500 hover:from-brand-orange-600 shadow-lg shadow-brand-orange-500/25 transition-all whitespace-nowrap flex items-center justify-center gap-2 disabled:opacity-50"
                     >
                         <Store class="w-4 h-4" />
-                        <span>{{ becomeVendorForm.processing ? 'Switching...' : 'Become an Artisan / Vendor' }}</span>
+                        <span>{{ becomeVendorForm.processing ? t('sub_switching') : t('sub_become_vendor_btn') }}</span>
                     </button>
                 </div>
             </template>
@@ -233,19 +245,19 @@ const handleCancel = () => {
                     <div class="flex items-center gap-2.5">
                         <Sparkles class="w-5 h-5 text-brand-orange-400 flex-shrink-0" />
                         <div>
-                            <span class="text-xs font-bold text-white block">Early-Access Launch Offer</span>
-                            <span class="text-[11px] text-slate-300">Monthly vendor subscribers receive a <strong class="text-white">3-day free trial</strong> + <strong class="text-brand-orange-400">30% off their first 3 months</strong>.</span>
+                            <span class="text-xs font-bold text-white block">{{ t('sub_launch_offer_title') }}</span>
+                            <span class="text-[11px] text-slate-300">{{ t('sub_launch_offer_prefix') }}<strong class="text-white">{{ t('sub_launch_offer_trial') }}</strong> + <strong class="text-brand-orange-400">{{ t('sub_launch_offer_discount') }}</strong>.</span>
                         </div>
                     </div>
-                    <span class="px-2.5 py-1 rounded-lg bg-brand-orange-500 text-white text-[11px] font-bold w-max">3-DAY TRIAL + 30% OFF</span>
+                    <span class="px-2.5 py-1 rounded-lg bg-brand-orange-500 text-white text-[11px] font-bold w-max">{{ t('sub_launch_offer_badge') }}</span>
                 </div>
 
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                         <h2 class="text-xl sm:text-2xl font-bold text-white font-display">
-                            {{ subscription && subscription.is_active ? 'Switch or Upgrade Vendor Plan' : 'Vendor & Business Listing Plans' }}
+                            {{ subscription && subscription.is_active ? t('sub_switch_upgrade_title') : t('sub_vendor_plans_title') }}
                         </h2>
-                        <p class="text-xs text-slate-400 mt-1">Choose Standard Vendor or Pro Business in EUR (€). Switch between Monthly and Annual anytime.</p>
+                        <p class="text-xs text-slate-400 mt-1">{{ t('sub_vendor_plans_subtitle') }}</p>
                     </div>
 
                     <!-- Billing Interval Control -->
@@ -255,14 +267,14 @@ const handleCancel = () => {
                             @click="selectedInterval = 'MONTHLY'"
                             :class="['px-4 py-1.5 rounded-lg font-semibold transition-all', selectedInterval === 'MONTHLY' ? 'bg-brand-orange-500 text-white' : 'text-slate-400 hover:text-white']"
                         >
-                            Monthly
+                            {{ t('sub_interval_monthly') }}
                         </button>
                         <button
                             type="button"
                             @click="selectedInterval = 'ANNUAL'"
                             :class="['px-4 py-1.5 rounded-lg font-semibold transition-all', selectedInterval === 'ANNUAL' ? 'bg-brand-orange-500 text-white' : 'text-slate-400 hover:text-white']"
                         >
-                            Annual
+                            {{ t('sub_interval_annual') }}
                         </button>
                     </div>
                 </div>
@@ -282,22 +294,22 @@ const handleCancel = () => {
                         <div class="flex items-center justify-between">
                             <span class="inline-flex items-center gap-1.5 text-xs font-bold text-brand-teal-300">
                                 <Store class="w-4 h-4" />
-                                <span>2. Standard Vendor</span>
+                                <span>{{ t('sub_std_card_title') }}</span>
                             </span>
-                            <span class="text-[10px] text-slate-400">Artisans & Solo Pros</span>
+                            <span class="text-[10px] text-slate-400">{{ t('sub_std_card_tag') }}</span>
                         </div>
 
                         <div>
                             <div class="text-3xl font-extrabold text-white">
                                 {{ formattedPrice('STANDARD_VENDOR', selectedInterval) }}
-                                <span class="text-xs text-slate-400 font-normal">/ {{ selectedInterval === 'ANNUAL' ? 'year' : 'month' }}</span>
+                                <span class="text-xs text-slate-400 font-normal">/ {{ selectedInterval === 'ANNUAL' ? t('sub_unit_year') : t('sub_unit_month') }}</span>
                             </div>
                         </div>
 
                         <ul class="space-y-2 text-xs text-slate-300">
-                            <li class="flex items-center gap-2"><Check class="w-3.5 h-3.5 text-emerald-400" /><span>Verified business storefront in the directory</span></li>
-                            <li class="flex items-center gap-2"><Check class="w-3.5 h-3.5 text-emerald-400" /><span>Receive direct client leads & booking requests</span></li>
-                            <li class="flex items-center gap-2"><Check class="w-3.5 h-3.5 text-emerald-400" /><span>Manage services, availability & online payments</span></li>
+                            <li class="flex items-center gap-2"><Check class="w-3.5 h-3.5 text-emerald-400" /><span>{{ t('sub_std_perk_1') }}</span></li>
+                            <li class="flex items-center gap-2"><Check class="w-3.5 h-3.5 text-emerald-400" /><span>{{ t('sub_std_perk_2') }}</span></li>
+                            <li class="flex items-center gap-2"><Check class="w-3.5 h-3.5 text-emerald-400" /><span>{{ t('sub_std_perk_3') }}</span></li>
                         </ul>
                     </div>
 
@@ -311,27 +323,27 @@ const handleCancel = () => {
                                 : 'bg-white/[0.02] border-white/10 hover:border-white/20'
                         ]"
                     >
-                        <span class="px-2.5 py-0.5 rounded-bl-xl bg-brand-orange-500 text-white text-[9px] font-extrabold uppercase absolute top-0 right-0">Top Placement</span>
+                        <span class="px-2.5 py-0.5 rounded-bl-xl bg-brand-orange-500 text-white text-[9px] font-extrabold uppercase absolute top-0 right-0">{{ t('sub_pro_badge') }}</span>
 
                         <div class="flex items-center justify-between">
                             <span class="inline-flex items-center gap-1.5 text-xs font-bold text-brand-orange-400">
                                 <Crown class="w-4 h-4" />
-                                <span>3. Pro Business</span>
+                                <span>{{ t('sub_pro_card_title') }}</span>
                             </span>
-                            <span class="text-[10px] text-slate-400">Growing Brands & Teams</span>
+                            <span class="text-[10px] text-slate-400">{{ t('sub_pro_card_tag') }}</span>
                         </div>
 
                         <div>
                             <div class="text-3xl font-extrabold text-white">
                                 {{ formattedPrice('PRO_BUSINESS', selectedInterval) }}
-                                <span class="text-xs text-slate-400 font-normal">/ {{ selectedInterval === 'ANNUAL' ? 'year' : 'month' }}</span>
+                                <span class="text-xs text-slate-400 font-normal">/ {{ selectedInterval === 'ANNUAL' ? t('sub_unit_year') : t('sub_unit_month') }}</span>
                             </div>
                         </div>
 
                         <ul class="space-y-2 text-xs text-slate-300">
-                            <li class="flex items-center gap-2"><Check class="w-3.5 h-3.5 text-brand-orange-400" /><span>Everything included in Standard Vendor</span></li>
-                            <li class="flex items-center gap-2"><Check class="w-3.5 h-3.5 text-brand-orange-400" /><span>Featured placement at top of category searches</span></li>
-                            <li class="flex items-center gap-2"><Check class="w-3.5 h-3.5 text-brand-orange-400" /><span>Verified Pro badge and social media spotlight</span></li>
+                            <li class="flex items-center gap-2"><Check class="w-3.5 h-3.5 text-brand-orange-400" /><span>{{ t('sub_pro_perk_1') }}</span></li>
+                            <li class="flex items-center gap-2"><Check class="w-3.5 h-3.5 text-brand-orange-400" /><span>{{ t('sub_pro_perk_2') }}</span></li>
+                            <li class="flex items-center gap-2"><Check class="w-3.5 h-3.5 text-brand-orange-400" /><span>{{ t('sub_pro_perk_3') }}</span></li>
                         </ul>
                     </div>
                 </div>
@@ -339,7 +351,7 @@ const handleCancel = () => {
                 <!-- Payment Gateway Selector -->
                 <div class="space-y-3 pt-2">
                     <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
-                        Select Payment Gateway (Billed in EUR €)
+                        {{ t('sub_select_gateway') }}
                     </label>
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -360,7 +372,7 @@ const handleCancel = () => {
                                     <div v-if="selectedGateway === gw.id" class="w-1.5 h-1.5 rounded-full bg-white"></div>
                                 </div>
                             </div>
-                            <span class="text-[10px] text-slate-400 block leading-tight">{{ gw.description }}</span>
+                            <span class="text-[10px] text-slate-400 block leading-tight">{{ gatewayDescription(gw) }}</span>
                         </div>
                     </div>
                 </div>
@@ -373,8 +385,8 @@ const handleCancel = () => {
                 >
                     <Award class="w-4 h-4" />
                     <span>
-                        {{ subscription && subscription.is_active ? 'Update Vendor Plan' : 'Activate ' + (selectedTier === 'PRO_BUSINESS' ? 'Pro Business' : 'Standard Vendor') + ' Plan' }}
-                        ({{ formattedPrice(selectedTier, selectedInterval) }}/{{ selectedInterval === 'ANNUAL' ? 'yr' : 'mo' }})
+                        {{ subscription && subscription.is_active ? t('sub_update_plan_btn') : t('sub_activate_plan_btn', { tier: selectedTier === 'PRO_BUSINESS' ? t('sub_tier_pro') : t('sub_tier_standard') }) }}
+                        ({{ formattedPrice(selectedTier, selectedInterval) }}/{{ selectedInterval === 'ANNUAL' ? t('sub_unit_yr') : t('sub_unit_mo') }})
                     </span>
                 </button>
             </div>

@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\ArtisanProfile;
 use App\Models\User;
+use App\Notifications\ArtisanKycApprovedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -192,5 +194,30 @@ class LocaleAndLanguageTest extends TestCase
             ->assertRedirect('/profile');
 
         $this->assertNull($user->fresh()->preferred_locale);
+    }
+
+    public function test_kyc_notification_emails_respect_user_preferred_locale(): void
+    {
+        $frArtisan = User::factory()->create([
+            'role' => 'ARTISAN',
+            'preferred_locale' => 'fr',
+        ]);
+
+        $profile = ArtisanProfile::create([
+            'user_id' => $frArtisan->id,
+            'business_name' => 'Saveurs dAfrique Paris',
+            'slug' => 'saveurs-dafrique-paris-test',
+            'city' => 'Paris',
+            'country' => 'France',
+            'kyc_status' => 'APPROVED',
+        ]);
+
+        $this->assertSame('fr', $frArtisan->preferredLocale());
+
+        app()->setLocale($frArtisan->preferredLocale());
+        $mail = (new ArtisanKycApprovedNotification($profile))->toMail($frArtisan);
+
+        $this->assertStringContainsString('Vérification KYC approuvée', $mail->subject);
+        $this->assertStringContainsString('Félicitations', $mail->greeting);
     }
 }

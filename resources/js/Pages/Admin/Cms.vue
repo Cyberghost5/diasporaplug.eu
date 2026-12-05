@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import { useLocale } from '@/composables/useLocale';
 import { 
     FileText, 
     Plus, 
@@ -14,6 +15,8 @@ import {
     Check,
     CheckCircle2
 } from 'lucide-vue-next';
+
+const { t } = useLocale();
 
 const props = defineProps({
     contents: {
@@ -64,24 +67,29 @@ const submitForm = () => {
     });
 };
 
+const cmsTypeLabel = (type) => {
+    const key = `adm_cms_type_${String(type || '').toLowerCase()}`;
+    return t(key, type);
+};
+
 const deleteItem = (item) => {
-    if (confirm(`Delete CMS item "${item.title}"?`)) {
+    if (confirm(t('adm_cms_confirm_delete', { title: item.title }))) {
         useForm({}).delete(route('admin.cms.delete', item.id));
     }
 };
 </script>
 
 <template>
-    <AdminLayout title="CMS & Policies">
+    <AdminLayout :title="t('adm_cms_title')">
         <div class="space-y-6">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h2 class="text-xl font-black text-white font-display flex items-center gap-2">
                         <FileText class="w-5 h-5 text-amber-400" />
-                        <span>Platform Content & FAQs Manager</span>
+                        <span>{{ t('adm_cms_heading') }}</span>
                     </h2>
                     <p class="text-xs text-slate-400 mt-1">
-                        Control knowledgebase FAQs, global announcement banners, and promotional alerts.
+                        {{ t('adm_cms_subtitle') }}
                     </p>
                 </div>
 
@@ -91,7 +99,7 @@ const deleteItem = (item) => {
                     class="px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-[#04080C] font-extrabold text-xs flex items-center gap-2 shadow-lg shadow-amber-500/20 transition-all self-start sm:self-auto"
                 >
                     <Plus class="w-4 h-4" />
-                    <span>Create CMS Content</span>
+                    <span>{{ t('adm_cms_create_btn') }}</span>
                 </button>
             </div>
 
@@ -101,18 +109,18 @@ const deleteItem = (item) => {
                     <table class="w-full text-left text-xs">
                         <thead>
                             <tr class="border-b border-white/[0.08] text-slate-400 text-[11px] bg-white/[0.01]">
-                                <th class="p-4 font-semibold">Type</th>
-                                <th class="p-4 font-semibold">Title / Question</th>
-                                <th class="p-4 font-semibold">Content Summary</th>
-                                <th class="p-4 font-semibold">Order</th>
-                                <th class="p-4 font-semibold">Status</th>
-                                <th class="p-4 font-semibold text-right">Actions</th>
+                                <th class="p-4 font-semibold">{{ t('adm_cms_th_type') }}</th>
+                                <th class="p-4 font-semibold">{{ t('adm_cms_th_title') }}</th>
+                                <th class="p-4 font-semibold">{{ t('adm_cms_th_summary') }}</th>
+                                <th class="p-4 font-semibold">{{ t('adm_cms_th_order') }}</th>
+                                <th class="p-4 font-semibold">{{ t('adm_cms_th_status') }}</th>
+                                <th class="p-4 font-semibold text-right">{{ t('adm_cms_th_actions') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-white/[0.05]">
                             <tr v-if="contents.length === 0">
                                 <td colspan="6" class="p-8 text-center text-slate-500">
-                                    No CMS records created yet. Click "Create CMS Content" to add FAQs or Banners.
+                                    {{ t('adm_cms_empty') }}
                                 </td>
                             </tr>
 
@@ -129,7 +137,7 @@ const deleteItem = (item) => {
                                         <HelpCircle v-if="item.type === 'FAQ'" class="w-3 h-3" />
                                         <Megaphone v-else-if="item.type === 'BANNER'" class="w-3 h-3" />
                                         <Sliders v-else class="w-3 h-3" />
-                                        <span>{{ item.type }}</span>
+                                        <span>{{ cmsTypeLabel(item.type) }}</span>
                                     </span>
                                 </td>
 
@@ -152,7 +160,7 @@ const deleteItem = (item) => {
                                             item.is_active ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-700 text-slate-400'
                                         ]"
                                     >
-                                        {{ item.is_active ? 'Active' : 'Draft' }}
+                                        {{ item.is_active ? t('adm_cms_status_active') : t('adm_cms_status_draft') }}
                                     </span>
                                 </td>
 
@@ -162,7 +170,7 @@ const deleteItem = (item) => {
                                             type="button"
                                             @click="openEditModal(item)"
                                             class="p-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 transition-colors"
-                                            title="Edit"
+                                            :title="t('adm_cms_edit_title')"
                                         >
                                             <Edit class="w-4 h-4" />
                                         </button>
@@ -170,7 +178,7 @@ const deleteItem = (item) => {
                                             type="button"
                                             @click="deleteItem(item)"
                                             class="p-2 rounded-xl bg-rose-600/10 hover:bg-rose-600/20 text-rose-400 border border-rose-500/20 transition-colors"
-                                            title="Delete"
+                                            :title="t('adm_cms_delete_title')"
                                         >
                                             <Trash2 class="w-4 h-4" />
                                         </button>
@@ -188,7 +196,7 @@ const deleteItem = (item) => {
             <div class="w-full max-w-lg p-6 sm:p-8 rounded-3xl bg-[#0B1117] border border-white/10 shadow-2xl space-y-4">
                 <div class="flex items-center justify-between">
                     <h3 class="text-base font-black text-white">
-                        {{ form.id ? 'Edit CMS Entry' : 'Create New CMS Entry' }}
+                        {{ form.id ? t('adm_cms_modal_edit_title') : t('adm_cms_modal_create_title') }}
                     </h3>
                     <button @click="isModalOpen = false" class="text-slate-400 hover:text-white"><X class="w-5 h-5" /></button>
                 </div>
@@ -196,44 +204,44 @@ const deleteItem = (item) => {
                 <form @submit.prevent="submitForm" class="space-y-4 text-xs">
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="block font-semibold text-slate-300 mb-1">Content Type</label>
+                            <label class="block font-semibold text-slate-300 mb-1">{{ t('adm_cms_label_type') }}</label>
                             <select v-model="form.type" class="w-full p-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white">
-                                <option value="FAQ">FAQ (Question & Answer)</option>
-                                <option value="BANNER">Banner Announcement</option>
-                                <option value="SETTING">System Config</option>
+                                <option value="FAQ">{{ t('adm_cms_opt_faq') }}</option>
+                                <option value="BANNER">{{ t('adm_cms_opt_banner') }}</option>
+                                <option value="SETTING">{{ t('adm_cms_opt_setting') }}</option>
                             </select>
                         </div>
 
                         <div>
-                            <label class="block font-semibold text-slate-300 mb-1">Display Sort Order</label>
+                            <label class="block font-semibold text-slate-300 mb-1">{{ t('adm_cms_label_order') }}</label>
                             <input v-model="form.sort_order" type="number" class="w-full p-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white" />
                         </div>
                     </div>
 
                     <div>
-                        <label class="block font-semibold text-slate-300 mb-1">Title or Question</label>
-                        <input v-model="form.title" type="text" required placeholder="e.g. How does Secure Payment Protection work?" class="w-full p-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white" />
+                        <label class="block font-semibold text-slate-300 mb-1">{{ t('adm_cms_label_title') }}</label>
+                        <input v-model="form.title" type="text" required :placeholder="t('adm_cms_placeholder_title')" class="w-full p-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white" />
                     </div>
 
                     <div>
-                        <label class="block font-semibold text-slate-300 mb-1">Content Body / Answer</label>
-                        <textarea v-model="form.body" rows="4" placeholder="Detailed explanation or banner text..." class="w-full p-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white"></textarea>
+                        <label class="block font-semibold text-slate-300 mb-1">{{ t('adm_cms_label_body') }}</label>
+                        <textarea v-model="form.body" rows="4" :placeholder="t('adm_cms_placeholder_body')" class="w-full p-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white"></textarea>
                     </div>
 
                     <div>
-                        <label class="block font-semibold text-slate-300 mb-1">Target Link URL (Optional)</label>
-                        <input v-model="form.link_url" type="text" placeholder="https://..." class="w-full p-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white" />
+                        <label class="block font-semibold text-slate-300 mb-1">{{ t('adm_cms_label_link_url') }}</label>
+                        <input v-model="form.link_url" type="text" :placeholder="t('adm_cms_placeholder_link_url')" class="w-full p-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white" />
                     </div>
 
                     <div class="flex items-center gap-2 pt-1">
                         <input type="checkbox" id="isActive" v-model="form.is_active" class="rounded accent-amber-500" />
-                        <label for="isActive" class="font-semibold text-slate-200">Active and visible to public</label>
+                        <label for="isActive" class="font-semibold text-slate-200">{{ t('adm_cms_label_active') }}</label>
                     </div>
 
                     <div class="flex justify-end gap-3 pt-3 border-t border-white/10">
-                        <button type="button" @click="isModalOpen = false" class="px-4 py-2 font-semibold text-slate-400 hover:text-white">Cancel</button>
+                        <button type="button" @click="isModalOpen = false" class="px-4 py-2 font-semibold text-slate-400 hover:text-white">{{ t('adm_cms_cancel') }}</button>
                         <button type="submit" class="px-5 py-2.5 rounded-xl font-bold text-white bg-amber-500 hover:bg-amber-600 text-[#04080C]">
-                            {{ form.id ? 'Save Changes' : 'Publish Entry' }}
+                            {{ form.id ? t('adm_cms_btn_save') : t('adm_cms_btn_publish') }}
                         </button>
                     </div>
                 </form>

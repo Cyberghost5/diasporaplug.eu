@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue';
 import { useForm, router } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import { useLocale } from '@/composables/useLocale';
 import {
     Layers,
     Plus,
@@ -14,6 +15,8 @@ import {
     Check,
     Sparkles
 } from 'lucide-vue-next';
+
+const { t } = useLocale();
 
 const props = defineProps({
     categories: {
@@ -148,8 +151,8 @@ const toggleStatus = (cat) => {
 
 const deleteCategory = (cat) => {
     const warning = cat.services_count > 0
-        ? `Delete "${cat.name}"? Warning: ${cat.services_count} artisan service(s) linked to this category will also be removed.`
-        : `Are you sure you want to delete the category "${cat.name}"?`;
+        ? t('adm_cat_confirm_delete_linked', { name: cat.name, count: cat.services_count })
+        : t('adm_cat_confirm_delete', { name: cat.name });
 
     if (confirm(warning)) {
         router.delete(route('admin.categories.delete', cat.id), {
@@ -160,17 +163,17 @@ const deleteCategory = (cat) => {
 </script>
 
 <template>
-    <AdminLayout title="Artisan Categories">
+    <AdminLayout :title="t('adm_cat_title')">
         <div class="space-y-6">
             <!-- Header -->
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h2 class="text-xl font-black text-white font-display flex items-center gap-2">
                         <Layers class="w-5 h-5 text-amber-400" />
-                        <span>Artisan Service Categories</span>
+                        <span>{{ t('adm_cat_heading') }}</span>
                     </h2>
                     <p class="text-xs text-slate-400 mt-1">
-                        Add, edit, reorder, hide, or remove marketplace categories available to artisans during onboarding and directory search.
+                        {{ t('adm_cat_subtitle') }}
                     </p>
                 </div>
 
@@ -180,26 +183,26 @@ const deleteCategory = (cat) => {
                     class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-brand-orange-500 to-amber-500 hover:from-brand-orange-600 text-xs font-bold text-white shadow-lg shadow-brand-orange-500/20 flex items-center gap-1.5 self-start sm:self-auto"
                 >
                     <Plus class="w-4 h-4" />
-                    <span>Add Category</span>
+                    <span>{{ t('adm_cat_add_btn') }}</span>
                 </button>
             </div>
 
             <!-- Summary Cards -->
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 <div class="p-4 rounded-2xl bg-[#070D12] border border-white/10">
-                    <span class="text-[11px] text-slate-400 block">Total Categories</span>
+                    <span class="text-[11px] text-slate-400 block">{{ t('adm_cat_stat_total') }}</span>
                     <span class="text-xl font-black text-white mt-1 block">{{ summaryStats.total }}</span>
                 </div>
                 <div class="p-4 rounded-2xl bg-[#070D12] border border-white/10">
-                    <span class="text-[11px] text-slate-400 block">Active on Directory</span>
+                    <span class="text-[11px] text-slate-400 block">{{ t('adm_cat_stat_active') }}</span>
                     <span class="text-xl font-black text-emerald-400 mt-1 block">{{ summaryStats.active }}</span>
                 </div>
                 <div class="p-4 rounded-2xl bg-[#070D12] border border-white/10">
-                    <span class="text-[11px] text-slate-400 block">Hidden</span>
+                    <span class="text-[11px] text-slate-400 block">{{ t('adm_cat_stat_hidden') }}</span>
                     <span class="text-xl font-black text-slate-300 mt-1 block">{{ summaryStats.hidden }}</span>
                 </div>
                 <div class="p-4 rounded-2xl bg-[#070D12] border border-white/10">
-                    <span class="text-[11px] text-slate-400 block">Linked Services</span>
+                    <span class="text-[11px] text-slate-400 block">{{ t('adm_cat_stat_services') }}</span>
                     <span class="text-xl font-black text-brand-cyan-400 mt-1 block">{{ summaryStats.services }}</span>
                 </div>
             </div>
@@ -211,7 +214,7 @@ const deleteCategory = (cat) => {
                     <input
                         v-model="searchQuery"
                         type="text"
-                        placeholder="Search categories by name, slug, or tagline..."
+                        :placeholder="t('adm_cat_search_placeholder')"
                         class="w-full pl-10 pr-4 py-2 bg-white/[0.04] border border-white/10 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
                     />
                 </div>
@@ -227,7 +230,7 @@ const deleteCategory = (cat) => {
                             statusFilter === tab ? 'bg-amber-500/20 text-amber-300' : 'text-slate-400 hover:text-white'
                         ]"
                     >
-                        {{ tab === 'ALL' ? 'All' : tab === 'ACTIVE' ? 'Active' : 'Hidden' }}
+                        {{ tab === 'ALL' ? t('adm_cat_filter_all') : tab === 'ACTIVE' ? t('adm_cat_filter_active') : t('adm_cat_filter_hidden') }}
                     </button>
                 </div>
             </div>
@@ -238,19 +241,19 @@ const deleteCategory = (cat) => {
                     <table class="w-full text-left text-xs">
                         <thead>
                             <tr class="border-b border-white/[0.08] text-slate-400 text-[11px] bg-white/[0.01]">
-                                <th class="p-4 font-semibold">Category</th>
-                                <th class="p-4 font-semibold">Slug &amp; Icon</th>
-                                <th class="p-4 font-semibold">Starting Price</th>
-                                <th class="p-4 font-semibold">Sort</th>
-                                <th class="p-4 font-semibold">Services</th>
-                                <th class="p-4 font-semibold">Status</th>
-                                <th class="p-4 font-semibold text-right">Actions</th>
+                                <th class="p-4 font-semibold">{{ t('adm_cat_th_category') }}</th>
+                                <th class="p-4 font-semibold">{{ t('adm_cat_th_slug_icon') }}</th>
+                                <th class="p-4 font-semibold">{{ t('adm_cat_th_starting_price') }}</th>
+                                <th class="p-4 font-semibold">{{ t('adm_cat_th_sort') }}</th>
+                                <th class="p-4 font-semibold">{{ t('adm_cat_th_services') }}</th>
+                                <th class="p-4 font-semibold">{{ t('adm_cat_th_status') }}</th>
+                                <th class="p-4 font-semibold text-right">{{ t('adm_cat_th_actions') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-white/[0.05]">
                             <tr v-if="filteredCategories.length === 0">
                                 <td colspan="7" class="p-8 text-center text-slate-500">
-                                    No categories match your search filter.
+                                    {{ t('adm_cat_empty') }}
                                 </td>
                             </tr>
 
@@ -288,7 +291,7 @@ const deleteCategory = (cat) => {
                                     <button
                                         type="button"
                                         @click="toggleStatus(cat)"
-                                        :title="cat.is_active ? 'Click to hide category' : 'Click to activate category'"
+                                        :title="cat.is_active ? t('adm_cat_toggle_hide_title') : t('adm_cat_toggle_activate_title')"
                                         :class="[
                                             'px-2.5 py-1 rounded-full text-[10px] font-bold border inline-flex items-center gap-1 transition-colors',
                                             cat.is_active
@@ -298,7 +301,7 @@ const deleteCategory = (cat) => {
                                     >
                                         <CheckCircle2 v-if="cat.is_active" class="w-3 h-3" />
                                         <EyeOff v-else class="w-3 h-3" />
-                                        <span>{{ cat.is_active ? 'Active' : 'Hidden' }}</span>
+                                        <span>{{ cat.is_active ? t('adm_cat_status_active') : t('adm_cat_status_hidden') }}</span>
                                     </button>
                                 </td>
 
@@ -308,7 +311,7 @@ const deleteCategory = (cat) => {
                                             type="button"
                                             @click="openEditModal(cat)"
                                             class="p-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-slate-200 transition-colors"
-                                            title="Edit Category"
+                                            :title="t('adm_cat_edit_title')"
                                         >
                                             <Edit class="w-3.5 h-3.5" />
                                         </button>
@@ -316,7 +319,7 @@ const deleteCategory = (cat) => {
                                             type="button"
                                             @click="deleteCategory(cat)"
                                             class="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 transition-colors"
-                                            title="Delete Category"
+                                            :title="t('adm_cat_delete_title')"
                                         >
                                             <Trash2 class="w-3.5 h-3.5" />
                                         </button>
@@ -334,7 +337,7 @@ const deleteCategory = (cat) => {
             <div class="w-full max-w-xl max-h-[90vh] overflow-y-auto p-6 sm:p-8 rounded-3xl bg-[#0B1117] border border-white/10 shadow-2xl space-y-5">
                 <div class="flex items-center justify-between">
                     <h3 class="text-base font-black text-white">
-                        {{ editingCategory ? `Edit Category: ${editingCategory.name}` : 'Create Artisan Category' }}
+                        {{ editingCategory ? t('adm_cat_modal_edit_title', { name: editingCategory.name }) : t('adm_cat_modal_create_title') }}
                     </h3>
                     <button type="button" @click="isModalOpen = false" class="text-slate-400 hover:text-white">
                         <X class="w-5 h-5" />
@@ -344,25 +347,25 @@ const deleteCategory = (cat) => {
                 <form @submit.prevent="submitForm" class="space-y-4">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-semibold text-slate-300 mb-1">Category Name *</label>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">{{ t('adm_cat_label_name') }}</label>
                             <input
                                 v-model="form.name"
                                 @input="handleNameInput"
                                 type="text"
                                 required
-                                placeholder="e.g. Native Cooks & Caterers"
+                                :placeholder="t('adm_cat_placeholder_name')"
                                 class="w-full p-2.5 rounded-xl bg-[#070D12] border border-white/10 text-xs text-white focus:border-amber-500 focus:outline-none"
                             />
                             <p v-if="form.errors.name" class="text-[11px] text-rose-400 mt-1">{{ form.errors.name }}</p>
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold text-slate-300 mb-1">URL Slug</label>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">{{ t('adm_cat_label_slug') }}</label>
                             <input
                                 v-model="form.slug"
                                 @input="slugManuallyEdited = true"
                                 type="text"
-                                placeholder="auto-generated-from-name"
+                                :placeholder="t('adm_cat_placeholder_slug')"
                                 class="w-full p-2.5 rounded-xl bg-[#070D12] border border-white/10 text-xs font-mono text-white focus:border-amber-500 focus:outline-none"
                             />
                             <p v-if="form.errors.slug" class="text-[11px] text-rose-400 mt-1">{{ form.errors.slug }}</p>
@@ -370,11 +373,11 @@ const deleteCategory = (cat) => {
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-slate-300 mb-1">Tagline</label>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">{{ t('adm_cat_label_tagline') }}</label>
                         <input
                             v-model="form.tagline"
                             type="text"
-                            placeholder="e.g. Jollof, Ndolé, Suya & bespoke party catering"
+                            :placeholder="t('adm_cat_placeholder_tagline')"
                             class="w-full p-2.5 rounded-xl bg-[#070D12] border border-white/10 text-xs text-white focus:border-amber-500 focus:outline-none"
                         />
                         <p v-if="form.errors.tagline" class="text-[11px] text-rose-400 mt-1">{{ form.errors.tagline }}</p>
@@ -382,7 +385,7 @@ const deleteCategory = (cat) => {
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
-                            <label class="block text-xs font-semibold text-slate-300 mb-1">Icon</label>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">{{ t('adm_cat_label_icon') }}</label>
                             <select
                                 v-model="form.icon"
                                 class="w-full p-2.5 rounded-xl bg-[#070D12] border border-white/10 text-xs text-white focus:border-amber-500 focus:outline-none"
@@ -394,7 +397,7 @@ const deleteCategory = (cat) => {
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold text-slate-300 mb-1">Starting Price (&euro;)</label>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">{{ t('adm_cat_label_starting_price') }}</label>
                             <input
                                 v-model.number="form.starting_price"
                                 type="number"
@@ -404,7 +407,7 @@ const deleteCategory = (cat) => {
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold text-slate-300 mb-1">Sort Order</label>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">{{ t('adm_cat_label_sort_order') }}</label>
                             <input
                                 v-model.number="form.sort_order"
                                 type="number"
@@ -415,18 +418,18 @@ const deleteCategory = (cat) => {
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-slate-300 mb-1">Description</label>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">{{ t('adm_cat_label_description') }}</label>
                         <textarea
                             v-model="form.description"
                             rows="3"
-                            placeholder="Detailed overview of services under this artisan category..."
+                            :placeholder="t('adm_cat_placeholder_description')"
                             class="w-full p-3 rounded-xl bg-[#070D12] border border-white/10 text-xs text-white focus:border-amber-500 focus:outline-none"
                         ></textarea>
                     </div>
 
                     <div class="flex items-center gap-2.5">
                         <input id="cat_active" type="checkbox" v-model="form.is_active" class="rounded text-amber-500 bg-[#070D12] border-white/20" />
-                        <label for="cat_active" class="text-xs text-slate-300">Active &amp; visible to artisans and customers</label>
+                        <label for="cat_active" class="text-xs text-slate-300">{{ t('adm_cat_label_active') }}</label>
                     </div>
 
                     <div class="flex justify-end gap-2 pt-3 border-t border-white/10">
@@ -435,7 +438,7 @@ const deleteCategory = (cat) => {
                             @click="isModalOpen = false"
                             class="px-4 py-2 text-xs font-semibold text-slate-400 hover:text-white"
                         >
-                            Cancel
+                            {{ t('adm_cat_cancel') }}
                         </button>
                         <button
                             type="submit"
@@ -443,7 +446,7 @@ const deleteCategory = (cat) => {
                             class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-xs font-bold text-white flex items-center gap-1.5 disabled:opacity-50"
                         >
                             <Check class="w-3.5 h-3.5" />
-                            <span>{{ editingCategory ? 'Update Category' : 'Create Category' }}</span>
+                            <span>{{ editingCategory ? t('adm_cat_btn_update') : t('adm_cat_btn_create') }}</span>
                         </button>
                     </div>
                 </form>

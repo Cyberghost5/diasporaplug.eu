@@ -1,6 +1,7 @@
 <script setup>
 import { ref, watch } from 'vue';
 import confetti from 'canvas-confetti';
+import { useLocale } from '@/composables/useLocale';
 import { 
     X, 
     Sparkles, 
@@ -15,6 +16,8 @@ import {
     UserCheck,
     CheckCircle2
 } from 'lucide-vue-next';
+
+const { t } = useLocale();
 
 const props = defineProps({
     show: {
@@ -90,7 +93,7 @@ const handleSubmit = () => {
 };
 
 const copyReferral = () => {
-    const text = `I just unlocked early access + 30% off DiasporaPlug EU—the trusted African & Caribbean service club! Use my code: ${referralCode.value}`;
+    const text = t('waitlist_share_text', { code: referralCode.value });
     navigator.clipboard.writeText(text);
     copied.value = true;
     setTimeout(() => { copied.value = false; }, 2500);
@@ -133,27 +136,27 @@ const closeModal = () => {
             <div v-if="!isSubmitted">
                 <div class="flex items-center gap-2 px-3 py-1 rounded-full bg-brand-orange-500/15 border border-brand-orange-500/30 text-xs font-semibold text-brand-orange-400 w-max mb-4">
                     <Sparkles class="w-3.5 h-3.5" />
-                    <span>Founding Member Reservation</span>
+                    <span>{{ t('waitlist_badge') }}</span>
                 </div>
 
                 <h3 class="text-2xl sm:text-3xl font-extrabold text-white font-display tracking-tight">
-                    Join the DiasporaPlug EU Waitlist
+                    {{ t('waitlist_title') }}
                 </h3>
                 <p class="mt-2 text-slate-300 text-sm">
-                    Be the first to access vetted diaspora cooks, barbers, tailors, logistics, and artisans. Lock in <strong class="text-brand-orange-400">30% off your first 3 months</strong> of subscription membership.
+                    {{ t('waitlist_desc_before') }} <strong class="text-brand-orange-400">{{ t('waitlist_desc_highlight') }}</strong> {{ t('waitlist_desc_after') }}
                 </p>
 
                 <form @submit.prevent="handleSubmit" class="mt-6 space-y-4">
                     <!-- Email input -->
                     <div>
-                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Email Address</label>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">{{ t('email_address') }}</label>
                         <div class="relative">
                             <Mail class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                             <input
                                 v-model="email"
                                 type="email"
                                 required
-                                placeholder="name@example.com"
+                                :placeholder="t('email_placeholder_example')"
                                 class="w-full pl-11 pr-4 py-3 rounded-xl bg-white/[0.05] border border-white/10 focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500 text-white placeholder-slate-400 text-sm"
                             />
                         </div>
@@ -161,31 +164,31 @@ const closeModal = () => {
 
                     <!-- City Selector -->
                     <div>
-                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Primary Location</label>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">{{ t('waitlist_primary_location') }}</label>
                         <div class="relative">
                             <MapPin class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                             <select
                                 v-model="city"
                                 class="w-full pl-11 pr-4 py-3 rounded-xl bg-[#111A22] border border-white/10 focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500 text-white text-sm"
                             >
-                                <option value="Paris, France">Paris, France</option>
-                                <option value="London, United Kingdom">London, United Kingdom</option>
-                                <option value="Berlin, Germany">Berlin, Germany</option>
-                                <option value="Amsterdam, Netherlands">Amsterdam, Netherlands</option>
-                                <option value="Brussels, Belgium">Brussels, Belgium</option>
-                                <option value="Frankfurt, Germany">Frankfurt, Germany</option>
-                                <option value="Dublin, Ireland">Dublin, Ireland</option>
-                                <option value="Lagos, Nigeria">Lagos, Nigeria</option>
-                                <option value="Accra, Ghana">Accra, Ghana</option>
-                                <option value="Nairobi, Kenya">Nairobi, Kenya</option>
-                                <option value="Other / Worldwide">Other Global Location</option>
+                                <option value="Paris, France">{{ t('city_paris_france') }}</option>
+                                <option value="London, United Kingdom">{{ t('city_london_uk') }}</option>
+                                <option value="Berlin, Germany">{{ t('city_berlin_germany') }}</option>
+                                <option value="Amsterdam, Netherlands">{{ t('city_amsterdam_netherlands') }}</option>
+                                <option value="Brussels, Belgium">{{ t('city_brussels_belgium') }}</option>
+                                <option value="Frankfurt, Germany">{{ t('city_frankfurt_germany') }}</option>
+                                <option value="Dublin, Ireland">{{ t('city_dublin_ireland') }}</option>
+                                <option value="Lagos, Nigeria">{{ t('city_lagos_nigeria') }}</option>
+                                <option value="Accra, Ghana">{{ t('city_accra_ghana') }}</option>
+                                <option value="Nairobi, Kenya">{{ t('city_nairobi_kenya') }}</option>
+                                <option value="Other / Worldwide">{{ t('city_other_global') }}</option>
                             </select>
                         </div>
                     </div>
 
                     <!-- Interest Type -->
                     <div>
-                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">I am joining as:</label>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">{{ t('waitlist_joining_as') }}</label>
                         <div class="grid grid-cols-2 gap-3">
                             <button
                                 type="button"
@@ -197,7 +200,7 @@ const closeModal = () => {
                                         : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-white'
                                 ]"
                             >
-                                Diaspora Client
+                                {{ t('waitlist_role_client') }}
                             </button>
                             <button
                                 type="button"
@@ -209,7 +212,7 @@ const closeModal = () => {
                                         : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-white'
                                 ]"
                             >
-                                Service Provider / Artisan
+                                {{ t('waitlist_role_artisan') }}
                             </button>
                         </div>
                     </div>
@@ -220,15 +223,15 @@ const closeModal = () => {
                         :disabled="isLoading"
                         class="w-full mt-2 py-3.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 via-orange-500 to-amber-500 hover:from-brand-orange-600 hover:to-orange-500 shadow-xl shadow-brand-orange-500/30 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
                     >
-                        <span v-if="!isLoading">Reserve My Spot & 30% Discount</span>
-                        <span v-else>Reserving...</span>
+                        <span v-if="!isLoading">{{ t('waitlist_reserve_btn') }}</span>
+                        <span v-else>{{ t('waitlist_reserving') }}</span>
                         <ArrowRight v-if="!isLoading" class="w-4 h-4" />
                     </button>
                 </form>
 
                 <p class="text-[11px] text-slate-400 mt-4 text-center flex items-center justify-center gap-1.5">
                     <Lock class="w-3.5 h-3.5 text-brand-teal-400" />
-                    <span>No credit card required. Discount auto-applied at checkout.</span>
+                    <span>{{ t('waitlist_no_card') }}</span>
                 </p>
             </div>
 
@@ -241,39 +244,39 @@ const closeModal = () => {
                 </div>
 
                 <h3 class="text-2xl font-extrabold text-white font-display">
-                    You're On The Waitlist!
+                    {{ t('waitlist_success_title') }}
                 </h3>
                 <p class="text-sm text-slate-300 mt-1">
-                    Your spot is secured and your <span class="text-brand-orange-400 font-bold">30% discount</span> is reserved.
+                    {{ t('waitlist_success_before') }} <span class="text-brand-orange-400 font-bold">{{ t('waitlist_success_highlight') }}</span> {{ t('waitlist_success_after') }}
                 </p>
 
                 <!-- Digital Ticket Card -->
                 <div class="mt-6 p-5 rounded-2xl bg-gradient-to-b from-[#111A22] to-[#0A0F14] border border-white/10 text-left relative overflow-hidden shadow-2xl">
                     <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
-                        <span class="text-xs uppercase tracking-wider text-slate-400 font-bold">Founding Pass</span>
+                        <span class="text-xs uppercase tracking-wider text-slate-400 font-bold">{{ t('waitlist_founding_pass') }}</span>
                         <span class="text-xs font-bold text-brand-orange-400 px-2 py-0.5 rounded bg-brand-orange-500/10 border border-brand-orange-500/20">WAITLIST30</span>
                     </div>
 
                     <div class="py-4 flex items-center justify-between">
                         <div>
-                            <div class="text-xs text-slate-400">Queue Position</div>
+                            <div class="text-xs text-slate-400">{{ t('waitlist_queue_position') }}</div>
                             <div class="text-3xl font-extrabold text-white font-display">#{{ queuePosition }}</div>
                         </div>
                         <div class="text-right">
-                            <div class="text-xs text-slate-400">Registered Email</div>
+                            <div class="text-xs text-slate-400">{{ t('waitlist_registered_email') }}</div>
                             <div class="text-sm font-semibold text-slate-200 truncate max-w-[180px]">{{ email }}</div>
                         </div>
                     </div>
 
                     <div class="pt-3 border-t border-dashed border-white/10 flex items-center justify-between text-xs text-slate-400">
-                        <span>Benefit: 30% Off First 3 Months</span>
-                        <span class="text-brand-teal-300">Valid at Launch</span>
+                        <span>{{ t('waitlist_benefit') }}</span>
+                        <span class="text-brand-teal-300">{{ t('waitlist_valid_at_launch') }}</span>
                     </div>
                 </div>
 
                 <!-- Fast Track Referral Share -->
                 <div class="mt-6 p-4 rounded-xl bg-white/[0.03] border border-white/10">
-                    <div class="text-xs font-semibold text-slate-300 mb-2">Want to jump 25 spots ahead? Share with friends:</div>
+                    <div class="text-xs font-semibold text-slate-300 mb-2">{{ t('waitlist_share_prompt') }}</div>
                     <div class="flex items-center gap-2">
                         <input
                             readonly
@@ -287,7 +290,7 @@ const closeModal = () => {
                         >
                             <Check v-if="copied" class="w-3.5 h-3.5 text-emerald-400" />
                             <Copy v-else class="w-3.5 h-3.5" />
-                            <span>{{ copied ? 'Copied!' : 'Copy' }}</span>
+                            <span>{{ copied ? t('copied') : t('copy') }}</span>
                         </button>
                     </div>
                 </div>
@@ -297,7 +300,7 @@ const closeModal = () => {
                     @click="closeModal"
                     class="mt-6 w-full py-2.5 rounded-xl text-sm font-semibold text-slate-300 hover:text-white bg-white/[0.05] hover:bg-white/[0.1] transition-colors"
                 >
-                    Done
+                    {{ t('done') }}
                 </button>
             </div>
         </div>

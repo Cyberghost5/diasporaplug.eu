@@ -39,7 +39,7 @@ const getVendorLink = (tierId) => {
 </script>
 
 <template>
-    <Head title="Pricing & Membership Plans | DiasporaPlug EU" />
+    <Head :title="t('price_head_title')" />
 
     <PublicLayout>
         <div class="min-h-screen py-16">
@@ -48,7 +48,7 @@ const getVendorLink = (tierId) => {
                 <div class="text-center max-w-3xl mx-auto mb-12">
                     <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-brand-orange-500/15 border border-brand-orange-500/30 text-xs font-semibold text-brand-orange-400 mb-3">
                         <Sparkles class="w-3.5 h-3.5" />
-                        <span>Simple, Transparent Access • 30 Verified Categories</span>
+                        <span>{{ t('price_badge') }}</span>
                     </div>
                     <h1 class="text-4xl sm:text-5xl font-extrabold text-white font-display tracking-tight">
                         {{ t('pricing_title') }}
@@ -78,7 +78,7 @@ const getVendorLink = (tierId) => {
                             ]"
                         >
                             <span>{{ t('annual_billing') }}</span>
-                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-black/30 font-bold uppercase">Save ~25%</span>
+                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-black/30 font-bold uppercase">{{ t('price_save_annual') }}</span>
                         </button>
                     </div>
                 </div>
@@ -91,19 +91,19 @@ const getVendorLink = (tierId) => {
                             <div class="flex items-center justify-between mb-3">
                                 <span class="px-2.5 py-1 rounded-full bg-white/[0.06] text-[11px] font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
                                     <Users class="w-3.5 h-3.5 text-brand-teal-400" />
-                                    <span>Clients & Everyday Users</span>
+                                    <span>{{ t('price_tier1_audience') }}</span>
                                 </span>
                             </div>
 
-                            <h3 class="text-2xl font-extrabold text-white font-display">1. Free Access</h3>
+                            <h3 class="text-2xl font-extrabold text-white font-display">{{ t('price_tier1_name') }}</h3>
                             <p class="text-xs text-slate-400 mt-1 leading-relaxed">
-                                Everything everyday diaspora clients need to discover and book trusted pros.
+                                {{ t('price_tier1_desc') }}
                             </p>
 
                             <div class="mt-6 mb-7 pb-6 border-b border-white/[0.08]">
                                 <div class="flex items-baseline gap-1.5">
                                     <span class="text-4xl font-extrabold text-white">€0</span>
-                                    <span class="text-xs text-slate-400 font-semibold">/ Free Forever</span>
+                                    <span class="text-xs text-slate-400 font-semibold">/ {{ t('price_free_forever') }}</span>
                                 </div>
                             </div>
 
@@ -112,19 +112,19 @@ const getVendorLink = (tierId) => {
                                     <div class="w-4 h-4 rounded-full bg-brand-teal-500/20 flex items-center justify-center text-brand-teal-300 flex-shrink-0 mt-0.5">
                                         <Check class="w-3 h-3" />
                                     </div>
-                                    <span>Browse all <strong class="text-white">30 specialist service categories</strong></span>
+                                    <span>{{ t('price_tier1_f1_prefix') }} <strong class="text-white">{{ t('price_tier1_f1_bold') }}</strong></span>
                                 </li>
                                 <li class="flex items-start gap-3">
                                     <div class="w-4 h-4 rounded-full bg-brand-teal-500/20 flex items-center justify-center text-brand-teal-300 flex-shrink-0 mt-0.5">
                                         <Check class="w-3 h-3" />
                                     </div>
-                                    <span>View verified vendor profiles and reviews</span>
+                                    <span>{{ t('price_tier1_f2') }}</span>
                                 </li>
                                 <li class="flex items-start gap-3">
                                     <div class="w-4 h-4 rounded-full bg-brand-teal-500/20 flex items-center justify-center text-brand-teal-300 flex-shrink-0 mt-0.5">
                                         <Check class="w-3 h-3" />
                                     </div>
-                                    <span>Send booking inquiries and connect directly</span>
+                                    <span>{{ t('price_tier1_f3') }}</span>
                                 </li>
                             </ul>
                         </div>
@@ -134,7 +134,7 @@ const getVendorLink = (tierId) => {
                                 :href="$page.props.auth?.user ? route('explore') : route('register')"
                                 class="w-full py-3.5 rounded-2xl text-xs sm:text-sm font-bold text-white bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 transition-colors flex items-center justify-center gap-2"
                             >
-                                <span>{{ $page.props.auth?.user ? 'Explore Directory' : 'Create Free Client Account' }}</span>
+                                <span>{{ $page.props.auth?.user ? t('explore_directory') : t('price_tier1_cta_guest') }}</span>
                                 <ArrowRight class="w-4 h-4" />
                             </Link>
                         </div>
@@ -146,13 +146,13 @@ const getVendorLink = (tierId) => {
                             <div class="flex items-center justify-between mb-3">
                                 <span class="px-2.5 py-1 rounded-full bg-brand-teal-500/15 border border-brand-teal-500/30 text-[11px] font-bold text-brand-teal-300 uppercase tracking-wider flex items-center gap-1.5">
                                     <Store class="w-3.5 h-3.5" />
-                                    <span>Artisans & Solo Pros</span>
+                                    <span>{{ t('price_tier2_audience') }}</span>
                                 </span>
                             </div>
 
-                            <h3 class="text-2xl font-extrabold text-white font-display">2. Standard Vendor</h3>
+                            <h3 class="text-2xl font-extrabold text-white font-display">{{ t('price_tier2_name') }}</h3>
                             <p class="text-xs text-slate-300 mt-1 leading-relaxed">
-                                Essential verified storefront and booking management for independent pros.
+                                {{ t('price_tier2_desc') }}
                             </p>
 
                             <div class="mt-6 mb-7 pb-6 border-b border-white/[0.08]">
@@ -161,13 +161,13 @@ const getVendorLink = (tierId) => {
                                         {{ isAnnual ? '€26.99' : '€2.99' }}
                                     </span>
                                     <span class="text-xs text-slate-400 font-medium">
-                                        / {{ isAnnual ? 'year' : 'month' }}
+                                        / {{ isAnnual ? t('price_per_year') : t('price_per_month') }}
                                     </span>
                                 </div>
 
                                 <div v-if="!isAnnual" class="mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-[11px] font-bold text-emerald-400">
                                     <Sparkles class="w-3 h-3" />
-                                    <span>3-day free trial + 30% off first 3 months</span>
+                                    <span>{{ t('price_trial_offer') }}</span>
                                 </div>
                             </div>
 
@@ -176,19 +176,19 @@ const getVendorLink = (tierId) => {
                                     <div class="w-4 h-4 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 flex-shrink-0 mt-0.5">
                                         <Check class="w-3 h-3" />
                                     </div>
-                                    <span><strong class="text-white">Verified business storefront</strong> in the directory</span>
+                                    <span><strong class="text-white">{{ t('price_tier2_f1_bold') }}</strong> {{ t('price_tier2_f1_suffix') }}</span>
                                 </li>
                                 <li class="flex items-start gap-3">
                                     <div class="w-4 h-4 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 flex-shrink-0 mt-0.5">
                                         <Check class="w-3 h-3" />
                                     </div>
-                                    <span>Receive direct client leads and booking requests</span>
+                                    <span>{{ t('price_tier2_f2') }}</span>
                                 </li>
                                 <li class="flex items-start gap-3">
                                     <div class="w-4 h-4 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 flex-shrink-0 mt-0.5">
                                         <Check class="w-3 h-3" />
                                     </div>
-                                    <span>Manage services, availability, and online payments</span>
+                                    <span>{{ t('price_tier2_f3') }}</span>
                                 </li>
                             </ul>
                         </div>
@@ -198,7 +198,7 @@ const getVendorLink = (tierId) => {
                                 :href="getVendorLink('STANDARD_VENDOR')"
                                 class="w-full py-3.5 rounded-2xl text-xs sm:text-sm font-extrabold text-white bg-brand-teal-600 hover:bg-brand-teal-500 shadow-lg shadow-brand-teal-600/25 transition-all flex items-center justify-center gap-2"
                             >
-                                <span>{{ $page.props.auth?.user?.role === 'CLIENT' ? 'Become a Vendor (€2.99/mo)' : ($page.props.auth?.user ? 'Select Standard Vendor' : 'Start Standard Vendor') }}</span>
+                                <span>{{ $page.props.auth?.user?.role === 'CLIENT' ? t('price_tier2_cta_client') : ($page.props.auth?.user ? t('price_tier2_cta_user') : t('price_tier2_cta_guest')) }}</span>
                                 <ArrowRight class="w-4 h-4" />
                             </Link>
                         </div>
@@ -207,20 +207,20 @@ const getVendorLink = (tierId) => {
                     <!-- TIER 3: PRO BUSINESS -->
                     <div class="p-8 rounded-3xl glass-panel relative border-2 border-brand-orange-500/70 shadow-2xl shadow-brand-orange-500/20 flex flex-col justify-between overflow-hidden">
                         <div class="absolute top-0 right-0 bg-gradient-to-l from-brand-orange-500 to-amber-500 text-white text-[11px] font-extrabold uppercase tracking-wider py-1.5 px-5 rounded-bl-2xl shadow-md">
-                            Recommended
+                            {{ t('price_recommended') }}
                         </div>
 
                         <div>
                             <div class="flex items-center gap-2 mb-3">
                                 <span class="px-2.5 py-1 rounded-full bg-brand-orange-500/15 border border-brand-orange-500/30 text-[11px] font-bold text-brand-orange-300 uppercase tracking-wider flex items-center gap-1.5">
                                     <Crown class="w-3.5 h-3.5" />
-                                    <span>Growing Brands & Teams</span>
+                                    <span>{{ t('price_tier3_audience') }}</span>
                                 </span>
                             </div>
 
-                            <h3 class="text-2xl font-extrabold text-white font-display">3. Pro Business</h3>
+                            <h3 class="text-2xl font-extrabold text-white font-display">{{ t('price_tier3_name') }}</h3>
                             <p class="text-xs text-slate-300 mt-1 leading-relaxed">
-                                Maximum category visibility, Verified Pro status, and promotional spotlight.
+                                {{ t('price_tier3_desc') }}
                             </p>
 
                             <div class="mt-6 mb-7 pb-6 border-b border-white/[0.08]">
@@ -229,13 +229,13 @@ const getVendorLink = (tierId) => {
                                         {{ isAnnual ? '€44.99' : '€4.99' }}
                                     </span>
                                     <span class="text-xs text-slate-400 font-medium">
-                                        / {{ isAnnual ? 'year' : 'month' }}
+                                        / {{ isAnnual ? t('price_per_year') : t('price_per_month') }}
                                     </span>
                                 </div>
 
                                 <div v-if="!isAnnual" class="mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-[11px] font-bold text-emerald-400">
                                     <Sparkles class="w-3 h-3" />
-                                    <span>3-day free trial + 30% off first 3 months</span>
+                                    <span>{{ t('price_trial_offer') }}</span>
                                 </div>
                             </div>
 
@@ -244,19 +244,19 @@ const getVendorLink = (tierId) => {
                                     <div class="w-4 h-4 rounded-full bg-brand-orange-500/25 flex items-center justify-center text-brand-orange-400 flex-shrink-0 mt-0.5">
                                         <Check class="w-3 h-3" />
                                     </div>
-                                    <span><strong class="text-white">Everything included in Standard Vendor</strong></span>
+                                    <span><strong class="text-white">{{ t('price_tier3_f1') }}</strong></span>
                                 </li>
                                 <li class="flex items-start gap-3">
                                     <div class="w-4 h-4 rounded-full bg-brand-orange-500/25 flex items-center justify-center text-brand-orange-400 flex-shrink-0 mt-0.5">
                                         <Check class="w-3 h-3" />
                                     </div>
-                                    <span><strong class="text-white">Featured placement</strong> at the top of category searches</span>
+                                    <span><strong class="text-white">{{ t('price_tier3_f2_bold') }}</strong> {{ t('price_tier3_f2_suffix') }}</span>
                                 </li>
                                 <li class="flex items-start gap-3">
                                     <div class="w-4 h-4 rounded-full bg-brand-orange-500/25 flex items-center justify-center text-brand-orange-400 flex-shrink-0 mt-0.5">
                                         <Check class="w-3 h-3" />
                                     </div>
-                                    <span><strong class="text-white">Verified Pro badge</strong> and social media spotlight</span>
+                                    <span><strong class="text-white">{{ t('price_tier3_f3_bold') }}</strong> {{ t('price_tier3_f3_suffix') }}</span>
                                 </li>
                             </ul>
                         </div>
@@ -267,7 +267,7 @@ const getVendorLink = (tierId) => {
                                 class="w-full py-3.5 rounded-2xl text-xs sm:text-sm font-extrabold text-white bg-gradient-to-r from-brand-orange-500 via-orange-500 to-amber-500 hover:from-brand-orange-600 hover:to-orange-500 shadow-xl shadow-brand-orange-500/30 transition-all flex items-center justify-center gap-2"
                             >
                                 <Award class="w-4 h-4" />
-                                <span>{{ $page.props.auth?.user?.role === 'CLIENT' ? 'Become a Vendor (Pro Business)' : ($page.props.auth?.user ? 'Select Pro Business' : 'Go Pro Business') }}</span>
+                                <span>{{ $page.props.auth?.user?.role === 'CLIENT' ? t('price_tier3_cta_client') : ($page.props.auth?.user ? t('price_tier3_cta_user') : t('price_tier3_cta_guest')) }}</span>
                             </Link>
                         </div>
                     </div>
@@ -280,9 +280,9 @@ const getVendorLink = (tierId) => {
                             <Sparkles class="w-5 h-5" />
                         </div>
                         <div>
-                            <h4 class="text-sm font-bold text-white">Early-Access Launch Offer</h4>
+                            <h4 class="text-sm font-bold text-white">{{ t('price_launch_title') }}</h4>
                             <p class="text-xs sm:text-sm text-slate-300 mt-0.5">
-                                New artisans and businesses subscribing to a monthly vendor plan receive a <strong class="text-white">3-day free trial</strong> plus <strong class="text-brand-orange-400">30% off their first 3 months</strong> when joining at launch.
+                                {{ t('price_launch_p1') }} <strong class="text-white">{{ t('price_launch_b1') }}</strong> {{ t('price_launch_p2') }} <strong class="text-brand-orange-400">{{ t('price_launch_b2') }}</strong> {{ t('price_launch_p3') }}
                             </p>
                         </div>
                     </div>
@@ -290,7 +290,7 @@ const getVendorLink = (tierId) => {
                         :href="getVendorLink('PRO_BUSINESS')"
                         class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-brand-orange-500 hover:bg-brand-orange-600 transition-colors whitespace-nowrap"
                     >
-                        Claim Launch Offer
+                        {{ t('price_launch_cta') }}
                     </Link>
                 </div>
 
@@ -299,16 +299,16 @@ const getVendorLink = (tierId) => {
                     <div class="p-8 rounded-3xl glass-panel border border-white/10 space-y-4">
                         <div class="flex items-center gap-2.5 text-brand-cyan text-xs font-bold uppercase tracking-wider">
                             <CreditCard class="w-4 h-4" />
-                            <span>Supported Payment Gateways (EUR €)</span>
+                            <span>{{ t('price_gateways_title') }}</span>
                         </div>
                         <div class="space-y-3 text-sm text-slate-300">
                             <div>
                                 <strong class="text-white block">Stripe:</strong>
-                                <span>Cards, Apple Pay, Google Pay, SEPA</span>
+                                <span>{{ t('price_stripe_methods') }}</span>
                             </div>
                             <div>
                                 <strong class="text-white block">Paystack & Flutterwave:</strong>
-                                <span>Global Cards, Bank Transfer, Mobile Money (processed in EUR €)</span>
+                                <span>{{ t('price_paystack_methods') }}</span>
                             </div>
                         </div>
                     </div>
@@ -316,10 +316,10 @@ const getVendorLink = (tierId) => {
                     <div class="p-8 rounded-3xl glass-panel border border-white/10 space-y-4">
                         <div class="flex items-center gap-2.5 text-emerald-400 text-xs font-bold uppercase tracking-wider">
                             <ShieldCheck class="w-4 h-4" />
-                            <span>Flexible Subscription Terms</span>
+                            <span>{{ t('price_terms_title') }}</span>
                         </div>
                         <p class="text-sm text-slate-300 leading-relaxed">
-                            All paid vendor subscriptions are billed in <strong class="text-white">EUR (€)</strong>, renew automatically on a monthly or annual cycle, and may be <strong class="text-white">upgraded, downgraded, or canceled anytime</strong> in your account settings.
+                            {{ t('price_terms_p1') }} <strong class="text-white">{{ t('price_terms_b1') }}</strong>{{ t('price_terms_p2') }} <strong class="text-white">{{ t('price_terms_b2') }}</strong> {{ t('price_terms_p3') }}
                         </p>
                     </div>
                 </div>

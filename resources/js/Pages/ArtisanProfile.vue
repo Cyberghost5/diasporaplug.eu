@@ -1,7 +1,8 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
+import { useLocale } from '@/composables/useLocale';
 import { 
     Star, 
     ShieldCheck, 
@@ -34,18 +35,27 @@ const props = defineProps({
     },
 });
 
+const { t, tCategory } = useLocale();
+
 const selectedService = ref(props.artisan.services?.[0] || null);
 const activeTab = ref('services'); // 'services', 'portfolio', 'reviews', 'about'
 const activeLightbox = ref(null);
 const bookingModalOpen = ref(false);
 const bookingStep = ref(1); // 1: Slot selection, 2: Confirmation
 
+const profileTabs = computed(() => [
+    { id: 'services', label: t('ap_tab_services') },
+    { id: 'portfolio', label: t('ap_tab_portfolio', { count: props.artisan.portfolio?.length || 0 }) },
+    { id: 'about', label: t('ap_tab_about') },
+    { id: 'reviews', label: t('ap_tab_reviews', { count: props.reviews.length }) },
+]);
+
 // Interactive Booking Form State
-const quickTimeSlots = [
-    { label: '10:00 AM', value: '10:00' },
-    { label: '02:00 PM', value: '14:00' },
-    { label: '05:30 PM', value: '17:30' },
-];
+const quickTimeSlots = computed(() => [
+    { label: t('ap_slot_10'), value: '10:00' },
+    { label: t('ap_slot_14'), value: '14:00' },
+    { label: t('ap_slot_1730'), value: '17:30' },
+]);
 const selectedTime = ref('10:00');
 
 const today = new Date();
@@ -98,7 +108,7 @@ const page = usePage();
 </script>
 
 <template>
-    <Head :title="`${artisan.business_name} - ${artisan.category_name} in ${artisan.city}`" />
+    <Head :title="t('ap_head_title', { name: artisan.business_name, category: tCategory(artisan.category_slug || artisan.category_name, artisan.category_name), city: artisan.city })" />
 
     <PublicLayout>
         <div class="min-h-screen pb-20">
@@ -109,7 +119,7 @@ const page = usePage();
                     class="inline-flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-white transition-colors"
                 >
                     <ArrowLeft class="w-4 h-4" />
-                    <span>Back to Explore Directory</span>
+                    <span>{{ t('ap_back_to_explore') }}</span>
                 </Link>
             </div>
 
@@ -126,15 +136,15 @@ const page = usePage();
                     <!-- Category & Status Badge -->
                     <div class="absolute top-6 left-6 flex flex-wrap items-center gap-2">
                         <span class="px-3 py-1.5 rounded-full bg-black/60 backdrop-blur-md border border-white/20 text-xs font-bold text-white">
-                            {{ artisan.category_name }}
+                            {{ tCategory(artisan.category_slug || artisan.category_name, artisan.category_name) }}
                         </span>
                         <span class="px-3 py-1.5 rounded-full bg-emerald-500/90 text-xs font-bold text-white flex items-center gap-1.5 shadow-lg">
                             <ShieldCheck class="w-4 h-4" />
-                            <span>KYC Document Verified</span>
+                            <span>{{ t('ap_kyc_verified') }}</span>
                         </span>
                         <span v-if="artisan.is_pro" class="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-xs font-black tracking-wide text-slate-950 flex items-center gap-1.5 shadow-lg shadow-amber-500/30 ring-1 ring-amber-200/70">
                             <Sparkles class="w-3.5 h-3.5 text-slate-950" />
-                            <span>PRO BUSINESS</span>
+                            <span>{{ t('ap_pro_business') }}</span>
                         </span>
                     </div>
                 </div>
@@ -154,12 +164,12 @@ const page = usePage();
                                         {{ artisan.business_name }}
                                     </h1>
                                 </div>
-                                <p class="text-sm text-slate-300 font-medium mt-0.5">By {{ artisan.owner_name }}</p>
+                                <p class="text-sm text-slate-300 font-medium mt-0.5">{{ t('ap_by_owner', { owner: artisan.owner_name }) }}</p>
 
                                 <div class="mt-2 flex flex-wrap items-center gap-4 text-xs text-slate-400">
                                     <div class="flex items-center gap-1.5 text-amber-300 font-bold">
                                         <Star class="w-4 h-4 fill-current" />
-                                        <span>{{ artisan.rating }} ({{ artisan.total_reviews }} reviews)</span>
+                                        <span>{{ artisan.rating }} ({{ t('ap_reviews_count', { count: artisan.total_reviews }) }})</span>
                                     </div>
                                     <div class="flex items-center gap-1">
                                         <MapPin class="w-4 h-4 text-brand-orange-400" />
@@ -167,7 +177,7 @@ const page = usePage();
                                     </div>
                                     <div class="flex items-center gap-1 text-brand-teal-300">
                                         <Clock class="w-4 h-4" />
-                                        <span>Responds {{ artisan.response_time }}</span>
+                                        <span>{{ t('ap_responds_time', { time: artisan.response_time }) }}</span>
                                     </div>
                                 </div>
                             </div>
@@ -181,7 +191,7 @@ const page = usePage();
                                 class="flex-1 md:flex-initial px-6 py-3.5 rounded-2xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 via-orange-500 to-amber-500 hover:from-brand-orange-600 hover:to-orange-500 shadow-xl shadow-brand-orange-500/30 transition-all flex items-center justify-center gap-2"
                             >
                                 <Calendar class="w-4 h-4" />
-                                <span>Book Service</span>
+                                <span>{{ t('ap_book_service') }}</span>
                             </button>
                         </div>
                     </div>
@@ -196,12 +206,7 @@ const page = usePage();
                         <!-- Navigation Tabs -->
                         <div class="flex items-center gap-2 border-b border-white/[0.08] pb-3 overflow-x-auto no-scrollbar">
                             <button
-                                v-for="tab in [
-                                    { id: 'services', label: 'Services & Pricing' },
-                                    { id: 'portfolio', label: `Portfolio Gallery (${artisan.portfolio?.length || 0})` },
-                                    { id: 'about', label: 'About & Story' },
-                                    { id: 'reviews', label: `Reviews (${reviews.length})` },
-                                ]"
+                                v-for="tab in profileTabs"
                                 :key="tab.id"
                                 @click="activeTab = tab.id"
                                 :class="[
@@ -217,7 +222,7 @@ const page = usePage();
 
                         <!-- TAB 1: SERVICES & PRICING -->
                         <div v-if="activeTab === 'services'" class="space-y-4">
-                            <h2 class="text-xl font-bold text-white font-display mb-4">Available Packages & Services</h2>
+                            <h2 class="text-xl font-bold text-white font-display mb-4">{{ t('ap_services_heading') }}</h2>
 
                             <div 
                                 v-for="service in artisan.services" 
@@ -238,18 +243,18 @@ const page = usePage();
                                         </span>
                                     </div>
                                     <p class="text-xs text-slate-400 leading-relaxed max-w-lg">
-                                        Customized to your requirements. Includes all preparation, equipment, and delivery. Backed by Secure Payment Protection (funds held safely until job completion).
+                                        {{ t('ap_service_default_desc') }}
                                     </p>
                                 </div>
 
                                 <div class="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto gap-4">
                                     <div class="text-left sm:text-right">
-                                        <div class="text-xs text-slate-400">Total Price</div>
+                                        <div class="text-xs text-slate-400">{{ t('ap_total_price') }}</div>
                                         <div class="text-xl font-extrabold text-white">
                                             {{ artisan.currency_symbol }}{{ service.price }}
                                         </div>
                                         <div class="text-[11px] text-brand-orange-400 font-semibold">
-                                            {{ artisan.currency_symbol }}{{ Math.round(service.price * 0.85) }} for Members (0% fees)
+                                            {{ t('ap_member_price_note', { price: `${artisan.currency_symbol}${Math.round(service.price * 0.85)}` }) }}
                                         </div>
                                     </div>
 
@@ -258,7 +263,7 @@ const page = usePage();
                                         @click.stop="openBooking(service)"
                                         class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-brand-orange-500 hover:bg-brand-orange-600 transition-colors flex items-center gap-1.5"
                                     >
-                                        <span>Select</span>
+                                        <span>{{ t('ap_select_btn') }}</span>
                                         <ArrowRight class="w-3.5 h-3.5" />
                                     </button>
                                 </div>
@@ -267,7 +272,7 @@ const page = usePage();
 
                         <!-- TAB 2: PORTFOLIO GALLERY -->
                         <div v-if="activeTab === 'portfolio'" class="space-y-4">
-                            <h2 class="text-xl font-bold text-white font-display mb-4">Past Work & Craftsmanship</h2>
+                            <h2 class="text-xl font-bold text-white font-display mb-4">{{ t('ap_portfolio_heading') }}</h2>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div 
                                     v-for="(imgUrl, idx) in artisan.portfolio" 
@@ -277,7 +282,7 @@ const page = usePage();
                                 >
                                     <img :src="imgUrl" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                                     <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                                        <span class="px-3 py-1.5 rounded-xl bg-black/70 text-xs font-semibold text-white">View Full Photo</span>
+                                        <span class="px-3 py-1.5 rounded-xl bg-black/70 text-xs font-semibold text-white">{{ t('ap_view_full_photo') }}</span>
                                     </div>
                                 </div>
                             </div>
@@ -286,22 +291,22 @@ const page = usePage();
                         <!-- TAB 3: ABOUT & STORY -->
                         <div v-if="activeTab === 'about'" class="space-y-6">
                             <div class="p-8 rounded-3xl glass-panel border border-white/10">
-                                <h2 class="text-xl font-bold text-white font-display mb-4">About {{ artisan.business_name }}</h2>
+                                <h2 class="text-xl font-bold text-white font-display mb-4">{{ t('ap_about_heading', { name: artisan.business_name }) }}</h2>
                                 <p class="text-slate-300 text-sm leading-relaxed whitespace-pre-line mb-6">
                                     {{ artisan.bio }}
                                 </p>
 
                                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-6 border-t border-white/[0.08]">
                                     <div>
-                                        <span class="text-xs text-slate-400 block">Experience</span>
-                                        <span class="text-sm font-bold text-white">{{ artisan.years_active }} Years In Trade</span>
+                                        <span class="text-xs text-slate-400 block">{{ t('ap_experience') }}</span>
+                                        <span class="text-sm font-bold text-white">{{ t('ap_years_in_trade', { years: artisan.years_active }) }}</span>
                                     </div>
                                     <div>
-                                        <span class="text-xs text-slate-400 block">Languages Spoken</span>
+                                        <span class="text-xs text-slate-400 block">{{ t('ap_languages_spoken') }}</span>
                                         <span class="text-sm font-bold text-white">{{ artisan.languages.join(', ') }}</span>
                                     </div>
                                     <div>
-                                        <span class="text-xs text-slate-400 block">Typical Response Time</span>
+                                        <span class="text-xs text-slate-400 block">{{ t('ap_typical_response_time') }}</span>
                                         <span class="text-sm font-bold text-brand-teal-300">{{ artisan.response_time }}</span>
                                     </div>
                                 </div>
@@ -311,7 +316,7 @@ const page = usePage();
                         <!-- TAB 4: REVIEWS & TESTIMONIALS -->
                         <div v-if="activeTab === 'reviews'" class="space-y-6">
                             <div class="flex items-center justify-between">
-                                <h2 class="text-xl font-bold text-white font-display">Client Reviews & Ratings</h2>
+                                <h2 class="text-xl font-bold text-white font-display">{{ t('ap_reviews_heading') }}</h2>
                                 <div class="flex items-center gap-1.5 text-amber-300 font-extrabold text-lg">
                                     <Star class="w-5 h-5 fill-current" />
                                     <span>{{ artisan.rating }} / 5.0</span>
@@ -335,7 +340,7 @@ const page = usePage();
                                     </div>
 
                                     <div class="text-xs font-semibold text-brand-orange-400">
-                                        Service: {{ rev.service_title }}
+                                        {{ t('ap_review_service_label', { title: rev.service_title }) }}
                                     </div>
 
                                     <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
@@ -347,7 +352,7 @@ const page = usePage();
                                         v-if="rev.artisan_reply" 
                                         class="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.06] text-xs text-slate-300 mt-2"
                                     >
-                                        <span class="font-bold text-brand-teal-300 block mb-0.5">{{ artisan.owner_name }} (Artisan Reply):</span>
+                                        <span class="font-bold text-brand-teal-300 block mb-0.5">{{ t('ap_artisan_reply_label', { owner: artisan.owner_name }) }}</span>
                                         <span>{{ rev.artisan_reply }}</span>
                                     </div>
                                 </div>
@@ -360,25 +365,25 @@ const page = usePage();
                         <div class="sticky top-28 p-6 sm:p-8 rounded-3xl glass-panel border border-white/10 shadow-2xl space-y-6">
                             <!-- Pricing Summary Header -->
                             <div>
-                                <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold block mb-1">Standard Rate</span>
+                                <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold block mb-1">{{ t('ap_standard_rate') }}</span>
                                 <div class="flex items-baseline gap-2">
                                     <span class="text-3xl font-extrabold text-white">
                                         {{ artisan.currency_symbol }}{{ artisan.member_discount_rate }}
                                     </span>
-                                    <span class="text-sm text-slate-400 font-medium">/hr with membership</span>
+                                    <span class="text-sm text-slate-400 font-medium">/{{ t('ap_per_hr_with_membership') }}</span>
                                     <span class="text-xs text-slate-400 line-through">
                                         {{ artisan.currency_symbol }}{{ artisan.hourly_rate }}
                                     </span>
                                 </div>
                                 <div class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-orange-500/15 border border-brand-orange-500/30 text-[11px] font-bold text-brand-orange-400">
                                     <Sparkles class="w-3 h-3" />
-                                    <span>Members Save 15-20% + 0% Booking Fee</span>
+                                    <span>{{ t('ap_members_save_badge') }}</span>
                                 </div>
                             </div>
 
                             <!-- Selected Service Preview -->
                             <div v-if="selectedService" class="p-4 rounded-2xl bg-[#111A22] border border-white/10">
-                                <span class="text-[10px] uppercase font-bold text-slate-400">Selected Offering</span>
+                                <span class="text-[10px] uppercase font-bold text-slate-400">{{ t('ap_selected_offering') }}</span>
                                 <div class="text-sm font-bold text-white mt-0.5 truncate">{{ selectedService.title }}</div>
                                 <div class="mt-1 flex items-center justify-between text-xs">
                                     <span class="text-slate-400">{{ selectedService.duration }}</span>
@@ -394,7 +399,7 @@ const page = usePage();
                                     class="w-full py-3.5 rounded-2xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 via-orange-500 to-amber-500 hover:from-brand-orange-600 hover:to-orange-500 shadow-xl shadow-brand-orange-500/30 transition-all flex items-center justify-center gap-2"
                                 >
                                     <Calendar class="w-4 h-4" />
-                                    <span>Book with Payment Protection</span>
+                                    <span>{{ t('ap_book_with_protection') }}</span>
                                 </button>
 
                                 <button
@@ -403,7 +408,7 @@ const page = usePage();
                                     class="w-full py-3 rounded-2xl font-semibold text-xs text-brand-teal-300 hover:text-white bg-brand-teal-950/40 hover:bg-brand-teal-900/60 border border-brand-teal-700/50 transition-colors flex items-center justify-center gap-2"
                                 >
                                     <MessageSquare class="w-4 h-4 text-brand-teal-400" />
-                                    <span>Direct Message {{ artisan.business_name }}</span>
+                                    <span>{{ t('ap_direct_message', { name: artisan.business_name }) }}</span>
                                 </button>
 
                                 <Link
@@ -411,7 +416,7 @@ const page = usePage();
                                     :href="route('register')"
                                     class="w-full py-3 rounded-2xl font-semibold text-xs text-slate-300 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition-colors flex items-center justify-center gap-1.5"
                                 >
-                                    <span>Sign Up as a Member</span>
+                                    <span>{{ t('ap_sign_up_member') }}</span>
                                 </Link>
                             </div>
 
@@ -419,15 +424,15 @@ const page = usePage();
                             <div class="pt-4 border-t border-white/[0.08] space-y-2.5 text-xs text-slate-400">
                                 <div class="flex items-center gap-2 text-slate-300">
                                     <Lock class="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                                    <span>Secure Payment Protection (funds held safely until job completion)</span>
+                                    <span>{{ t('ap_trust_escrow') }}</span>
                                 </div>
                                 <div class="flex items-center gap-2 text-slate-300">
                                     <ShieldCheck class="w-4 h-4 text-brand-teal-400 flex-shrink-0" />
-                                    <span>KYC Government ID & Address Verified</span>
+                                    <span>{{ t('ap_trust_kyc') }}</span>
                                 </div>
                                 <div class="flex items-center gap-2 text-slate-300">
                                     <CheckCircle2 class="w-4 h-4 text-brand-orange-400 flex-shrink-0" />
-                                    <span>24-Hour Free Cancellation Window</span>
+                                    <span>{{ t('ap_trust_cancel') }}</span>
                                 </div>
                             </div>
                         </div>
@@ -456,18 +461,18 @@ const page = usePage();
             <div class="relative w-full max-w-lg rounded-3xl bg-[#0B1117] border border-white/10 shadow-2xl p-6 sm:p-8 z-10">
                 <div v-if="bookingStep === 1">
                     <div class="flex items-center justify-between mb-4">
-                        <span class="text-xs uppercase font-bold text-brand-orange-400">Protected Booking Checkout</span>
-                        <span class="text-xs text-slate-400">Step 1 of 2</span>
+                        <span class="text-xs uppercase font-bold text-brand-orange-400">{{ t('ap_modal_eyebrow') }}</span>
+                        <span class="text-xs text-slate-400">{{ t('ap_modal_step', { current: 1, total: 2 }) }}</span>
                     </div>
 
                     <h3 class="text-xl font-bold text-white font-display mb-1">
-                        Book {{ selectedService?.title }}
+                        {{ t('ap_modal_book_title', { title: selectedService?.title || '' }) }}
                     </h3>
-                    <p class="text-xs text-slate-400 mb-6">With {{ artisan.business_name }} ({{ artisan.city }})</p>
+                    <p class="text-xs text-slate-400 mb-6">{{ t('ap_modal_with_city', { name: artisan.business_name, city: artisan.city }) }}</p>
 
                     <div class="space-y-4">
                         <div>
-                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Select Preferred Date</label>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">{{ t('ap_modal_select_date') }}</label>
                             <input 
                                 v-model="selectedDate"
                                 type="date" 
@@ -477,7 +482,7 @@ const page = usePage();
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Select Preferred Time</label>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">{{ t('ap_modal_select_time') }}</label>
                             <div class="relative mb-2.5">
                                 <input 
                                     v-model="selectedTime"
@@ -505,26 +510,26 @@ const page = usePage();
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Service Address / Location Notes</label>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">{{ t('ap_modal_address_label') }}</label>
                             <textarea 
                                 v-model="bookingAddress"
                                 rows="2" 
-                                placeholder="Your address or event location details..." 
+                                :placeholder="t('ap_modal_address_placeholder')" 
                                 class="w-full py-2.5 px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-white text-sm placeholder-slate-400 focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500"
                             ></textarea>
                         </div>
 
                         <div class="p-4 rounded-2xl bg-[#111A22] border border-white/10 space-y-1.5 text-xs">
                             <div class="flex justify-between text-slate-400">
-                                <span>Service Subtotal:</span>
+                                <span>{{ t('ap_modal_subtotal') }}</span>
                                 <span class="text-white">{{ artisan.currency_symbol }}{{ selectedService?.price }}</span>
                             </div>
                             <div class="flex justify-between text-slate-400">
-                                <span>Platform Booking Fee (Founding Member):</span>
-                                <span class="text-emerald-400 font-bold">€0.00 (0% Fee)</span>
+                                <span>{{ t('ap_modal_platform_fee') }}</span>
+                                <span class="text-emerald-400 font-bold">{{ t('ap_modal_zero_fee') }}</span>
                             </div>
                             <div class="flex justify-between text-sm font-extrabold text-white pt-2 border-t border-white/[0.08]">
-                                <span>Protected Booking Total:</span>
+                                <span>{{ t('ap_modal_total') }}</span>
                                 <span>{{ artisan.currency_symbol }}{{ selectedService?.price }}</span>
                             </div>
                         </div>
@@ -534,7 +539,7 @@ const page = usePage();
                             @click="proceedToCheckout"
                             class="w-full py-3.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 to-amber-500 hover:from-brand-orange-600 transition-all flex items-center justify-center gap-2 shadow-lg shadow-brand-orange-500/25"
                         >
-                            <span>Continue to Secure Checkout</span>
+                            <span>{{ t('ap_modal_continue') }}</span>
                             <ArrowRight class="w-4 h-4" />
                         </button>
                     </div>
@@ -544,16 +549,16 @@ const page = usePage();
                     <div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mb-4">
                         <Check class="w-7 h-7" />
                     </div>
-                    <h3 class="text-xl font-bold text-white font-display">Booking Slot Reserved!</h3>
+                    <h3 class="text-xl font-bold text-white font-display">{{ t('ap_modal_reserved_title') }}</h3>
                     <p class="text-xs text-slate-300 mt-2 max-w-sm mx-auto leading-relaxed">
-                        Your booking payment is processed under Secure Payment Protection (funds held safely until job completion) via Stripe Connect, and {{ artisan.owner_name }} is notified instantly to accept the request.
+                        {{ t('ap_modal_reserved_desc', { owner: artisan.owner_name }) }}
                     </p>
                     <button
                         type="button"
                         @click="bookingModalOpen = false"
                         class="mt-6 w-full py-2.5 rounded-xl text-sm font-semibold bg-white/[0.08] hover:bg-white/[0.12] text-white transition-colors"
                     >
-                        Close
+                        {{ t('ap_modal_close') }}
                     </button>
                 </div>
             </div>

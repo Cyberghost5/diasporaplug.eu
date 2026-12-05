@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue';
 import { Head, useForm, Link } from '@inertiajs/vue3';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
+import { useLocale } from '@/composables/useLocale';
 import { 
     ShieldCheck, 
     Upload, 
@@ -16,6 +17,19 @@ import {
     Lock,
     HelpCircle
 } from 'lucide-vue-next';
+
+const { t, tStatus, tCategory } = useLocale();
+
+const kycStatusLabel = (status) => {
+    const map = {
+        PENDING: t('art_kyc_status_pending'),
+        PENDING_REVIEW: t('art_kyc_status_pending_review'),
+        APPROVED: t('art_kyc_status_approved'),
+        REJECTED: t('art_kyc_status_rejected'),
+        NOT_SUBMITTED: t('art_kyc_status_not_submitted'),
+    };
+    return tStatus(status, map[status] || String(status).replace(/_/g, ' '));
+};
 
 const props = defineProps({
     profile: {
@@ -53,7 +67,7 @@ const stepError = ref('');
 const goToKycStep = () => {
     stepError.value = '';
     if (!form.business_name?.trim() || !form.city?.trim() || !form.bio?.trim()) {
-        stepError.value = 'Please fill in your Business Name, Primary City, and Professional Bio before continuing.';
+        stepError.value = t('onb_err_step1_required');
         return;
     }
     currentStep.value = 2;
@@ -82,7 +96,7 @@ const handleAddressFile = (e) => {
 const submitKyc = () => {
     stepError.value = '';
     if (!canSubmitKyc.value) {
-        stepError.value = 'You must upload both your Government-Issued Photo ID and Proof of European Residential Address before submitting for Compliance Review.';
+        stepError.value = t('onb_err_docs_required');
         return;
     }
 
@@ -103,7 +117,7 @@ const submitKyc = () => {
 </script>
 
 <template>
-    <Head title="Artisan KYC Verification & Storefront Setup" />
+    <Head :title="t('onb_head_title')" />
 
     <div class="min-h-screen bg-[#04080C] text-slate-100 py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
         <!-- Ambient Background Lights -->
@@ -117,7 +131,7 @@ const submitKyc = () => {
                 </Link>
                 <div class="flex items-center gap-2 text-xs font-semibold text-brand-teal-300">
                     <ShieldCheck class="w-4 h-4 text-emerald-400" />
-                    <span>Provider Onboarding Portal</span>
+                    <span>{{ t('onb_portal_badge') }}</span>
                 </div>
             </div>
 
@@ -133,8 +147,8 @@ const submitKyc = () => {
                                 : 'bg-white/[0.02] border-white/5 text-slate-500'
                     ]"
                 >
-                    <span class="text-[10px] font-bold uppercase tracking-wider block">Step 1</span>
-                    <span class="text-xs sm:text-sm font-semibold truncate block">Storefront Setup</span>
+                    <span class="text-[10px] font-bold uppercase tracking-wider block">{{ t('onb_step_1') }}</span>
+                    <span class="text-xs sm:text-sm font-semibold truncate block">{{ t('onb_step_1_title') }}</span>
                 </div>
 
                 <div 
@@ -147,8 +161,8 @@ const submitKyc = () => {
                                 : 'bg-white/[0.02] border-white/5 text-slate-500'
                     ]"
                 >
-                    <span class="text-[10px] font-bold uppercase tracking-wider block">Step 2</span>
-                    <span class="text-xs sm:text-sm font-semibold truncate block">KYC Document Upload</span>
+                    <span class="text-[10px] font-bold uppercase tracking-wider block">{{ t('onb_step_2') }}</span>
+                    <span class="text-xs sm:text-sm font-semibold truncate block">{{ t('onb_step_2_title') }}</span>
                 </div>
 
                 <div 
@@ -159,8 +173,8 @@ const submitKyc = () => {
                             : 'bg-white/[0.02] border-white/5 text-slate-500'
                     ]"
                 >
-                    <span class="text-[10px] font-bold uppercase tracking-wider block">Step 3</span>
-                    <span class="text-xs sm:text-sm font-semibold truncate block">Compliance Review</span>
+                    <span class="text-[10px] font-bold uppercase tracking-wider block">{{ t('onb_step_3') }}</span>
+                    <span class="text-xs sm:text-sm font-semibold truncate block">{{ t('onb_step_3_title') }}</span>
                 </div>
             </div>
 
@@ -172,7 +186,7 @@ const submitKyc = () => {
                 >
                     <div class="font-bold text-rose-300 flex items-center gap-1.5">
                         <AlertCircle class="w-4 h-4" />
-                        <span>{{ stepError || 'Please review the highlighted fields before submitting:' }}</span>
+                        <span>{{ stepError || t('onb_err_review_fields') }}</span>
                     </div>
                     <ul v-if="hasValidationErrors" class="list-disc pl-5 space-y-0.5">
                         <li v-for="(msg, field) in form.errors" :key="field">{{ msg }}</li>
@@ -182,51 +196,51 @@ const submitKyc = () => {
                 <!-- STEP 1: BUSINESS PROFILE & RATES -->
                 <div v-if="currentStep === 1" class="space-y-6">
                     <div>
-                        <h2 class="text-2xl font-bold text-white font-display">Tell Us About Your Craft</h2>
+                        <h2 class="text-2xl font-bold text-white font-display">{{ t('onb_s1_heading') }}</h2>
                         <p class="text-xs sm:text-sm text-slate-300 mt-1">
-                            This information is displayed publicly on your DiasporaPlug EU storefront.
+                            {{ t('onb_s1_subtitle') }}
                         </p>
                     </div>
 
                     <div class="space-y-4">
                         <div>
-                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Business / Brand Name</label>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">{{ t('onb_label_business_name') }}</label>
                             <input 
                                 v-model="form.business_name" 
                                 type="text" 
                                 required
-                                placeholder="e.g. Chef Kofi Authentic Afro-Fusion" 
+                                :placeholder="t('onb_ph_business_name')" 
                                 class="w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white text-sm focus:border-brand-teal-500 focus:ring-1 focus:ring-brand-teal-500"
                             />
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Primary Trade Category</label>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">{{ t('onb_label_category') }}</label>
                                 <select 
                                     v-model="form.category_id" 
                                     class="w-full px-4 py-3 rounded-xl bg-[#111A22] border border-white/10 text-white text-sm focus:border-brand-teal-500 focus:ring-1 focus:ring-brand-teal-500"
                                 >
                                     <option v-for="cat in categories" :key="cat.id" :value="cat.id">
-                                        {{ cat.name }}
+                                        {{ tCategory(cat.slug || cat.name, cat.name) }}
                                     </option>
                                 </select>
                             </div>
 
                             <div>
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Primary City</label>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">{{ t('onb_label_city') }}</label>
                                 <input 
                                     v-model="form.city" 
                                     type="text" 
                                     required
-                                    placeholder="e.g. Paris, France" 
+                                    :placeholder="t('onb_ph_city')" 
                                     class="w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white text-sm focus:border-brand-teal-500 focus:ring-1 focus:ring-brand-teal-500"
                                 />
                             </div>
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Standard Hourly Rate (€ EUR)</label>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">{{ t('onb_label_hourly_rate') }}</label>
                             <div class="flex items-center gap-3">
                                 <input 
                                     v-model.number="form.hourly_rate" 
@@ -236,18 +250,18 @@ const submitKyc = () => {
                                     class="w-36 px-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white text-sm focus:border-brand-teal-500 focus:ring-1 focus:ring-brand-teal-500 font-bold"
                                 />
                                 <span class="text-xs text-slate-400">
-                                    Founding members receive a 15% discount (€{{ Math.round(form.hourly_rate * 0.85) }}/hr) with 0% platform fees.
+                                    {{ t('onb_rate_discount_hint', { rate: Math.round(form.hourly_rate * 0.85) }) }}
                                 </span>
                             </div>
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Professional Bio & Cultural Background</label>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">{{ t('onb_label_bio') }}</label>
                             <textarea 
                                 v-model="form.bio" 
                                 rows="4" 
                                 required
-                                placeholder="Describe your experience, specialities (e.g. Authentic Jollof, Knotless Braids, Bespoke Agbada), and why clients in your city should book you..." 
+                                :placeholder="t('onb_ph_bio')" 
                                 class="w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white text-sm focus:border-brand-teal-500 focus:ring-1 focus:ring-brand-teal-500 leading-relaxed"
                             ></textarea>
                         </div>
@@ -259,7 +273,7 @@ const submitKyc = () => {
                             @click="goToKycStep" 
                             class="px-6 py-3.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-brand-teal-600 to-cyan-600 hover:from-brand-teal-700 transition-all flex items-center gap-2 shadow-lg shadow-brand-teal-600/30"
                         >
-                            <span>Continue to KYC Upload</span>
+                            <span>{{ t('onb_btn_continue_kyc') }}</span>
                             <ArrowRight class="w-4 h-4" />
                         </button>
                     </div>
@@ -270,11 +284,11 @@ const submitKyc = () => {
                     <div>
                         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-xs font-bold text-emerald-400 mb-2">
                             <Lock class="w-3.5 h-3.5" />
-                            <span>Encrypted Private Storage</span>
+                            <span>{{ t('onb_encrypted_badge') }}</span>
                         </div>
-                        <h2 class="text-2xl font-bold text-white font-display">Government ID &amp; Proof of Address</h2>
+                        <h2 class="text-2xl font-bold text-white font-display">{{ t('onb_s2_heading') }}</h2>
                         <p class="text-xs sm:text-sm text-slate-300 mt-1">
-                            To ensure 100% trust and Secure Payment Protection (funds held safely until job completion), both documents below are mandatory before submitting for Compliance Review.
+                            {{ t('onb_s2_subtitle') }}
                         </p>
                     </div>
 
@@ -290,15 +304,15 @@ const submitKyc = () => {
                         >
                             <Upload class="w-8 h-8 mx-auto text-brand-teal-400 mb-2" />
                             <div class="flex items-center justify-center gap-2 flex-wrap">
-                                <h4 class="text-sm font-bold text-white">Government-Issued Photo ID</h4>
+                                <h4 class="text-sm font-bold text-white">{{ t('onb_id_title') }}</h4>
                                 <span
                                     :class="hasIdDocument ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-amber-500/15 text-amber-300 border-amber-500/30'"
                                     class="px-2 py-0.5 rounded-full text-[10px] font-bold border uppercase"
                                 >
-                                    {{ idFileName ? 'Selected' : (profile.kyc_id_doc_path ? 'On File' : 'Required') }}
+                                    {{ idFileName ? t('onb_badge_selected') : (profile.kyc_id_doc_path ? t('onb_badge_on_file') : t('onb_badge_required')) }}
                                 </span>
                             </div>
-                            <p class="text-xs text-slate-400 mt-1 mb-3">Passport, EU National ID Card, or Residence Permit (PDF, JPG, PNG up to 10MB)</p>
+                            <p class="text-xs text-slate-400 mt-1 mb-3">{{ t('onb_id_desc') }}</p>
                             <input 
                                 type="file" 
                                 id="id_doc_file" 
@@ -310,7 +324,7 @@ const submitKyc = () => {
                                 for="id_doc_file" 
                                 class="inline-block px-4 py-2 rounded-xl text-xs font-bold text-white bg-white/10 hover:bg-white/20 cursor-pointer transition-colors"
                             >
-                                {{ idFileName ? 'Change: ' + idFileName : (profile.kyc_id_doc_path ? 'Replace Uploaded ID Document' : 'Browse ID Document') }}
+                                {{ idFileName ? t('onb_change_file', { filename: idFileName }) : (profile.kyc_id_doc_path ? t('onb_id_replace') : t('onb_id_browse')) }}
                             </label>
                             <p v-if="form.errors.id_doc" class="text-xs text-rose-400 mt-2 font-semibold">{{ form.errors.id_doc }}</p>
                         </div>
@@ -326,15 +340,15 @@ const submitKyc = () => {
                         >
                             <FileText class="w-8 h-8 mx-auto text-brand-orange-400 mb-2" />
                             <div class="flex items-center justify-center gap-2 flex-wrap">
-                                <h4 class="text-sm font-bold text-white">Proof of European Residential Address</h4>
+                                <h4 class="text-sm font-bold text-white">{{ t('onb_addr_title') }}</h4>
                                 <span
                                     :class="hasAddressDocument ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-amber-500/15 text-amber-300 border-amber-500/30'"
                                     class="px-2 py-0.5 rounded-full text-[10px] font-bold border uppercase"
                                 >
-                                    {{ addressFileName ? 'Selected' : (profile.kyc_address_doc_path ? 'On File' : 'Required') }}
+                                    {{ addressFileName ? t('onb_badge_selected') : (profile.kyc_address_doc_path ? t('onb_badge_on_file') : t('onb_badge_required')) }}
                                 </span>
                             </div>
-                            <p class="text-xs text-slate-400 mt-1 mb-3">Recent Utility bill, Bank statement, or Tenancy agreement within last 3 months</p>
+                            <p class="text-xs text-slate-400 mt-1 mb-3">{{ t('onb_addr_desc') }}</p>
                             <input 
                                 type="file" 
                                 id="address_doc_file" 
@@ -346,7 +360,7 @@ const submitKyc = () => {
                                 for="address_doc_file" 
                                 class="inline-block px-4 py-2 rounded-xl text-xs font-bold text-white bg-white/10 hover:bg-white/20 cursor-pointer transition-colors"
                             >
-                                {{ addressFileName ? 'Change: ' + addressFileName : (profile.kyc_address_doc_path ? 'Replace Uploaded Proof of Address' : 'Browse Proof of Address') }}
+                                {{ addressFileName ? t('onb_change_file', { filename: addressFileName }) : (profile.kyc_address_doc_path ? t('onb_addr_replace') : t('onb_addr_browse')) }}
                             </label>
                             <p v-if="form.errors.address_doc" class="text-xs text-rose-400 mt-2 font-semibold">{{ form.errors.address_doc }}</p>
                         </div>
@@ -357,7 +371,7 @@ const submitKyc = () => {
                         class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 flex items-center gap-2"
                     >
                         <AlertCircle class="w-4 h-4 text-amber-400 flex-shrink-0" />
-                        <span>Upload both required documents above to enable <strong>Submit for Compliance Review</strong>.</span>
+                        <span>{{ t('onb_upload_both_prefix') }} <strong>{{ t('onb_submit_cta') }}</strong>.</span>
                     </div>
 
                     <div class="pt-4 flex items-center justify-between border-t border-white/[0.08]">
@@ -366,7 +380,7 @@ const submitKyc = () => {
                             @click="currentStep = 1" 
                             class="px-5 py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white"
                         >
-                            Back
+                            {{ t('onb_btn_back') }}
                         </button>
 
                         <button 
@@ -375,8 +389,8 @@ const submitKyc = () => {
                             :disabled="form.processing || !canSubmitKyc"
                             class="px-6 py-3.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 via-orange-500 to-amber-500 hover:from-brand-orange-600 transition-all flex items-center gap-2 shadow-lg shadow-brand-orange-500/25 disabled:opacity-40 disabled:cursor-not-allowed"
                         >
-                            <span v-if="!form.processing">Submit for Compliance Review</span>
-                            <span v-else>Uploading &amp; Encrypting...</span>
+                            <span v-if="!form.processing">{{ t('onb_submit_cta') }}</span>
+                            <span v-else>{{ t('onb_submitting') }}</span>
                             <CheckCircle2 class="w-4 h-4" />
                         </button>
                     </div>
@@ -401,25 +415,25 @@ const submitKyc = () => {
 
                     <div class="space-y-2 max-w-lg mx-auto">
                         <span class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-white/[0.06] border border-white/10 text-slate-300">
-                            KYC Status: {{ (profile.kyc_status || 'PENDING_REVIEW').replace(/_/g, ' ') }}
+                            {{ t('onb_s3_status_badge', { status: kycStatusLabel(profile.kyc_status || 'PENDING_REVIEW') }) }}
                         </span>
                         <h2 class="text-2xl font-bold text-white font-display">
                             {{
                                 profile.kyc_status === 'APPROVED'
-                                    ? 'Your Artisan Profile Is KYC-Verified!'
+                                    ? t('onb_s3_approved_title')
                                     : profile.kyc_status === 'REJECTED'
-                                        ? 'Additional Verification Required'
-                                        : 'Documents Submitted for Compliance Review'
+                                        ? t('onb_s3_rejected_title')
+                                        : t('onb_s3_pending_title')
                             }}
                         </h2>
                         <p v-if="profile.kyc_status === 'REJECTED' && profile.kyc_rejection_reason" class="text-xs sm:text-sm text-rose-300 leading-relaxed">
-                            Compliance Note: {{ profile.kyc_rejection_reason }}
+                            {{ t('onb_s3_compliance_note', { note: profile.kyc_rejection_reason }) }}
                         </p>
                         <p v-else-if="profile.kyc_status === 'APPROVED'" class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                            Congratulations! Your storefront is verified and ready to accept protected bookings.
+                            {{ t('onb_s3_approved_desc') }}
                         </p>
                         <p v-else class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                            Our Admin Compliance officers are reviewing your Government ID and Proof of European Address (typically 24–48 hours). You can update your details or documents anytime below.
+                            {{ t('onb_s3_pending_desc') }}
                         </p>
                     </div>
 
@@ -429,13 +443,13 @@ const submitKyc = () => {
                             @click="currentStep = 1"
                             class="px-5 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 transition-colors"
                         >
-                            Update Storefront / Resubmit KYC Docs
+                            {{ t('onb_btn_update_docs') }}
                         </button>
                         <Link
                             :href="route('artisan.dashboard')"
                             class="px-6 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-brand-teal-600 to-cyan-600 hover:from-brand-teal-700 transition-all inline-flex items-center gap-1.5"
                         >
-                            <span>Go to Artisan Studio</span>
+                            <span>{{ t('onb_btn_go_studio') }}</span>
                             <ArrowRight class="w-4 h-4" />
                         </Link>
                     </div>

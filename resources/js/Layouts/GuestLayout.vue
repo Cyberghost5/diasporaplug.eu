@@ -1,8 +1,11 @@
 <script setup>
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import CookieConsentBanner from '@/Components/CookieConsentBanner.vue';
+import { useLocale } from '@/composables/useLocale';
 import { Link } from '@inertiajs/vue3';
 import { ShieldCheck, Lock } from 'lucide-vue-next';
+
+const { t } = useLocale();
 </script>
 
 <template>
@@ -27,12 +30,12 @@ import { ShieldCheck, Lock } from 'lucide-vue-next';
         <div class="mt-8 flex items-center gap-4 text-xs text-slate-400 relative z-10">
             <div class="flex items-center gap-1.5">
                 <ShieldCheck class="w-4 h-4 text-brand-teal-400" />
-                <span>KYC Document Vetted</span>
+                <span>{{ t('guest_kyc_vetted') }}</span>
             </div>
             <span>•</span>
             <div class="flex items-center gap-1.5">
                 <Lock class="w-4 h-4 text-brand-orange-400" />
-                <span>Secure Payment Protection</span>
+                <span>{{ t('guest_secure_payment') }}</span>
             </div>
         </div>
 

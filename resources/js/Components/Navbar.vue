@@ -109,7 +109,7 @@ onUnmounted(() => {
                     ]"
                 >
                     <ShieldCheck class="w-3.5 h-3.5 text-brand-teal-400" />
-                    <span>Become an Artisan</span>
+                    <span>{{ t('become_an_artisan') }}</span>
                 </Link>
             </nav>
 
@@ -167,7 +167,7 @@ onUnmounted(() => {
                 <button
                     type="button"
                     @click="mobileMenuOpen = !mobileMenuOpen"
-                    aria-label="Toggle navigation menu"
+                    :aria-label="t('toggle_nav_menu')"
                     class="p-2 rounded-xl bg-white/[0.06] border border-white/10 text-slate-200 hover:text-white transition-colors"
                 >
                     <Menu v-if="!mobileMenuOpen" class="w-5 h-5" />
@@ -214,7 +214,7 @@ onUnmounted(() => {
                 class="px-3.5 py-2.5 rounded-xl text-brand-teal-300 hover:bg-white/[0.06] flex items-center gap-3 text-xs font-semibold"
             >
                 <ShieldCheck class="w-4 h-4 text-brand-teal-400" />
-                <span>Become an Artisan (KYC)</span>
+                <span>{{ t('become_an_artisan_kyc') }}</span>
             </Link>
 
             <div class="pt-3 border-t border-white/[0.08] flex flex-col gap-2">

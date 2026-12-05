@@ -24,18 +24,18 @@ class ArtisanKycRejectedNotification extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         $mail = (new MailMessage)
-            ->subject('Action Required: KYC Verification Update | DiasporaPlug EU')
-            ->greeting("Hello {$notifiable->name},")
-            ->line("Thank you for submitting your KYC documents for **{$this->artisan->business_name}**. Our Compliance team could not approve your submission yet.");
+            ->subject(__('Action Required: KYC Verification Update | DiasporaPlug EU'))
+            ->greeting(__('Hello :name,', ['name' => $notifiable->name]))
+            ->line(__('Thank you for submitting your KYC documents for **:business**. Our Compliance team could not approve your submission yet.', ['business' => $this->artisan->business_name]));
 
         if (! empty($this->reason)) {
-            $mail->line("**Reviewer Feedback:** {$this->reason}");
+            $mail->line(__('**Reviewer Feedback:** :reason', ['reason' => $this->reason]));
         }
 
         return $mail
-            ->line('Please review the feedback above and upload updated, legible Government ID or Proof of European Address documents in your Onboarding Portal.')
-            ->action('Update & Resubmit KYC Documents', route('artisan.onboarding'))
-            ->line('If you have questions about acceptable documents, reply or contact us at support@diasporaplug.eu.')
-            ->salutation("Warm regards,\nThe DiasporaPlug EU Compliance Team");
+            ->line(__('Please review the feedback above and upload updated, legible Government ID or Proof of European Address documents in your Onboarding Portal.'))
+            ->action(__('Update & Resubmit KYC Documents'), route('artisan.onboarding'))
+            ->line(__('If you have questions about acceptable documents, reply or contact us at support@diasporaplug.eu.'))
+            ->salutation(__("Warm regards,\nThe DiasporaPlug EU Compliance Team"));
     }
 }

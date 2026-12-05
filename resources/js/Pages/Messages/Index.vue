@@ -2,6 +2,7 @@
 import { ref, nextTick, watch, onMounted, onBeforeUnmount } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { useLocale } from '@/composables/useLocale';
 import { 
     MessageSquare, 
     Send, 
@@ -16,6 +17,8 @@ import {
     Calendar,
     Briefcase
 } from 'lucide-vue-next';
+
+const { t, tStatus } = useLocale();
 
 const props = defineProps({
     conversations: {
@@ -246,8 +249,8 @@ async function sendMessage() {
             appendUniqueMessage(data.message);
             const activeConvo = localConversations.value.find(c => c.id === props.activeConversationId);
             if (activeConvo) {
-                activeConvo.last_message = data.message.body || 'Sent an attachment';
-                activeConvo.last_message_time = 'Just now';
+                activeConvo.last_message = data.message.body || t('msg_sent_attachment');
+                activeConvo.last_message_time = t('msg_just_now');
             }
         }
 
@@ -256,15 +259,21 @@ async function sendMessage() {
         if (fileInput.value) fileInput.value.value = '';
         scrollToBottom();
     } catch (error) {
-        sendError.value = error?.response?.data?.message || 'Could not send message. Please try again.';
+        sendError.value = error?.response?.data?.message || t('msg_send_error');
     } finally {
         isSending.value = false;
     }
 }
+
+function formatPartnerRole(role) {
+    if (role === 'Artisan Provider') return t('msg_role_artisan');
+    if (role === 'Client') return t('msg_role_client');
+    return role;
+}
 </script>
 
 <template>
-    <Head title="Direct Messaging | DiasporaPlug" />
+    <Head :title="t('msg_page_title')" />
 
     <AuthenticatedLayout>
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
@@ -273,10 +282,10 @@ async function sendMessage() {
                 <div>
                     <h1 class="text-2xl font-black tracking-tight text-white flex items-center gap-2.5">
                         <MessageSquare class="w-6 h-6 text-brand-teal-400" />
-                        <span>In-App Messages</span>
+                        <span>{{ t('msg_heading') }}</span>
                     </h1>
                     <p class="text-xs text-slate-400 mt-1">
-                        Direct end-to-end communication between Diaspora clients and KYC-vetted artisans.
+                        {{ t('msg_subheading') }}
                     </p>
                 </div>
 
@@ -288,7 +297,7 @@ async function sendMessage() {
                         ]"
                     ></span>
                     <span :class="isTabVisible ? 'text-emerald-300' : 'text-slate-400'">
-                        {{ isTabVisible ? 'Live Chat' : 'Paused' }}
+                        {{ isTabVisible ? t('msg_live_chat') : t('msg_paused') }}
                     </span>
                 </div>
             </div>
@@ -305,7 +314,7 @@ async function sendMessage() {
                             <input
                                 v-model="searchQuery"
                                 type="text"
-                                placeholder="Search conversations..."
+                                :placeholder="t('msg_search_placeholder')"
                                 class="w-full pl-10 pr-4 py-2 bg-white/[0.04] border border-white/10 rounded-2xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-teal-500 transition-colors"
                             />
                         </div>
@@ -318,9 +327,9 @@ async function sendMessage() {
                             class="p-8 text-center text-slate-500 text-xs flex flex-col items-center justify-center h-48"
                         >
                             <MessageSquare class="w-8 h-8 text-slate-600 mb-2 opacity-50" />
-                            <span>No conversations yet.</span>
+                            <span>{{ t('msg_no_conversations') }}</span>
                             <Link :href="route('explore')" class="mt-3 text-brand-teal-400 font-bold hover:underline">
-                                Browse artisans to connect &rarr;
+                                {{ t('msg_browse_artisans') }} &rarr;
                             </Link>
                         </div>
 
@@ -382,11 +391,11 @@ async function sendMessage() {
                                     <div class="flex items-center gap-2">
                                         <h3 class="text-sm font-black text-white">{{ activeConversation.partner_name }}</h3>
                                         <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-teal-500/10 text-brand-teal-400 border border-brand-teal-500/20">
-                                            {{ activeConversation.partner_role }}
+                                            {{ formatPartnerRole(activeConversation.partner_role) }}
                                         </span>
                                     </div>
                                     <p v-if="activeConversation.partner_city" class="text-[11px] text-slate-400">
-                                        Operating in {{ activeConversation.partner_city }}
+                                        {{ t('msg_operating_in', { city: activeConversation.partner_city }) }}
                                     </p>
                                 </div>
                             </div>
@@ -398,7 +407,7 @@ async function sendMessage() {
                                     :href="route('artisan.show', activeConversation.artisan_slug)"
                                     class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 transition-colors flex items-center gap-1.5"
                                 >
-                                    <span>Storefront</span>
+                                    <span>{{ t('msg_storefront') }}</span>
                                     <ExternalLink class="w-3.5 h-3.5 text-slate-400" />
                                 </Link>
 
@@ -408,7 +417,7 @@ async function sendMessage() {
                                     class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-brand-orange-500/10 hover:bg-brand-orange-500/20 text-brand-orange-400 border border-brand-orange-500/20 transition-colors flex items-center gap-1.5"
                                 >
                                     <Calendar class="w-3.5 h-3.5" />
-                                    <span>Booking #{{ activeConversation.booking.reference }}</span>
+                                    <span>{{ t('msg_booking_ref', { reference: activeConversation.booking.reference }) }}</span>
                                 </Link>
                             </div>
                         </div>
@@ -420,9 +429,9 @@ async function sendMessage() {
                                 <div class="w-12 h-12 rounded-2xl bg-brand-teal-500/10 text-brand-teal-400 flex items-center justify-center mx-auto mb-3">
                                     <MessageSquare class="w-6 h-6" />
                                 </div>
-                                <h4 class="text-sm font-bold text-white">This is the start of your message thread</h4>
+                                <h4 class="text-sm font-bold text-white">{{ t('msg_thread_start_title') }}</h4>
                                 <p class="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-                                    Communicate project details, schedules, and custom requirements safely inside DiasporaPlug.
+                                    {{ t('msg_thread_start_desc') }}
                                 </p>
                             </div>
 
@@ -456,7 +465,7 @@ async function sendMessage() {
                                         <div v-if="msg.attachment_url" class="mt-2.5 pt-2 border-t border-white/10">
                                             <a :href="msg.attachment_url" target="_blank" class="inline-flex items-center gap-1.5 text-white/90 hover:underline font-bold text-[11px]">
                                                 <Paperclip class="w-3.5 h-3.5" />
-                                                <span>View Attachment</span>
+                                                <span>{{ t('msg_view_attachment') }}</span>
                                             </a>
                                         </div>
                                     </div>
@@ -493,13 +502,13 @@ async function sendMessage() {
                                     <textarea
                                         v-model="messageBody"
                                         rows="1"
-                                        placeholder="Type your message... (Shift + Enter for new line)"
+                                        :placeholder="t('msg_input_placeholder')"
                                         class="w-full px-4 py-3 bg-white/[0.04] border border-white/10 rounded-2xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-teal-500 resize-none transition-colors max-h-32"
                                         @keydown.enter.exact.prevent="sendMessage"
                                     ></textarea>
                                     <div v-if="attachmentFile" class="text-[10px] text-brand-cyan-400 mt-1 flex items-center gap-1">
                                         <Paperclip class="w-3 h-3" />
-                                        <span>Attachment ready: {{ attachmentFile.name }}</span>
+                                        <span>{{ t('msg_attachment_ready', { name: attachmentFile.name }) }}</span>
                                     </div>
                                     <div v-if="sendError" class="text-[10px] text-rose-400 mt-1 flex items-center gap-1">
                                         <AlertCircle class="w-3 h-3" />
@@ -524,9 +533,9 @@ async function sendMessage() {
                         <div class="w-16 h-16 rounded-3xl bg-white/[0.04] border border-white/10 flex items-center justify-center mb-4">
                             <MessageSquare class="w-8 h-8 text-slate-500" />
                         </div>
-                        <h3 class="text-base font-bold text-white">Select a conversation</h3>
+                        <h3 class="text-base font-bold text-white">{{ t('msg_select_title') }}</h3>
                         <p class="text-xs text-slate-400 mt-1 max-w-sm">
-                            Pick an artisan or booking chat thread on the left to review messages, exchange notes, or discuss bookings.
+                            {{ t('msg_select_desc') }}
                         </p>
                     </div>
                 </div>

@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
 import { useLocale } from '@/composables/useLocale';
@@ -31,7 +31,7 @@ import {
     Home
 } from 'lucide-vue-next';
 
-const { t } = useLocale();
+const { t, tCategory } = useLocale();
 
 const props = defineProps({
     categories: {
@@ -73,28 +73,28 @@ const toggleFaq = (index) => {
     activeFaq.value = activeFaq.value === index ? -1 : index;
 };
 
-const faqs = [
+const faqs = computed(() => [
     {
-        q: "How does Secure Payment Protection work?",
-        a: "When you book an artisan, your payment is processed with Secure Payment Protection (funds held safely until job completion) via our payment partners such as Stripe Connect. Payouts are only released to the artisan once you confirm the service has been satisfactorily delivered, or 48 hours post-appointment if no dispute is opened.",
+        q: t('welcome_faq_1_q'),
+        a: t('welcome_faq_1_a'),
     },
     {
-        q: "Is browsing and connecting with artisans free for clients?",
-        a: "Yes! Our Free Access plan is €0 Free Forever for clients and everyday users. You can browse all 30 specialist categories, view verified vendor profiles and reviews, and send booking inquiries completely free of charge.",
+        q: t('welcome_faq_2_q'),
+        a: t('welcome_faq_2_a'),
     },
     {
-        q: "How are artisans vetted and verified?",
-        a: "Every artisan on DiasporaPlug EU completes a rigorous KYC process: we verify their government-issued identity documents, proof of residential address, examine their historical portfolio and customer references, and confirm their right to trade.",
+        q: t('welcome_faq_3_q'),
+        a: t('welcome_faq_3_a'),
     },
     {
-        q: "Which cities and countries do you currently support?",
-        a: "We feature artisans across Europe, Africa, and worldwide diaspora hubs including Paris, London, Berlin, Amsterdam, Brussels, Frankfurt, Dublin, and Lagos.",
+        q: t('welcome_faq_4_q'),
+        a: t('welcome_faq_4_a'),
     },
     {
-        q: "What listing plans are available for Artisans & Businesses?",
-        a: "Artisans can choose between Standard Vendor (€2.99/mo or €26.99/yr) and Pro Business (€4.99/mo or €44.99/yr) for featured top placement and a Verified Pro badge. Monthly vendor plans include a 3-day free trial plus 30% off your first 3 months!",
+        q: t('welcome_faq_5_q'),
+        a: t('welcome_faq_5_a'),
     },
-];
+]);
 
 const categoryIcons = {
     'cooks': Utensils,
@@ -111,7 +111,7 @@ const categoryIcons = {
 </script>
 
 <template>
-    <Head title="Trusted African & Caribbean Artisans Across Europe & Worldwide" />
+    <Head :title="t('welcome_head_title')" />
 
     <PublicLayout :can-login="canLogin" :can-register="canRegister">
         <!-- ========================================== -->
@@ -133,7 +133,7 @@ const categoryIcons = {
                                 <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-orange-400 opacity-75"></span>
                                 <span class="relative inline-flex rounded-full h-2 w-2 bg-brand-orange-500"></span>
                             </span>
-                            <span class="font-semibold text-white">The Diaspora Service Club</span>
+                            <span class="font-semibold text-white">{{ t('welcome_eyebrow_club') }}</span>
                             <span class="text-slate-500">&bull;</span>
                             <span class="text-brand-cyan font-medium">{{ t('hero_eyebrow_place') }}</span>
                         </div>
@@ -148,8 +148,8 @@ const categoryIcons = {
 
                         <!-- Subheading -->
                         <p class="mt-4 sm:mt-5 text-sm sm:text-lg text-slate-300 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
-                            Find KYC-vetted African &amp; Caribbean cooks, barbers, tailors, and movers across Europe &mdash; backed by
-                            <Link :href="route('how-it-works')" class="text-brand-teal-300 hover:text-white font-semibold underline decoration-brand-teal-500/50 underline-offset-4">Secure Payment Protection</Link>.
+                            {{ t('welcome_hero_subtext') }}
+                            <Link :href="route('how-it-works')" class="text-brand-teal-300 hover:text-white font-semibold underline decoration-brand-teal-500/50 underline-offset-4">{{ t('welcome_secure_payment_protection') }}</Link>.
                         </p>
 
                         <!-- Interactive Search Bar -->
@@ -174,7 +174,7 @@ const categoryIcons = {
                                     >
                                         <option value="all">{{ t('hero_all_services') }}</option>
                                         <option v-for="cat in categories" :key="cat.slug" :value="cat.slug">
-                                            {{ cat.name }}
+                                            {{ tCategory(cat.slug, cat.name) }}
                                         </option>
                                     </select>
                                 </div>
@@ -199,7 +199,7 @@ const categoryIcons = {
                                 class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.05] hover:bg-brand-teal-500/20 border border-white/10 hover:border-brand-teal-500/40 text-xs font-medium text-slate-200 hover:text-white transition-all"
                             >
                                 <component :is="categoryIcons[cat.slug] || Sparkles" class="w-3.5 h-3.5 text-brand-orange-400" />
-                                <span>{{ cat.name }}</span>
+                                <span>{{ tCategory(cat.slug, cat.name) }}</span>
                             </Link>
                         </div>
 
@@ -209,7 +209,7 @@ const categoryIcons = {
                                 :href="route('explore')"
                                 class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 inline-flex items-center gap-1.5 transition-colors"
                             >
-                                <span>Browse All Artisans</span>
+                                <span>{{ t('welcome_browse_all_artisans') }}</span>
                                 <ArrowRight class="w-3.5 h-3.5 text-brand-orange-400" />
                             </Link>
                             <Link
@@ -218,7 +218,7 @@ const categoryIcons = {
                                 class="px-4 py-2 rounded-xl text-xs font-bold text-brand-teal-300 hover:text-white bg-brand-teal-500/10 hover:bg-brand-teal-500/20 border border-brand-teal-500/30 inline-flex items-center gap-1.5 transition-colors"
                             >
                                 <ShieldCheck class="w-3.5 h-3.5 text-brand-teal-400" />
-                                <span>Apply as a KYC Artisan</span>
+                                <span>{{ t('welcome_apply_kyc_artisan') }}</span>
                             </Link>
                         </div>
 
@@ -226,13 +226,13 @@ const categoryIcons = {
                         <div class="mt-6 pt-5 border-t border-white/[0.08] flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-3 text-xs text-slate-400">
                             <div class="flex items-center gap-2">
                                 <div class="flex -space-x-2">
-                                    <img class="inline-block h-7 w-7 rounded-full ring-2 ring-[#0B1117] object-cover" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80" alt="Member" />
-                                    <img class="inline-block h-7 w-7 rounded-full ring-2 ring-[#0B1117] object-cover" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&q=80" alt="Member" />
-                                    <img class="inline-block h-7 w-7 rounded-full ring-2 ring-[#0B1117] object-cover" src="https://images.unsplash.com/photo-1583394293214-28ded15ee548?auto=format&fit=crop&w=100&q=80" alt="Member" />
-                                    <img class="inline-block h-7 w-7 rounded-full ring-2 ring-[#0B1117] object-cover" src="https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=100&q=80" alt="Member" />
+                                    <img class="inline-block h-7 w-7 rounded-full ring-2 ring-[#0B1117] object-cover" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80" :alt="t('welcome_member_alt')" />
+                                    <img class="inline-block h-7 w-7 rounded-full ring-2 ring-[#0B1117] object-cover" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&q=80" :alt="t('welcome_member_alt')" />
+                                    <img class="inline-block h-7 w-7 rounded-full ring-2 ring-[#0B1117] object-cover" src="https://images.unsplash.com/photo-1583394293214-28ded15ee548?auto=format&fit=crop&w=100&q=80" :alt="t('welcome_member_alt')" />
+                                    <img class="inline-block h-7 w-7 rounded-full ring-2 ring-[#0B1117] object-cover" src="https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=100&q=80" :alt="t('welcome_member_alt')" />
                                 </div>
                                 <div>
-                                    <span class="font-bold text-white">{{ waitlistCount }}+ joined</span>
+                                    <span class="font-bold text-white">{{ t('welcome_joined_count', { count: waitlistCount }) }}</span>
                                     <span class="block text-[11px] text-slate-400">{{ t('hero_community_members') }}</span>
                                 </div>
                             </div>
@@ -246,7 +246,7 @@ const categoryIcons = {
 
                             <div class="flex items-center gap-1.5 text-brand-teal-300">
                                 <Lock class="w-3.5 h-3.5 text-emerald-400" />
-                                <span>Funds Held Safely Until Completion</span>
+                                <span>{{ t('welcome_funds_held_title') }}</span>
                             </div>
                         </div>
                     </div>
@@ -264,11 +264,11 @@ const categoryIcons = {
                                     />
                                     <div class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/20 text-xs font-semibold text-white flex items-center gap-1">
                                         <Sparkles class="w-3 h-3 text-brand-orange-400" />
-                                        <span>Cooks & Catering</span>
+                                        <span>{{ tCategory('cooks', 'Cooks & Catering') }}</span>
                                     </div>
                                     <div class="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-emerald-500/90 text-xs font-bold text-white flex items-center gap-1">
                                         <ShieldCheck class="w-3 h-3" />
-                                        <span>KYC Verified</span>
+                                        <span>{{ t('welcome_kyc_verified') }}</span>
                                     </div>
                                 </div>
 
@@ -277,7 +277,7 @@ const categoryIcons = {
                                         <h3 class="text-lg font-bold text-white">Chef Kofi Afro-Fusion</h3>
                                         <p class="text-xs text-slate-400 flex items-center gap-1 mt-0.5">
                                             <MapPin class="w-3 h-3 text-brand-orange-400" />
-                                            <span>Paris (18th Arr.), France</span>
+                                            <span>{{ t('welcome_mockup_location') }}</span>
                                         </p>
                                     </div>
                                     <div class="flex items-center gap-1 px-2 py-1 rounded-lg bg-white/[0.05] border border-white/10 text-xs font-bold text-amber-300">
@@ -288,15 +288,15 @@ const categoryIcons = {
 
                                 <div class="mt-3 pt-3 border-t border-white/[0.08] flex items-center justify-between text-xs">
                                     <div>
-                                        <span class="text-slate-400 block text-[11px]">Member Price</span>
-                                        <span class="text-base font-extrabold text-white">€38<span class="text-xs font-normal text-slate-400">/hr</span></span>
+                                        <span class="text-slate-400 block text-[11px]">{{ t('welcome_member_price') }}</span>
+                                        <span class="text-base font-extrabold text-white">€38<span class="text-xs font-normal text-slate-400">/{{ t('welcome_per_hr') }}</span></span>
                                         <span class="text-[10px] text-slate-400 line-through ml-1">€45</span>
                                     </div>
                                     <Link 
                                         :href="route('artisan.show', 'kofi-mensah-chef')"
                                         class="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-brand-orange-500 hover:bg-brand-orange-600 transition-colors flex items-center gap-1"
                                     >
-                                        <span>View Store</span>
+                                        <span>{{ t('welcome_view_store') }}</span>
                                         <ArrowRight class="w-3.5 h-3.5" />
                                     </Link>
                                 </div>
@@ -311,7 +311,7 @@ const categoryIcons = {
                                     <span>Chioma Atelier</span>
                                     <span class="text-[10px] px-1.5 rounded bg-brand-teal-900/60 text-brand-teal-300 font-normal">Berlin</span>
                                 </div>
-                                <div class="text-[11px] text-brand-orange-400 font-semibold mt-0.5">Bespoke Aso-Ebi & Kente</div>
+                                <div class="text-[11px] text-brand-orange-400 font-semibold mt-0.5">{{ t('welcome_mockup_tailor_specialty') }}</div>
                             </div>
                         </div>
 
@@ -321,8 +321,8 @@ const categoryIcons = {
                                 <Lock class="w-4 h-4 text-brand-cyan" />
                             </div>
                             <div class="text-left">
-                                <div class="text-[11px] font-bold text-white">Secure Payment Protection</div>
-                                <div class="text-[10px] text-emerald-400">Funds held safely until completion</div>
+                                <div class="text-[11px] font-bold text-white">{{ t('welcome_secure_payment_protection') }}</div>
+                                <div class="text-[10px] text-emerald-400">{{ t('welcome_funds_held_lower') }}</div>
                             </div>
                         </div>
                     </div>
@@ -336,7 +336,7 @@ const categoryIcons = {
         <section class="py-8 border-y border-white/[0.08] bg-[#020508]/60 overflow-hidden">
             <div class="max-w-7xl mx-auto px-4 mb-3 text-center">
                 <span class="text-xs font-semibold uppercase tracking-widest text-slate-400">
-                    Vetted Cultural & Technical Crafts • Serving Diaspora Communities
+                    {{ t('welcome_marquee_heading') }}
                 </span>
             </div>
 
@@ -351,8 +351,8 @@ const categoryIcons = {
                         @click="router.visit(route('explore', { category: cat.slug }))"
                     >
                         <component :is="categoryIcons[cat.slug] || Sparkles" class="w-4 h-4 text-brand-orange-400" />
-                        <span class="text-sm font-semibold text-white">{{ cat.name }}</span>
-                        <span class="text-xs px-2 py-0.5 rounded-full bg-white/[0.06] text-slate-400">From €{{ cat.starting_price }}</span>
+                        <span class="text-sm font-semibold text-white">{{ tCategory(cat.slug, cat.name) }}</span>
+                        <span class="text-xs px-2 py-0.5 rounded-full bg-white/[0.06] text-slate-400">{{ t('welcome_from_price', { price: `€${cat.starting_price}` }) }}</span>
                     </div>
                 </div>
             </div>
@@ -366,13 +366,13 @@ const categoryIcons = {
                 <div class="text-center max-w-2xl mx-auto mb-16">
                     <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-teal-900/40 border border-brand-teal-700/40 text-xs font-semibold text-brand-teal-300 mb-3">
                         <Sparkles class="w-3.5 h-3.5" />
-                        <span>Built For Our People</span>
+                        <span>{{ t('welcome_why_badge') }}</span>
                     </div>
                     <h2 class="text-3xl sm:text-4xl font-extrabold text-white font-display tracking-tight">
-                        Why Diaspora Communities Choose Us
+                        {{ t('welcome_why_title') }}
                     </h2>
                     <p class="mt-3 text-slate-400 text-sm sm:text-base">
-                        We transformed fragmented referral groups into a secure, predictable, and professional service club across Europe and worldwide.
+                        {{ t('welcome_why_subtitle') }}
                     </p>
                 </div>
 
@@ -383,22 +383,22 @@ const categoryIcons = {
                         <div class="w-12 h-12 rounded-2xl bg-brand-orange-500/15 border border-brand-orange-500/30 flex items-center justify-center mb-6">
                             <BadgePercent class="w-6 h-6 text-brand-orange-400" />
                         </div>
-                        <span class="text-xs font-bold uppercase tracking-wider text-brand-orange-400">Zero Hidden Markups</span>
+                        <span class="text-xs font-bold uppercase tracking-wider text-brand-orange-400">{{ t('welcome_bento1_eyebrow') }}</span>
                         <h3 class="text-2xl font-bold text-white mt-1 mb-3 font-display">
-                            0% Booking Fees with Founding Membership
+                            {{ t('welcome_bento1_title') }}
                         </h3>
                         <p class="text-slate-300 text-sm leading-relaxed max-w-xl">
-                            Non-subscribers pay 10% per booking. As a member (€9.99/mo or €99.99/yr), you pay zero platform fees, get 15-20% discounts on artisan hourly rates, and enjoy priority weekend scheduling. Frequent diaspora households save over €450 annually.
+                            {{ t('welcome_bento1_desc') }}
                         </p>
                         <div class="mt-6 flex flex-wrap gap-3">
                             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/[0.05] text-xs font-medium text-slate-300">
-                                <CheckCircle2 class="w-3.5 h-3.5 text-emerald-400" /> €0 Platform Booking Fees
+                                <CheckCircle2 class="w-3.5 h-3.5 text-emerald-400" /> {{ t('welcome_bento1_pill1') }}
                             </span>
                             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/[0.05] text-xs font-medium text-slate-300">
-                                <CheckCircle2 class="w-3.5 h-3.5 text-emerald-400" /> Priority Weekend Slots
+                                <CheckCircle2 class="w-3.5 h-3.5 text-emerald-400" /> {{ t('welcome_bento1_pill2') }}
                             </span>
                             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/[0.05] text-xs font-medium text-slate-300">
-                                <CheckCircle2 class="w-3.5 h-3.5 text-emerald-400" /> 30% Off First 3 Months
+                                <CheckCircle2 class="w-3.5 h-3.5 text-emerald-400" /> {{ t('welcome_bento1_pill3') }}
                             </span>
                         </div>
                     </div>
@@ -408,12 +408,12 @@ const categoryIcons = {
                         <div class="w-12 h-12 rounded-2xl bg-brand-teal-600/20 border border-brand-teal-500/30 flex items-center justify-center mb-6">
                             <ShieldCheck class="w-6 h-6 text-brand-cyan" />
                         </div>
-                        <span class="text-xs font-bold uppercase tracking-wider text-brand-teal-300">Strict Standards</span>
+                        <span class="text-xs font-bold uppercase tracking-wider text-brand-teal-300">{{ t('welcome_bento2_eyebrow') }}</span>
                         <h3 class="text-xl font-bold text-white mt-1 mb-2 font-display">
-                            100% KYC Document Vetting
+                            {{ t('welcome_bento2_title') }}
                         </h3>
                         <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">
-                            Government ID verification, proof of address, reference audits, and skill validation before any artisan can take bookings.
+                            {{ t('welcome_bento2_desc') }}
                         </p>
                     </div>
 
@@ -422,12 +422,12 @@ const categoryIcons = {
                         <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mb-6">
                             <Lock class="w-6 h-6 text-emerald-400" />
                         </div>
-                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Total Safety</span>
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">{{ t('welcome_bento3_eyebrow') }}</span>
                         <h3 class="text-xl font-bold text-white mt-1 mb-2 font-display">
-                            Secure Payment Protection
+                            {{ t('welcome_secure_payment_protection') }}
                         </h3>
                         <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">
-                            Funds held safely until job completion. Artisans receive Stripe Connect payouts only after you confirm the job was done properly.
+                            {{ t('welcome_bento3_desc') }}
                         </p>
                     </div>
 
@@ -437,12 +437,12 @@ const categoryIcons = {
                         <div class="w-12 h-12 rounded-2xl bg-brand-cyan/15 border border-brand-cyan/30 flex items-center justify-center mb-6">
                             <Globe class="w-6 h-6 text-brand-cyan" />
                         </div>
-                        <span class="text-xs font-bold uppercase tracking-wider text-brand-cyan">Global Reach</span>
+                        <span class="text-xs font-bold uppercase tracking-wider text-brand-cyan">{{ t('welcome_bento4_eyebrow') }}</span>
                         <h3 class="text-2xl font-bold text-white mt-1 mb-3 font-display">
-                            Europe, Africa & Worldwide Coverage
+                            {{ t('welcome_bento4_title') }}
                         </h3>
                         <p class="text-slate-300 text-sm leading-relaxed max-w-xl">
-                            Seamless platform payments standardized in EUR (€) via Stripe, Paystack, Flutterwave, SEPA, and Apple Pay. Whether you need a private chef in Paris, a bespoke tailor in Berlin, or logistics across London, we connect you effortlessly.
+                            {{ t('welcome_bento4_desc') }}
                         </p>
                     </div>
                 </div>
@@ -458,19 +458,19 @@ const categoryIcons = {
                     <div>
                         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-orange-500/15 border border-brand-orange-500/30 text-xs font-semibold text-brand-orange-400 mb-2">
                             <Star class="w-3.5 h-3.5 fill-current" />
-                            <span>Top Community Rated</span>
+                            <span>{{ t('welcome_featured_badge') }}</span>
                         </div>
                         <h2 class="text-3xl font-extrabold text-white font-display">
-                            Meet Our Vetted Artisans
+                            {{ t('welcome_featured_title') }}
                         </h2>
-                        <p class="text-sm text-slate-400 mt-1">Verified professionals ready to deliver in your city.</p>
+                        <p class="text-sm text-slate-400 mt-1">{{ t('welcome_featured_subtitle') }}</p>
                     </div>
 
                     <Link 
                         :href="route('explore')" 
                         class="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-orange-400 hover:text-brand-orange-300 transition-colors"
                     >
-                        <span>Browse All Directory</span>
+                        <span>{{ t('welcome_browse_directory') }}</span>
                         <ArrowRight class="w-4 h-4" />
                     </Link>
                 </div>
@@ -493,14 +493,14 @@ const categoryIcons = {
                             <!-- Category & Pro Pill -->
                             <div class="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
                                 <span class="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-[11px] font-semibold text-white">
-                                    {{ artisan.category_name }}
+                                    {{ tCategory(artisan.category_slug || artisan.category_name, artisan.category_name) }}
                                 </span>
                                 <span
                                     v-if="artisan.is_pro"
                                     class="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-[9px] font-black tracking-wide text-slate-950 shadow-md ring-1 ring-amber-200/70 inline-flex items-center gap-1"
                                 >
                                     <Sparkles class="w-2.5 h-2.5" />
-                                    <span>PRO BUSINESS</span>
+                                    <span>{{ t('welcome_pro_business') }}</span>
                                 </span>
                             </div>
 
@@ -523,7 +523,7 @@ const categoryIcons = {
                                     <h3 class="font-bold text-white text-base truncate group-hover:text-brand-orange-400 transition-colors">
                                         {{ artisan.business_name }}
                                     </h3>
-                                    <ShieldCheck class="w-4 h-4 text-emerald-400 flex-shrink-0" title="KYC Verified" />
+                                    <ShieldCheck class="w-4 h-4 text-emerald-400 flex-shrink-0" :title="t('welcome_kyc_verified')" />
                                 </div>
                                 <p class="text-xs text-slate-400 flex items-center gap-1 mb-3">
                                     <MapPin class="w-3 h-3 text-brand-orange-400" />
@@ -536,17 +536,17 @@ const categoryIcons = {
 
                             <div class="mt-4 pt-3 border-t border-white/[0.08] flex items-center justify-between">
                                 <div>
-                                    <span class="text-[10px] text-slate-400 block uppercase tracking-wider">Member Rate</span>
+                                    <span class="text-[10px] text-slate-400 block uppercase tracking-wider">{{ t('welcome_member_rate') }}</span>
                                     <span class="text-sm font-extrabold text-white">
                                         {{ artisan.currency_symbol }}{{ artisan.member_discount_rate }}
-                                        <span class="text-[11px] font-normal text-slate-400">/hr</span>
+                                        <span class="text-[11px] font-normal text-slate-400">/{{ t('welcome_per_hr') }}</span>
                                     </span>
                                 </div>
                                 <Link 
                                     :href="route('artisan.show', artisan.slug)"
                                     class="px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-white/[0.08] hover:bg-brand-orange-500 transition-colors"
                                 >
-                                    View Store
+                                    {{ t('welcome_view_store') }}
                                 </Link>
                             </div>
                         </div>
@@ -561,12 +561,12 @@ const categoryIcons = {
         <section class="py-24 relative overflow-hidden">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div class="text-center max-w-xl mx-auto mb-16">
-                    <span class="text-xs font-bold uppercase tracking-wider text-brand-cyan">Effortless & Protected</span>
+                    <span class="text-xs font-bold uppercase tracking-wider text-brand-cyan">{{ t('welcome_hiw_eyebrow') }}</span>
                     <h2 class="text-3xl sm:text-4xl font-extrabold text-white font-display mt-2">
-                        How DiasporaPlug EU Works
+                        {{ t('welcome_hiw_title') }}
                     </h2>
                     <p class="text-slate-400 text-sm mt-2">
-                        Three simple steps to connect with vetted craftsmen anywhere.
+                        {{ t('welcome_hiw_subtitle') }}
                     </p>
                 </div>
 
@@ -576,9 +576,9 @@ const categoryIcons = {
                         <div class="w-12 h-12 rounded-2xl bg-brand-teal-600/30 border border-brand-teal-500/40 flex items-center justify-center text-xl font-extrabold text-brand-cyan mb-6">
                             1
                         </div>
-                        <h3 class="text-xl font-bold text-white mb-2 font-display">Discover & Choose</h3>
+                        <h3 class="text-xl font-bold text-white mb-2 font-display">{{ t('welcome_hiw_step1_title') }}</h3>
                         <p class="text-slate-300 text-sm leading-relaxed">
-                            Search your city or postcode. Filter by category, client reviews, portfolio photos, and transparent member rates.
+                            {{ t('welcome_hiw_step1_desc') }}
                         </p>
                     </div>
 
@@ -587,9 +587,9 @@ const categoryIcons = {
                         <div class="w-12 h-12 rounded-2xl bg-brand-orange-500/20 border border-brand-orange-500/40 flex items-center justify-center text-xl font-extrabold text-brand-orange-400 mb-6">
                             2
                         </div>
-                        <h3 class="text-xl font-bold text-white mb-2 font-display">Book with Payment Protection</h3>
+                        <h3 class="text-xl font-bold text-white mb-2 font-display">{{ t('welcome_hiw_step2_title') }}</h3>
                         <p class="text-slate-300 text-sm leading-relaxed">
-                            Select available calendar slots under Secure Payment Protection (funds held safely until job completion). Payouts are never released early.
+                            {{ t('welcome_hiw_step2_desc') }}
                         </p>
                     </div>
 
@@ -598,9 +598,9 @@ const categoryIcons = {
                         <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-xl font-extrabold text-emerald-400 mb-6">
                             3
                         </div>
-                        <h3 class="text-xl font-bold text-white mb-2 font-display">Confirm & Review</h3>
+                        <h3 class="text-xl font-bold text-white mb-2 font-display">{{ t('welcome_hiw_step3_title') }}</h3>
                         <p class="text-slate-300 text-sm leading-relaxed">
-                            Once your meal is cooked, fade is sculpted, or dress is fitted, confirm completion with one click to release funds.
+                            {{ t('welcome_hiw_step3_desc') }}
                         </p>
                     </div>
                 </div>
@@ -613,9 +613,9 @@ const categoryIcons = {
         <section id="faq" class="py-20 bg-[#020508]/60 border-t border-white/[0.08]">
             <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div class="text-center mb-12">
-                    <span class="text-xs font-bold uppercase tracking-wider text-brand-orange-400">Got Questions?</span>
+                    <span class="text-xs font-bold uppercase tracking-wider text-brand-orange-400">{{ t('welcome_faq_eyebrow') }}</span>
                     <h2 class="text-3xl font-extrabold text-white font-display mt-2">
-                        Frequently Asked Questions
+                        {{ t('welcome_faq_title') }}
                     </h2>
                 </div>
 

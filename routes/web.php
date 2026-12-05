@@ -72,9 +72,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/artisan/onboarding', [ArtisanController::class, 'onboarding'])->name('artisan.onboarding');
     Route::post('/artisan/kyc', [ArtisanController::class, 'submitKyc'])->name('artisan.kyc.submit');
     Route::get('/artisan/dashboard', [ArtisanController::class, 'dashboard'])->name('artisan.dashboard');
+    Route::get('/artisan/services', [ArtisanController::class, 'services'])->name('artisan.services');
+    Route::post('/artisan/services', [ArtisanController::class, 'storeService'])->name('artisan.services.store');
+    Route::put('/artisan/services/{service}', [ArtisanController::class, 'updateService'])->name('artisan.services.update');
+    Route::delete('/artisan/services/{service}', [ArtisanController::class, 'deleteService'])->name('artisan.services.delete');
+    Route::get('/artisan/schedule', [ArtisanController::class, 'schedule'])->name('artisan.schedule');
+    Route::post('/artisan/schedule', [ArtisanController::class, 'saveSchedule'])->name('artisan.schedule.save');
+    Route::delete('/artisan/schedule/{schedule}', [ArtisanController::class, 'deleteSchedule'])->name('artisan.schedule.delete');
     Route::get('/artisan/orders', [ArtisanController::class, 'orders'])->name('artisan.orders');
     Route::post('/artisan/orders/{reference}/respond', [ArtisanController::class, 'respondToOrder'])->name('artisan.orders.respond');
     Route::get('/artisan/earnings', [ArtisanController::class, 'earnings'])->name('artisan.earnings');
+    Route::post('/artisan/payout-settings', [ArtisanController::class, 'updatePayoutSettings'])->name('artisan.payout.settings');
     Route::post('/artisan/payout', [ArtisanController::class, 'requestPayout'])->name('artisan.payout.request');
 
     // User Profile

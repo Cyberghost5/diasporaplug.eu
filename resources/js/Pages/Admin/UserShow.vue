@@ -1,6 +1,7 @@
 <script setup>
 import { Link, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import { useLocale } from '@/composables/useLocale';
 import {
     ArrowLeft,
     User,
@@ -23,6 +24,8 @@ import {
     XCircle,
     Receipt
 } from 'lucide-vue-next';
+
+const { t, tStatus, tCategory } = useLocale();
 
 const props = defineProps({
     user: {
@@ -58,10 +61,19 @@ const props = defineProps({
 });
 
 const toggleSuspension = () => {
-    const actionText = props.user.is_suspended ? 're-activate' : 'suspend';
-    if (confirm(`Are you sure you want to ${actionText} ${props.user.name}'s account?`)) {
+    const message = props.user.is_suspended
+        ? t('adm_ushow_confirm_reactivate', { name: props.user.name })
+        : t('adm_ushow_confirm_suspend', { name: props.user.name });
+    if (confirm(message)) {
         useForm({}).post(route('admin.users.toggle-suspension', props.user.id));
     }
+};
+
+const roleLabel = (role) => {
+    if (role === 'ADMIN') return t('adm_ushow_role_admin');
+    if (role === 'ARTISAN') return t('adm_ushow_role_artisan');
+    if (role === 'CLIENT') return t('adm_ushow_role_client');
+    return tStatus(role);
 };
 
 const statusBadgeClass = (status) => {
@@ -88,7 +100,7 @@ const statusBadgeClass = (status) => {
 </script>
 
 <template>
-    <AdminLayout :title="`User: ${user.name}`">
+    <AdminLayout :title="t('adm_ushow_title', { name: user.name })">
         <div class="space-y-6">
             <!-- Top Bar -->
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -97,7 +109,7 @@ const statusBadgeClass = (status) => {
                     class="inline-flex items-center gap-2 text-xs font-semibold text-slate-300 hover:text-white transition-colors"
                 >
                     <ArrowLeft class="w-4 h-4 text-amber-400" />
-                    <span>Back to User Directory</span>
+                    <span>{{ t('adm_ushow_back') }}</span>
                 </Link>
 
                 <div class="flex items-center gap-2">
@@ -106,7 +118,7 @@ const statusBadgeClass = (status) => {
                         :href="route('artisan.show', user.artisan_profile.slug)"
                         class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-slate-200 inline-flex items-center gap-1.5"
                     >
-                        <span>View Storefront</span>
+                        <span>{{ t('adm_ushow_view_storefront') }}</span>
                         <ExternalLink class="w-3.5 h-3.5" />
                     </Link>
 
@@ -123,7 +135,7 @@ const statusBadgeClass = (status) => {
                     >
                         <UserCheck v-if="user.is_suspended" class="w-3.5 h-3.5" />
                         <UserX v-else class="w-3.5 h-3.5" />
-                        <span>{{ user.is_suspended ? 'Re-activate User' : 'Suspend User' }}</span>
+                        <span>{{ user.is_suspended ? t('adm_ushow_reactivate_user') : t('adm_ushow_suspend_user') }}</span>
                     </button>
                 </div>
             </div>
@@ -150,7 +162,7 @@ const statusBadgeClass = (status) => {
                                     <Briefcase v-if="user.role === 'ARTISAN'" class="w-3 h-3" />
                                     <ShieldCheck v-else-if="user.role === 'ADMIN'" class="w-3 h-3" />
                                     <User v-else class="w-3 h-3" />
-                                    <span>{{ user.role }}</span>
+                                    <span>{{ roleLabel(user.role) }}</span>
                                 </span>
                                 <span
                                     :class="[
@@ -160,7 +172,7 @@ const statusBadgeClass = (status) => {
                                             : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
                                     ]"
                                 >
-                                    {{ user.is_suspended ? 'Suspended' : 'Active Account' }}
+                                    {{ user.is_suspended ? t('adm_ushow_status_suspended') : t('adm_ushow_status_active') }}
                                 </span>
                             </div>
 
@@ -175,7 +187,7 @@ const statusBadgeClass = (status) => {
                                 </span>
                                 <span class="inline-flex items-center gap-1.5">
                                     <Globe class="w-3.5 h-3.5 text-slate-500" />
-                                    <span>{{ user.preferred_currency }} &bull; Locale: {{ user.preferred_locale || 'Auto' }}</span>
+                                    <span>{{ user.preferred_currency }} &bull; {{ t('adm_ushow_locale_label', { locale: user.preferred_locale || t('adm_ushow_locale_auto') }) }}</span>
                                 </span>
                             </div>
                         </div>
@@ -183,20 +195,20 @@ const statusBadgeClass = (status) => {
 
                     <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-[11px] bg-white/[0.02] border border-white/[0.06] rounded-2xl p-3.5">
                         <div>
-                            <span class="text-slate-500 block">Joined</span>
+                            <span class="text-slate-500 block">{{ t('adm_ushow_joined') }}</span>
                             <span class="font-semibold text-white">{{ user.created_at }}</span>
                         </div>
                         <div>
-                            <span class="text-slate-500 block">Auth Method</span>
-                            <span class="font-semibold text-white">{{ user.oauth_provider || 'EMAIL' }}</span>
+                            <span class="text-slate-500 block">{{ t('adm_ushow_auth_method') }}</span>
+                            <span class="font-semibold text-white">{{ user.oauth_provider || t('adm_ushow_auth_email') }}</span>
                         </div>
                         <div>
-                            <span class="text-slate-500 block">Email Verification</span>
+                            <span class="text-slate-500 block">{{ t('adm_ushow_email_verification') }}</span>
                             <span v-if="user.email_verified_at" class="font-semibold text-emerald-400 inline-flex items-center gap-1">
-                                <CheckCircle2 class="w-3 h-3" /> Verified
+                                <CheckCircle2 class="w-3 h-3" /> {{ t('adm_ushow_verified') }}
                             </span>
                             <span v-else class="font-semibold text-amber-400 inline-flex items-center gap-1">
-                                <XCircle class="w-3 h-3" /> Unverified
+                                <XCircle class="w-3 h-3" /> {{ t('adm_ushow_unverified') }}
                             </span>
                         </div>
                     </div>
@@ -207,52 +219,52 @@ const statusBadgeClass = (status) => {
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div class="p-4 rounded-2xl bg-[#070D12] border border-white/10">
                     <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
-                        <span>Current Plan</span>
+                        <span>{{ t('adm_ushow_current_plan') }}</span>
                         <Crown class="w-4 h-4 text-brand-orange-400" />
                     </div>
                     <div class="text-lg font-black text-white">
-                        {{ activeSubscription ? activeSubscription.tier_name : 'Free Access' }}
+                        {{ activeSubscription ? activeSubscription.tier_name : t('adm_ushow_free_access') }}
                     </div>
                     <div v-if="activeSubscription" class="text-[11px] text-amber-300 mt-1 flex items-center gap-1">
                         <Clock class="w-3.5 h-3.5" />
                         <span v-if="activeSubscription.current_period_end_date">
-                            Expires {{ activeSubscription.current_period_end_date }}
+                            {{ t('adm_ushow_expires_on', { date: activeSubscription.current_period_end_date }) }}
                             <template v-if="activeSubscription.days_remaining !== null">
-                                ({{ activeSubscription.days_remaining }}d left)
+                                ({{ t('adm_ushow_days_left', { days: activeSubscription.days_remaining }) }})
                             </template>
                         </span>
-                        <span v-else>No expiration date set</span>
+                        <span v-else>{{ t('adm_ushow_no_expiration') }}</span>
                     </div>
                     <div v-else class="text-[11px] text-slate-500 mt-1">
-                        No active paid subscription
+                        {{ t('adm_ushow_no_active_sub') }}
                     </div>
                 </div>
 
                 <div class="p-4 rounded-2xl bg-[#070D12] border border-white/10">
                     <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
-                        <span>Total Spent (Client)</span>
+                        <span>{{ t('adm_ushow_total_spent') }}</span>
                         <CreditCard class="w-4 h-4 text-brand-cyan-400" />
                     </div>
                     <div class="text-lg font-black text-white">&euro;{{ stats.total_spent_eur }}</div>
-                    <div class="text-[11px] text-slate-400 mt-1">{{ stats.bookings_count }} booking(s) total</div>
+                    <div class="text-[11px] text-slate-400 mt-1">{{ t('adm_ushow_bookings_total', { count: stats.bookings_count }) }}</div>
                 </div>
 
                 <div class="p-4 rounded-2xl bg-[#070D12] border border-white/10">
                     <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
-                        <span>Total Earned (Artisan)</span>
+                        <span>{{ t('adm_ushow_total_earned') }}</span>
                         <Briefcase class="w-4 h-4 text-emerald-400" />
                     </div>
                     <div class="text-lg font-black text-white">&euro;{{ stats.total_earned_eur }}</div>
-                    <div class="text-[11px] text-slate-400 mt-1">Completed &amp; payout transfers</div>
+                    <div class="text-[11px] text-slate-400 mt-1">{{ t('adm_ushow_earned_sub') }}</div>
                 </div>
 
                 <div class="p-4 rounded-2xl bg-[#070D12] border border-white/10">
                     <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
-                        <span>Transactions Recorded</span>
+                        <span>{{ t('adm_ushow_tx_recorded') }}</span>
                         <Receipt class="w-4 h-4 text-brand-teal-400" />
                     </div>
                     <div class="text-lg font-black text-white">{{ stats.transactions_count }}</div>
-                    <div class="text-[11px] text-slate-400 mt-1">{{ stats.subscriptions_count }} subscription record(s)</div>
+                    <div class="text-[11px] text-slate-400 mt-1">{{ t('adm_ushow_sub_records', { count: stats.subscriptions_count }) }}</div>
                 </div>
             </div>
 
@@ -261,27 +273,27 @@ const statusBadgeClass = (status) => {
                 <div class="px-6 py-4 border-b border-white/[0.08] flex items-center justify-between">
                     <div class="flex items-center gap-2">
                         <Crown class="w-4 h-4 text-brand-orange-400" />
-                        <h2 class="text-sm font-black text-white">Subscriptions &amp; Expiration History</h2>
+                        <h2 class="text-sm font-black text-white">{{ t('adm_ushow_sub_history') }}</h2>
                     </div>
-                    <span class="text-[11px] text-slate-400">{{ subscriptions.length }} record(s)</span>
+                    <span class="text-[11px] text-slate-400">{{ t('adm_ushow_records_count', { count: subscriptions.length }) }}</span>
                 </div>
 
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs">
                         <thead>
                             <tr class="border-b border-white/[0.08] text-slate-400 text-[11px] bg-white/[0.01]">
-                                <th class="p-4 font-semibold">Plan / Tier</th>
-                                <th class="p-4 font-semibold">Interval &amp; Price</th>
-                                <th class="p-4 font-semibold">Gateway &amp; Ref</th>
-                                <th class="p-4 font-semibold">Started</th>
-                                <th class="p-4 font-semibold">Expiration Date</th>
-                                <th class="p-4 font-semibold">Status</th>
+                                <th class="p-4 font-semibold">{{ t('adm_ushow_sub_col_plan') }}</th>
+                                <th class="p-4 font-semibold">{{ t('adm_ushow_sub_col_interval') }}</th>
+                                <th class="p-4 font-semibold">{{ t('adm_ushow_sub_col_gateway') }}</th>
+                                <th class="p-4 font-semibold">{{ t('adm_ushow_sub_col_started') }}</th>
+                                <th class="p-4 font-semibold">{{ t('adm_ushow_sub_col_expiration') }}</th>
+                                <th class="p-4 font-semibold">{{ t('adm_ushow_sub_col_status') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-white/[0.05]">
                             <tr v-if="subscriptions.length === 0">
                                 <td colspan="6" class="p-6 text-center text-slate-500">
-                                    No subscription records found for this user.
+                                    {{ t('adm_ushow_sub_empty') }}
                                 </td>
                             </tr>
                             <tr v-for="sub in subscriptions" :key="sub.id" class="hover:bg-white/[0.02]">
@@ -315,10 +327,10 @@ const statusBadgeClass = (status) => {
                                 </td>
                                 <td class="p-4">
                                     <span :class="['px-2.5 py-0.5 rounded-full text-[10px] font-bold border', statusBadgeClass(sub.status)]">
-                                        {{ sub.status }}
+                                        {{ tStatus(sub.status) }}
                                     </span>
                                     <div v-if="sub.canceled_at" class="text-[10px] text-rose-400 mt-1">
-                                        Canceled: {{ sub.canceled_at }}
+                                        {{ t('adm_ushow_canceled_at', { date: sub.canceled_at }) }}
                                     </div>
                                 </td>
                             </tr>
@@ -332,31 +344,31 @@ const statusBadgeClass = (status) => {
                 <div class="px-6 py-4 border-b border-white/[0.08] flex items-center justify-between">
                     <div class="flex items-center gap-2">
                         <Receipt class="w-4 h-4 text-brand-teal-400" />
-                        <h2 class="text-sm font-black text-white">Transactions Ledger</h2>
+                        <h2 class="text-sm font-black text-white">{{ t('adm_ushow_tx_ledger') }}</h2>
                     </div>
-                    <span class="text-[11px] text-slate-400">Showing latest {{ transactions.length }} transaction(s)</span>
+                    <span class="text-[11px] text-slate-400">{{ t('adm_ushow_tx_showing', { count: transactions.length }) }}</span>
                 </div>
 
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs">
                         <thead>
                             <tr class="border-b border-white/[0.08] text-slate-400 text-[11px] bg-white/[0.01]">
-                                <th class="p-4 font-semibold">Type</th>
-                                <th class="p-4 font-semibold">Amount</th>
-                                <th class="p-4 font-semibold">Booking &amp; Counterparty</th>
-                                <th class="p-4 font-semibold">Gateway Ref</th>
-                                <th class="p-4 font-semibold">Status</th>
-                                <th class="p-4 font-semibold">Date</th>
+                                <th class="p-4 font-semibold">{{ t('adm_ushow_tx_col_type') }}</th>
+                                <th class="p-4 font-semibold">{{ t('adm_ushow_tx_col_amount') }}</th>
+                                <th class="p-4 font-semibold">{{ t('adm_ushow_tx_col_booking') }}</th>
+                                <th class="p-4 font-semibold">{{ t('adm_ushow_tx_col_gateway') }}</th>
+                                <th class="p-4 font-semibold">{{ t('adm_ushow_tx_col_status') }}</th>
+                                <th class="p-4 font-semibold">{{ t('adm_ushow_tx_col_date') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-white/[0.05]">
                             <tr v-if="transactions.length === 0">
                                 <td colspan="6" class="p-6 text-center text-slate-500">
-                                    No transactions recorded for this user.
+                                    {{ t('adm_ushow_tx_empty') }}
                                 </td>
                             </tr>
                             <tr v-for="tx in transactions" :key="tx.id" class="hover:bg-white/[0.02]">
-                                <td class="p-4 font-bold text-white">{{ tx.type }}</td>
+                                <td class="p-4 font-bold text-white">{{ tStatus(tx.type) }}</td>
                                 <td class="p-4 font-extrabold text-brand-cyan-300">
                                     {{ tx.currency }} {{ tx.amount }}
                                 </td>
@@ -366,7 +378,7 @@ const statusBadgeClass = (status) => {
                                         <span v-if="tx.counterparty" class="text-slate-400 font-normal">&bull; {{ tx.counterparty }}</span>
                                     </div>
                                     <div v-if="tx.service_title" class="text-[11px] text-slate-400">{{ tx.service_title }}</div>
-                                    <span v-if="!tx.booking_reference" class="text-slate-500">Direct Payout / Account Tx</span>
+                                    <span v-if="!tx.booking_reference" class="text-slate-500">{{ t('adm_ushow_direct_payout') }}</span>
                                 </td>
                                 <td class="p-4">
                                     <div class="text-slate-200 font-semibold">{{ tx.gateway }}</div>
@@ -376,7 +388,7 @@ const statusBadgeClass = (status) => {
                                 </td>
                                 <td class="p-4">
                                     <span :class="['px-2.5 py-0.5 rounded-full text-[10px] font-bold border', statusBadgeClass(tx.status)]">
-                                        {{ tx.status }}
+                                        {{ tStatus(tx.status) }}
                                     </span>
                                 </td>
                                 <td class="p-4 text-slate-400 text-[11px]">{{ tx.created_at }}</td>
@@ -392,22 +404,22 @@ const statusBadgeClass = (status) => {
                     <div>
                         <h2 class="text-sm font-black text-white flex items-center gap-2">
                             <Briefcase class="w-4 h-4 text-brand-teal-400" />
-                            <span>Artisan Storefront &amp; KYC Documents</span>
+                            <span>{{ t('adm_ushow_artisan_kyc_title') }}</span>
                         </h2>
                         <p class="text-xs text-slate-400 mt-0.5">
                             {{ user.artisan_profile.business_name }} &bull; {{ user.artisan_profile.city }}, {{ user.artisan_profile.country }}
                         </p>
                     </div>
                     <span :class="['px-2.5 py-1 rounded-full text-[10px] font-bold border self-start sm:self-auto', statusBadgeClass(user.artisan_profile.kyc_status)]">
-                        KYC: {{ user.artisan_profile.kyc_status }}
+                        {{ t('adm_ushow_kyc_badge', { status: tStatus(user.artisan_profile.kyc_status) }) }}
                     </span>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div
                         v-for="docEntry in [
-                            { label: 'Government ID / Passport', doc: user.artisan_profile.kyc_id_document },
-                            { label: 'Proof of EU Address', doc: user.artisan_profile.kyc_address_document },
+                            { label: t('adm_ushow_doc_id'), doc: user.artisan_profile.kyc_id_document },
+                            { label: t('adm_ushow_doc_addr'), doc: user.artisan_profile.kyc_address_document },
                         ]"
                         :key="docEntry.label"
                         class="p-4 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center justify-between gap-3"
@@ -418,7 +430,7 @@ const statusBadgeClass = (status) => {
                                 <span>{{ docEntry.label }}</span>
                             </div>
                             <div class="text-[11px] text-slate-400 font-mono truncate mt-1">
-                                {{ docEntry.doc ? docEntry.doc.name : 'Not uploaded' }}
+                                {{ docEntry.doc ? docEntry.doc.name : t('adm_ushow_not_uploaded') }}
                             </div>
                         </div>
 
@@ -428,14 +440,14 @@ const statusBadgeClass = (status) => {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 class="p-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 transition-colors"
-                                title="View Document"
+                                :title="t('adm_ushow_view_doc')"
                             >
                                 <Eye class="w-3.5 h-3.5" />
                             </a>
                             <a
                                 :href="docEntry.doc.download_url"
                                 class="p-2 rounded-xl bg-brand-teal-600/25 hover:bg-brand-teal-600/40 text-brand-teal-200 transition-colors"
-                                title="Download Document"
+                                :title="t('adm_ushow_download_doc')"
                             >
                                 <Download class="w-3.5 h-3.5" />
                             </a>
@@ -449,32 +461,32 @@ const statusBadgeClass = (status) => {
                 <div class="px-6 py-4 border-b border-white/[0.08] flex items-center justify-between">
                     <div class="flex items-center gap-2">
                         <Calendar class="w-4 h-4 text-amber-400" />
-                        <h2 class="text-sm font-black text-white">Recent Bookings</h2>
+                        <h2 class="text-sm font-black text-white">{{ t('adm_ushow_bookings_title') }}</h2>
                     </div>
-                    <span class="text-[11px] text-slate-400">{{ bookings.length }} booking(s)</span>
+                    <span class="text-[11px] text-slate-400">{{ t('adm_ushow_bookings_count', { count: bookings.length }) }}</span>
                 </div>
 
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs">
                         <thead>
                             <tr class="border-b border-white/[0.08] text-slate-400 text-[11px] bg-white/[0.01]">
-                                <th class="p-4 font-semibold">Reference</th>
-                                <th class="p-4 font-semibold">Role</th>
-                                <th class="p-4 font-semibold">Service &amp; Counterparty</th>
-                                <th class="p-4 font-semibold">Scheduled</th>
-                                <th class="p-4 font-semibold">Total</th>
-                                <th class="p-4 font-semibold">Status</th>
+                                <th class="p-4 font-semibold">{{ t('adm_ushow_bk_col_ref') }}</th>
+                                <th class="p-4 font-semibold">{{ t('adm_ushow_bk_col_role') }}</th>
+                                <th class="p-4 font-semibold">{{ t('adm_ushow_bk_col_service') }}</th>
+                                <th class="p-4 font-semibold">{{ t('adm_ushow_bk_col_scheduled') }}</th>
+                                <th class="p-4 font-semibold">{{ t('adm_ushow_bk_col_total') }}</th>
+                                <th class="p-4 font-semibold">{{ t('adm_ushow_bk_col_status') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-white/[0.05]">
                             <tr v-if="bookings.length === 0">
                                 <td colspan="6" class="p-6 text-center text-slate-500">
-                                    No bookings associated with this user.
+                                    {{ t('adm_ushow_bk_empty') }}
                                 </td>
                             </tr>
                             <tr v-for="b in bookings" :key="b.id" class="hover:bg-white/[0.02]">
                                 <td class="p-4 font-mono font-bold text-white">#{{ b.reference }}</td>
-                                <td class="p-4 text-slate-300">{{ b.role_in_booking }}</td>
+                                <td class="p-4 text-slate-300">{{ tStatus(b.role_in_booking) }}</td>
                                 <td class="p-4">
                                     <div class="font-semibold text-white">{{ b.service_title }}</div>
                                     <div class="text-[11px] text-slate-400">{{ b.counterparty }}</div>
@@ -483,7 +495,7 @@ const statusBadgeClass = (status) => {
                                 <td class="p-4 font-bold text-white">{{ b.currency }} {{ b.total_amount }}</td>
                                 <td class="p-4">
                                     <span :class="['px-2.5 py-0.5 rounded-full text-[10px] font-bold border', statusBadgeClass(b.status)]">
-                                        {{ b.status }}
+                                        {{ tStatus(b.status) }}
                                     </span>
                                 </td>
                             </tr>

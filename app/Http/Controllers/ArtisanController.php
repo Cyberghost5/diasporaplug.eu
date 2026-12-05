@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\PaymentGatewayException;
 use App\Models\ArtisanProfile;
+use App\Models\AvailabilitySchedule;
 use App\Models\Booking;
 use App\Models\Category;
 use App\Models\Service;
@@ -33,7 +34,7 @@ class ArtisanController extends Controller
         $request->validate([
             'confirm_permanent_switch' => 'accepted',
         ], [
-            'confirm_permanent_switch.accepted' => 'You must confirm that switching to an Artisan account is permanent and cannot be reverted to a Client account.',
+            'confirm_permanent_switch.accepted' => __('You must confirm that switching to an Artisan account is permanent and cannot be reverted to a Client account.'),
         ]);
 
         $user = Auth::user();
@@ -56,7 +57,7 @@ class ArtisanController extends Controller
             ]);
         }
 
-        return redirect()->route('artisan.onboarding')->with('status', 'Vendor profile initialized! Complete your storefront setup and KYC verification below.');
+        return redirect()->route('artisan.onboarding')->with('status', __('Vendor profile initialized! Complete your storefront setup and KYC verification below.'));
     }
 
     /**
@@ -117,8 +118,8 @@ class ArtisanController extends Controller
                 'max:10240',
             ],
         ], [
-            'id_doc.required' => 'Please upload your Government-Issued Photo ID before submitting for compliance review.',
-            'address_doc.required' => 'Please upload your Proof of European Residential Address before submitting for compliance review.',
+            'id_doc.required' => __('Please upload your Government-Issued Photo ID before submitting for compliance review.'),
+            'address_doc.required' => __('Please upload your Proof of European Residential Address before submitting for compliance review.'),
         ]);
 
         $idPath = $profile->kyc_id_doc_path;
@@ -158,7 +159,7 @@ class ArtisanController extends Controller
             ]);
         }
 
-        return redirect()->route('artisan.dashboard')->with('status', 'KYC documents successfully uploaded and queued for Super Admin review!');
+        return redirect()->route('artisan.dashboard')->with('status', __('KYC documents successfully uploaded and queued for Super Admin review!'));
     }
 
     /**
@@ -318,6 +319,11 @@ class ArtisanController extends Controller
         }
 
         $profile = $user->artisanProfile;
+        if (! $profile || ! $profile->isApproved()) {
+            return redirect()->route('artisan.dashboard')->withErrors([
+                'kyc' => __('KYC verification approval is required before managing payouts.'),
+            ]);
+        }
 
         $released = Transaction::where('artisan_profile_id', $profile->id)
             ->where('type', 'ESCROW_RELEASE')
@@ -357,7 +363,282 @@ class ArtisanController extends Controller
             'currency' => $profile->currency ?? 'EUR',
             'transactions' => $transactions,
             'stripeConnected' => (bool) $profile->stripe_connect_id,
+            'stripeConnectId' => $profile->stripe_connect_id,
         ]);
+    }
+
+    /**
+     * Save or update Stripe Connect Express payout account ID.
+     */
+    public function updatePayoutSettings(Request $request): RedirectResponse
+    {
+        $user = Auth::user();
+        if (! $user->isArtisan() || ! $user->artisanProfile) {
+            return redirect()->route('dashboard');
+        }
+
+        if (! $user->artisanProfile->isApproved()) {
+            return redirect()->route('artisan.dashboard')->withErrors([
+                'kyc' => __('KYC verification approval is required before managing payouts.'),
+            ]);
+        }
+
+        $validated = $request->validate([
+            'stripe_connect_id' => 'required|string|min:6|max:120',
+        ]);
+
+        $user->artisanProfile->update([
+            'stripe_connect_id' => trim($validated['stripe_connect_id']),
+            'stripe_payouts_enabled' => true,
+        ]);
+
+        return redirect()->back()->with('status', __('Stripe Connect payout account saved!'));
+    }
+
+    /**
+     * Artisan Services & Packages Catalog Console.
+     */
+    public function services(): Response|RedirectResponse
+    {
+        $user = Auth::user();
+        if (! $user->isArtisan() || ! $user->artisanProfile) {
+            return redirect()->route('dashboard');
+        }
+
+        $profile = $user->artisanProfile;
+        if (! $profile->isApproved()) {
+            return redirect()->route('artisan.dashboard')->withErrors([
+                'kyc' => __('KYC verification approval is required before managing services.'),
+            ]);
+        }
+
+        $services = $profile->services()
+            ->with('category')
+            ->latest()
+            ->get()
+            ->map(fn($s) => [
+                'id' => $s->id,
+                'category_id' => $s->category_id,
+                'category_name' => $s->category?->name ?? 'Specialist',
+                'category_slug' => $s->category?->slug ?? '',
+                'title' => $s->title,
+                'description' => $s->description,
+                'pricing_type' => $s->pricing_type,
+                'price_amount' => $s->price_amount,
+                'currency' => $s->currency,
+                'duration' => $s->duration,
+                'duration_minutes' => $s->duration_minutes,
+                'is_active' => (bool) $s->is_active,
+            ]);
+
+        $categories = Category::where('is_active', true)->orderBy('sort_order')->get(['id', 'name', 'slug']);
+
+        return Inertia::render('Artisan/Services', [
+            'services' => $services,
+            'categories' => $categories,
+            'profile' => [
+                'business_name' => $profile->business_name,
+                'currency' => $profile->currency ?? 'EUR',
+            ],
+        ]);
+    }
+
+    public function storeService(Request $request): RedirectResponse
+    {
+        $profile = Auth::user()->artisanProfile;
+        if (! $profile) {
+            return redirect()->route('dashboard');
+        }
+
+        $validated = $request->validate([
+            'category_id' => 'required|exists:categories,id',
+            'title' => 'required|string|max:150',
+            'description' => 'nullable|string|max:2000',
+            'pricing_type' => 'required|in:FIXED,HOURLY,STARTING_AT',
+            'price_amount' => 'required|integer|min:5|max:50000',
+            'duration_minutes' => 'required|integer|min:15|max:1440',
+        ]);
+
+        $minutes = (int) $validated['duration_minutes'];
+        $durationLabel = $minutes >= 60 && $minutes % 60 === 0
+            ? ($minutes / 60) . ($minutes === 60 ? ' hour' : ' hours')
+            : $minutes . ' mins';
+
+        Service::create([
+            'artisan_profile_id' => $profile->id,
+            'category_id' => $validated['category_id'],
+            'title' => $validated['title'],
+            'description' => $validated['description'] ?? null,
+            'pricing_type' => $validated['pricing_type'],
+            'price_amount' => (int) $validated['price_amount'],
+            'currency' => $profile->currency ?? 'EUR',
+            'duration' => $durationLabel,
+            'duration_minutes' => $minutes,
+            'is_active' => true,
+        ]);
+
+        return redirect()->back()->with('status', __('Service package added to your storefront!'));
+    }
+
+    public function updateService(Request $request, Service $service): RedirectResponse
+    {
+        $profile = Auth::user()->artisanProfile;
+        if (! $profile || (int) $service->artisan_profile_id !== (int) $profile->id) {
+            abort(403);
+        }
+
+        if ($request->has('toggle_active')) {
+            $service->update(['is_active' => ! $service->is_active]);
+            return redirect()->back()->with('status', __('Service status updated.'));
+        }
+
+        $validated = $request->validate([
+            'category_id' => 'required|exists:categories,id',
+            'title' => 'required|string|max:150',
+            'description' => 'nullable|string|max:2000',
+            'pricing_type' => 'required|in:FIXED,HOURLY,STARTING_AT',
+            'price_amount' => 'required|integer|min:5|max:50000',
+            'duration_minutes' => 'required|integer|min:15|max:1440',
+            'is_active' => 'sometimes|boolean',
+        ]);
+
+        $minutes = (int) $validated['duration_minutes'];
+        $durationLabel = $minutes >= 60 && $minutes % 60 === 0
+            ? ($minutes / 60) . ($minutes === 60 ? ' hour' : ' hours')
+            : $minutes . ' mins';
+
+        $service->update([
+            'category_id' => $validated['category_id'],
+            'title' => $validated['title'],
+            'description' => $validated['description'] ?? null,
+            'pricing_type' => $validated['pricing_type'],
+            'price_amount' => (int) $validated['price_amount'],
+            'duration' => $durationLabel,
+            'duration_minutes' => $minutes,
+            'is_active' => $validated['is_active'] ?? $service->is_active,
+        ]);
+
+        return redirect()->back()->with('status', __('Service package updated.'));
+    }
+
+    public function deleteService(Service $service): RedirectResponse
+    {
+        $profile = Auth::user()->artisanProfile;
+        if (! $profile || (int) $service->artisan_profile_id !== (int) $profile->id) {
+            abort(403);
+        }
+
+        if (Booking::where('service_id', $service->id)->exists()) {
+            $service->update(['is_active' => false]);
+            return redirect()->back()->with('status', __('Service has existing bookings and was paused instead of deleted.'));
+        }
+
+        $service->delete();
+
+        return redirect()->back()->with('status', __('Service package removed.'));
+    }
+
+    /**
+     * Availability Schedule & Blocked Dates Console.
+     */
+    public function schedule(): Response|RedirectResponse
+    {
+        $user = Auth::user();
+        if (! $user->isArtisan() || ! $user->artisanProfile) {
+            return redirect()->route('dashboard');
+        }
+
+        $profile = $user->artisanProfile;
+        if (! $profile->isApproved()) {
+            return redirect()->route('artisan.dashboard')->withErrors([
+                'kyc' => __('KYC verification approval is required before managing your availability schedule.'),
+            ]);
+        }
+
+        $schedules = $profile->availabilitySchedules()
+            ->orderBy('day_of_week')
+            ->orderBy('specific_date')
+            ->get()
+            ->map(fn($s) => [
+                'id' => $s->id,
+                'day_of_week' => $s->day_of_week,
+                'specific_date' => $s->specific_date?->format('Y-m-d'),
+                'start_time' => $s->start_time ? substr((string) $s->start_time, 0, 5) : '09:00',
+                'end_time' => $s->end_time ? substr((string) $s->end_time, 0, 5) : '18:00',
+                'is_blocked' => (bool) $s->is_blocked,
+            ]);
+
+        return Inertia::render('Artisan/Schedule', [
+            'schedules' => $schedules,
+            'profile' => [
+                'business_name' => $profile->business_name,
+            ],
+        ]);
+    }
+
+    public function saveSchedule(Request $request): RedirectResponse
+    {
+        $profile = Auth::user()->artisanProfile;
+        if (! $profile) {
+            return redirect()->route('dashboard');
+        }
+
+        if (! $profile->isApproved()) {
+            return redirect()->route('artisan.dashboard')->withErrors([
+                'kyc' => __('KYC verification approval is required before managing your availability schedule.'),
+            ]);
+        }
+
+        $validated = $request->validate([
+            'mode' => 'required|in:weekly,block_date',
+            'day_of_week' => 'required_if:mode,weekly|nullable|integer|min:0|max:6',
+            'specific_date' => 'required_if:mode,block_date|nullable|date|after_or_equal:today',
+            'start_time' => 'required_if:mode,weekly|nullable|date_format:H:i',
+            'end_time' => 'required_if:mode,weekly|nullable|date_format:H:i|after:start_time',
+            'is_blocked' => 'sometimes|boolean',
+        ]);
+
+        if ($validated['mode'] === 'weekly') {
+            AvailabilitySchedule::updateOrCreate(
+                [
+                    'artisan_profile_id' => $profile->id,
+                    'day_of_week' => (int) $validated['day_of_week'],
+                    'specific_date' => null,
+                ],
+                [
+                    'start_time' => $validated['start_time'],
+                    'end_time' => $validated['end_time'],
+                    'is_blocked' => (bool) ($validated['is_blocked'] ?? false),
+                ]
+            );
+        } else {
+            AvailabilitySchedule::updateOrCreate(
+                [
+                    'artisan_profile_id' => $profile->id,
+                    'specific_date' => $validated['specific_date'],
+                ],
+                [
+                    'day_of_week' => null,
+                    'start_time' => '00:00',
+                    'end_time' => '23:59',
+                    'is_blocked' => true,
+                ]
+            );
+        }
+
+        return redirect()->back()->with('status', __('Availability schedule saved!'));
+    }
+
+    public function deleteSchedule(AvailabilitySchedule $schedule): RedirectResponse
+    {
+        $profile = Auth::user()->artisanProfile;
+        if (! $profile || (int) $schedule->artisan_profile_id !== (int) $profile->id) {
+            abort(403);
+        }
+
+        $schedule->delete();
+
+        return redirect()->back()->with('status', __('Schedule entry removed.'));
     }
 
     /**

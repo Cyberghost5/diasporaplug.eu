@@ -1,8 +1,10 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue';
 import { Link } from '@inertiajs/vue3';
+import { useLocale } from '@/composables/useLocale';
 import { Cookie, ShieldCheck, SlidersHorizontal, Check, X } from 'lucide-vue-next';
 
+const { t } = useLocale();
 const STORAGE_KEY = 'diasporaplug_cookie_consent_v1';
 const COOKIE_NAME = 'dp_cookie_consent';
 
@@ -138,7 +140,7 @@ onUnmounted(() => {
         <div
             v-if="showBanner && !preferencesOpen"
             role="region"
-            aria-label="Cookie consent"
+            :aria-label="t('cookie_banner_aria')"
             class="fixed bottom-3 left-3 right-3 z-[70] max-w-4xl mx-auto rounded-2xl bg-[#091118]/95 backdrop-blur-2xl border border-white/15 shadow-2xl shadow-black/80 px-4 py-3.5 sm:px-6 sm:py-4"
         >
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-5">
@@ -148,14 +150,14 @@ onUnmounted(() => {
                     </div>
                     <div class="space-y-0.5">
                         <div class="flex items-center gap-2">
-                            <h3 class="text-xs sm:text-sm font-bold text-white font-display">Privacy &amp; Cookie Settings</h3>
+                            <h3 class="text-xs sm:text-sm font-bold text-white font-display">{{ t('cookie_banner_title') }}</h3>
                             <span class="px-1.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[9px] font-bold text-emerald-300">
-                                GDPR
+                                {{ t('cookie_gdpr_badge') }}
                             </span>
                         </div>
                         <p class="text-[11px] sm:text-xs text-slate-300 leading-snug max-w-xl">
-                            We use essential cookies for security and Stripe Connect payments, plus optional preferences.
-                            <Link :href="route('cookies')" class="text-brand-teal-300 hover:text-white underline font-semibold ml-1">Cookie Policy</Link>
+                            {{ t('cookie_banner_desc') }}
+                            <Link :href="route('cookies')" class="text-brand-teal-300 hover:text-white underline font-semibold ml-1">{{ t('cookie_policy') }}</Link>
                         </p>
                     </div>
                 </div>
@@ -166,7 +168,7 @@ onUnmounted(() => {
                         @click="essentialOnly"
                         class="px-3 py-2 rounded-xl text-[11px] sm:text-xs font-semibold text-slate-300 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition-colors text-center whitespace-nowrap"
                     >
-                        Essential
+                        {{ t('cookie_btn_essential') }}
                     </button>
                     <button
                         type="button"
@@ -174,7 +176,7 @@ onUnmounted(() => {
                         class="px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold text-slate-200 hover:text-white bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 transition-colors inline-flex items-center justify-center gap-1 whitespace-nowrap"
                     >
                         <SlidersHorizontal class="w-3 h-3 text-brand-cyan-400 hidden sm:inline" />
-                        <span>Manage</span>
+                        <span>{{ t('cookie_btn_manage') }}</span>
                     </button>
                     <button
                         type="button"
@@ -182,7 +184,7 @@ onUnmounted(() => {
                         class="px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-black text-white bg-gradient-to-r from-brand-orange-500 to-amber-500 hover:from-brand-orange-600 shadow-lg shadow-brand-orange-500/20 transition-all inline-flex items-center justify-center gap-1 whitespace-nowrap"
                     >
                         <Check class="w-3 h-3 hidden sm:inline" />
-                        <span>Accept All</span>
+                        <span>{{ t('cookie_btn_accept_all') }}</span>
                     </button>
                 </div>
             </div>
@@ -194,7 +196,7 @@ onUnmounted(() => {
         v-if="preferencesOpen"
         role="dialog"
         aria-modal="true"
-        aria-label="Manage Cookie Preferences"
+        :aria-label="t('cookie_modal_title')"
         class="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
     >
         <div class="w-full max-w-xl rounded-3xl bg-[#0B1117] border border-white/15 shadow-2xl p-6 sm:p-8 space-y-6">
@@ -204,15 +206,15 @@ onUnmounted(() => {
                         <ShieldCheck class="w-5 h-5" />
                     </div>
                     <div>
-                        <h3 class="text-lg font-extrabold text-white font-display">Manage Cookie Preferences</h3>
-                        <p class="text-xs text-slate-400 mt-0.5">Choose which optional cookie categories you consent to under EU GDPR.</p>
+                        <h3 class="text-lg font-extrabold text-white font-display">{{ t('cookie_modal_title') }}</h3>
+                        <p class="text-xs text-slate-400 mt-0.5">{{ t('cookie_modal_subtitle') }}</p>
                     </div>
                 </div>
                 <button
                     type="button"
                     @click="preferencesOpen = false"
                     class="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/[0.05] transition-colors"
-                    aria-label="Close cookie preferences"
+                    :aria-label="t('cookie_close_aria')"
                 >
                     <X class="w-5 h-5" />
                 </button>
@@ -223,13 +225,13 @@ onUnmounted(() => {
                 <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/10 flex items-start justify-between gap-4">
                     <div>
                         <div class="flex items-center gap-2">
-                            <span class="text-sm font-bold text-white">Strictly Necessary Cookies</span>
+                            <span class="text-sm font-bold text-white">{{ t('cookie_necessary_title') }}</span>
                             <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-bold text-emerald-300">
-                                Always Active
+                                {{ t('cookie_always_active') }}
                             </span>
                         </div>
                         <p class="text-xs text-slate-400 mt-1 leading-relaxed">
-                            Required for login sessions, CSRF security tokens, affiliate invite attribution, and Stripe Connect checkout protection. Cannot be disabled.
+                            {{ t('cookie_necessary_desc') }}
                         </p>
                     </div>
                     <input
@@ -243,9 +245,9 @@ onUnmounted(() => {
                 <!-- Category 2: Functional Preferences -->
                 <label class="p-4 rounded-2xl bg-white/[0.03] border border-white/10 hover:border-white/20 transition-colors flex items-start justify-between gap-4 cursor-pointer">
                     <div>
-                        <span class="text-sm font-bold text-white block">Preferences & Localization</span>
+                        <span class="text-sm font-bold text-white block">{{ t('cookie_prefs_title') }}</span>
                         <p class="text-xs text-slate-400 mt-1 leading-relaxed">
-                            Remembers your selected interface language, European currency formatting, and directory search filters.
+                            {{ t('cookie_prefs_desc') }}
                         </p>
                     </div>
                     <input
@@ -258,9 +260,9 @@ onUnmounted(() => {
                 <!-- Category 3: Analytics -->
                 <label class="p-4 rounded-2xl bg-white/[0.03] border border-white/10 hover:border-white/20 transition-colors flex items-start justify-between gap-4 cursor-pointer">
                     <div>
-                        <span class="text-sm font-bold text-white block">Analytics & Performance Diagnostics</span>
+                        <span class="text-sm font-bold text-white block">{{ t('cookie_analytics_title') }}</span>
                         <p class="text-xs text-slate-400 mt-1 leading-relaxed">
-                            Helps us measure page load performance and detect errors anonymously. Never used for cross-site ad tracking.
+                            {{ t('cookie_analytics_desc') }}
                         </p>
                     </div>
                     <input
@@ -273,7 +275,7 @@ onUnmounted(() => {
 
             <div class="pt-4 border-t border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <Link :href="route('cookies')" @click="preferencesOpen = false" class="text-xs text-brand-teal-300 hover:text-white underline font-semibold">
-                    Read Full Cookie Policy
+                    {{ t('cookie_read_full_policy') }}
                 </Link>
                 <div class="flex flex-wrap items-center gap-2 justify-end">
                     <button
@@ -281,21 +283,21 @@ onUnmounted(() => {
                         @click="essentialOnly"
                         class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition-colors"
                     >
-                        Essential Only
+                        {{ t('cookie_btn_essential_only') }}
                     </button>
                     <button
                         type="button"
                         @click="saveCustomPreferences"
                         class="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-brand-teal-600 hover:bg-brand-teal-700 transition-colors"
                     >
-                        Save Preferences
+                        {{ t('cookie_btn_save_prefs') }}
                     </button>
                     <button
                         type="button"
                         @click="acceptAll"
                         class="px-5 py-2.5 rounded-xl text-xs font-black text-white bg-gradient-to-r from-brand-orange-500 to-amber-500 hover:from-brand-orange-600 shadow-lg transition-all"
                     >
-                        Accept All
+                        {{ t('cookie_btn_accept_all') }}
                     </button>
                 </div>
             </div>

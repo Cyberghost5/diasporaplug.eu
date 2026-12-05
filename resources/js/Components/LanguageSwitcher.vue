@@ -46,10 +46,6 @@ onUnmounted(() => {
         >
             <div class="px-2.5 py-1.5 mb-1 border-b border-white/[0.08] flex items-center justify-between text-[10px] text-slate-400">
                 <span class="uppercase font-bold tracking-wider">{{ t('language_label') }}</span>
-                <span class="inline-flex items-center gap-1 text-brand-teal-300 font-semibold">
-                    <MapPin class="w-3 h-3" />
-                    <span>{{ localeMeta.isAuto ? (localeMeta.countryCode || 'Auto') : t('saved_preference') }}</span>
-                </span>
             </div>
 
             <div class="space-y-0.5">

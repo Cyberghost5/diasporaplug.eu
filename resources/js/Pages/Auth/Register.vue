@@ -77,12 +77,12 @@ const googleSignupUrl = () => {
 
 <template>
     <GuestLayout>
-        <Head title="Create Your Account | DiasporaPlug EU" />
+        <Head :title="`${t('register_head_title')} | DiasporaPlug EU`" />
 
         <div class="mb-6">
             <h2 class="text-2xl font-extrabold text-white font-display">{{ t('join_title') }}</h2>
             <p class="text-xs text-slate-300 mt-1">
-                Connecting the African & Caribbean diaspora with vetted cultural specialists.
+                {{ t('register_subtitle') }}
             </p>
         </div>
 
@@ -99,7 +99,7 @@ const googleSignupUrl = () => {
                 ]"
             >
                 <Users class="w-4 h-4" />
-                <span>Client</span>
+                <span>{{ t('role_client') }}</span>
             </button>
             <button
                 type="button"
@@ -112,7 +112,7 @@ const googleSignupUrl = () => {
                 ]"
             >
                 <Briefcase class="w-4 h-4" />
-                <span>Service Artisan</span>
+                <span>{{ t('role_service_artisan') }}</span>
             </button>
         </div>
 
@@ -122,10 +122,10 @@ const googleSignupUrl = () => {
         >
             <ShieldCheck class="w-4 h-4 text-brand-teal-300 flex-shrink-0 mt-0.5" />
             <div>
-                <span class="font-bold text-white block">Vendor Application &amp; KYC Vetting</span>
+                <span class="font-bold text-white block">{{ t('register_kyc_title') }}</span>
                 <span class="text-[11px] text-slate-300">
-                    After registration, you'll complete your storefront setup and upload Government ID + Proof of European Address for KYC approval (24–48h).
-                    <Link :href="route('artisan.apply')" class="text-brand-teal-300 hover:text-white underline font-semibold ml-1">View full guide</Link>
+                    {{ t('register_kyc_desc') }}
+                    <Link :href="route('artisan.apply')" class="text-brand-teal-300 hover:text-white underline font-semibold ml-1">{{ t('view_full_guide') }}</Link>
                 </span>
             </div>
         </div>
@@ -141,12 +141,12 @@ const googleSignupUrl = () => {
                 <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
                 <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.37 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
             </svg>
-            <span>Sign up with Google as {{ form.role === 'ARTISAN' ? 'Vendor' : 'Client' }}</span>
+            <span>{{ form.role === 'ARTISAN' ? t('signup_google_vendor') : t('signup_google_client') }}</span>
         </a>
 
         <div class="relative flex items-center justify-center mb-5">
             <div class="border-t border-white/10 w-full"></div>
-            <span class="px-3 text-[11px] uppercase tracking-wider text-slate-400 bg-[#0B1117] whitespace-nowrap">or register with email</span>
+            <span class="px-3 text-[11px] uppercase tracking-wider text-slate-400 bg-[#0B1117] whitespace-nowrap">{{ t('or_register_email') }}</span>
             <div class="border-t border-white/10 w-full"></div>
         </div>
 
@@ -154,7 +154,7 @@ const googleSignupUrl = () => {
             <!-- Full Name -->
             <div>
                 <label for="name" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                    {{ form.role === 'ARTISAN' ? 'Primary Contact Name' : 'Full Name' }}
+                    {{ form.role === 'ARTISAN' ? t('primary_contact_name') : t('full_name') }}
                 </label>
                 <div class="relative">
                     <User class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -165,7 +165,7 @@ const googleSignupUrl = () => {
                         required
                         autofocus
                         autocomplete="name"
-                        placeholder="e.g. Covenant Adebisi"
+                        :placeholder="t('name_placeholder_example')"
                         class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-slate-400 text-sm focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500"
                     />
                 </div>
@@ -176,7 +176,7 @@ const googleSignupUrl = () => {
             <template v-if="form.role === 'ARTISAN'">
                 <div>
                     <label for="business_name" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                        Business / Brand Name
+                        {{ t('business_brand_name') }}
                     </label>
                     <div class="relative">
                         <Building2 class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -185,7 +185,7 @@ const googleSignupUrl = () => {
                             type="text"
                             v-model="form.business_name"
                             required
-                            placeholder="e.g. Crown & Blade Barbershop"
+                            :placeholder="t('business_placeholder_example')"
                             class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-slate-400 text-sm focus:border-brand-teal-500 focus:ring-1 focus:ring-brand-teal-500"
                         />
                     </div>
@@ -194,7 +194,7 @@ const googleSignupUrl = () => {
 
                 <div>
                     <label for="city" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                        Operating European City
+                        {{ t('operating_city') }}
                     </label>
                     <div class="relative">
                         <MapPin class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -203,14 +203,14 @@ const googleSignupUrl = () => {
                             v-model="form.city"
                             class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#111A22] border border-white/10 text-white text-sm focus:border-brand-teal-500 focus:ring-1 focus:ring-brand-teal-500"
                         >
-                            <option value="Paris">Paris, France</option>
-                            <option value="London">London, United Kingdom</option>
-                            <option value="Berlin">Berlin, Germany</option>
-                            <option value="Amsterdam">Amsterdam, Netherlands</option>
-                            <option value="Brussels">Brussels, Belgium</option>
-                            <option value="Frankfurt">Frankfurt, Germany</option>
-                            <option value="Dublin">Dublin, Ireland</option>
-                            <option value="Other">Other Global City</option>
+                            <option value="Paris">{{ t('city_paris_france') }}</option>
+                            <option value="London">{{ t('city_london_uk') }}</option>
+                            <option value="Berlin">{{ t('city_berlin_germany') }}</option>
+                            <option value="Amsterdam">{{ t('city_amsterdam_netherlands') }}</option>
+                            <option value="Brussels">{{ t('city_brussels_belgium') }}</option>
+                            <option value="Frankfurt">{{ t('city_frankfurt_germany') }}</option>
+                            <option value="Dublin">{{ t('city_dublin_ireland') }}</option>
+                            <option value="Other">{{ t('city_other') }}</option>
                         </select>
                     </div>
                 </div>
@@ -219,7 +219,7 @@ const googleSignupUrl = () => {
             <!-- Email -->
             <div>
                 <label for="email" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                    Email Address
+                    {{ t('email_address') }}
                 </label>
                 <div class="relative">
                     <Mail class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -229,7 +229,7 @@ const googleSignupUrl = () => {
                         v-model="form.email"
                         required
                         autocomplete="username"
-                        placeholder="you@example.com"
+                        :placeholder="t('email_placeholder_you')"
                         class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-slate-400 text-sm focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500"
                     />
                 </div>
@@ -266,7 +266,7 @@ const googleSignupUrl = () => {
             <!-- Password -->
             <div>
                 <label for="password" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                    Password
+                    {{ t('password') }}
                 </label>
                 <div class="relative">
                     <Lock class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -286,7 +286,7 @@ const googleSignupUrl = () => {
             <!-- Password Confirmation -->
             <div>
                 <label for="password_confirmation" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                    Confirm Password
+                    {{ t('confirm_password') }}
                 </label>
                 <div class="relative">
                     <Lock class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -315,17 +315,17 @@ const googleSignupUrl = () => {
                 ]"
             >
                 <span v-if="!form.processing">
-                    {{ form.role === 'ARTISAN' ? 'Register As Artisan & Start KYC' : 'Create Client Account' }}
+                    {{ form.role === 'ARTISAN' ? t('register_submit_artisan') : t('register_submit_client') }}
                 </span>
-                <span v-else>Creating account...</span>
+                <span v-else>{{ t('creating_account') }}</span>
                 <ArrowRight class="w-4 h-4" />
             </button>
 
             <!-- Login redirect -->
             <div class="text-center pt-4 border-t border-white/[0.08] text-xs text-slate-400">
-                Already have an account?
+                {{ t('already_have_account') }}
                 <Link :href="route('login')" class="text-brand-orange-400 font-semibold hover:underline ml-1">
-                    Sign in
+                    {{ t('sign_in') }}
                 </Link>
             </div>
         </form>

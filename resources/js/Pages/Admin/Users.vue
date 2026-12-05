@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue';
 import { Head, Link, useForm, router } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import { useLocale } from '@/composables/useLocale';
 import { 
     Users, 
     Search, 
@@ -14,6 +15,8 @@ import {
     CheckCircle2,
     Eye
 } from 'lucide-vue-next';
+
+const { t, tStatus, tCategory } = useLocale();
 
 const props = defineProps({
     users: {
@@ -49,24 +52,33 @@ watch(search, () => {
 watch(role, applyFilters);
 
 const toggleSuspension = (user) => {
-    const actionText = user.is_suspended ? 're-activate' : 'suspend';
-    if (confirm(`Are you sure you want to ${actionText} ${user.name}'s account?`)) {
+    const message = user.is_suspended
+        ? t('adm_usr_confirm_reactivate', { name: user.name })
+        : t('adm_usr_confirm_suspend', { name: user.name });
+    if (confirm(message)) {
         useForm({}).post(route('admin.users.toggle-suspension', user.id));
     }
+};
+
+const roleLabel = (user) => {
+    if (user.role === 'ADMIN') return user.admin_role_name || t('adm_usr_badge_admin');
+    if (user.role === 'ARTISAN') return t('adm_usr_badge_artisan');
+    if (user.role === 'CLIENT') return t('adm_usr_badge_client');
+    return tStatus(user.role);
 };
 </script>
 
 <template>
-    <AdminLayout title="User Management">
+    <AdminLayout :title="t('adm_usr_title')">
         <div class="space-y-6">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h2 class="text-xl font-black text-white font-display flex items-center gap-2">
                         <Users class="w-5 h-5 text-amber-400" />
-                        <span>Platform User Directory</span>
+                        <span>{{ t('adm_usr_heading') }}</span>
                     </h2>
                     <p class="text-xs text-slate-400 mt-1">
-                        Oversee client and artisan accounts, manage access privileges, and enforce community standards.
+                        {{ t('adm_usr_subtitle') }}
                     </p>
                 </div>
             </div>
@@ -78,7 +90,7 @@ const toggleSuspension = (user) => {
                     <input
                         v-model="search"
                         type="text"
-                        placeholder="Search by name, email or phone..."
+                        :placeholder="t('adm_usr_search_placeholder')"
                         class="w-full pl-10 pr-4 py-2 bg-white/[0.04] border border-white/10 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
                     />
                 </div>
@@ -88,10 +100,10 @@ const toggleSuspension = (user) => {
                         v-model="role"
                         class="w-full sm:w-auto px-4 py-2 bg-white/[0.04] border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-amber-500"
                     >
-                        <option value="">All Roles</option>
-                        <option value="CLIENT">Clients Only</option>
-                        <option value="ARTISAN">Artisans Only</option>
-                        <option value="ADMIN">Platform Admins</option>
+                        <option value="">{{ t('adm_usr_role_all') }}</option>
+                        <option value="CLIENT">{{ t('adm_usr_role_client') }}</option>
+                        <option value="ARTISAN">{{ t('adm_usr_role_artisan') }}</option>
+                        <option value="ADMIN">{{ t('adm_usr_role_admin') }}</option>
                     </select>
                 </div>
             </div>
@@ -102,19 +114,19 @@ const toggleSuspension = (user) => {
                     <table class="w-full text-left text-xs">
                         <thead>
                             <tr class="border-b border-white/[0.08] text-slate-400 text-[11px] bg-white/[0.01]">
-                                <th class="p-4 font-semibold">Member</th>
-                                <th class="p-4 font-semibold">Role</th>
-                                <th class="p-4 font-semibold">Storefront / KYC</th>
-                                <th class="p-4 font-semibold">Subscription Tier</th>
-                                <th class="p-4 font-semibold">Status</th>
-                                <th class="p-4 font-semibold">Joined</th>
-                                <th class="p-4 font-semibold text-right">Actions</th>
+                                <th class="p-4 font-semibold">{{ t('adm_usr_col_member') }}</th>
+                                <th class="p-4 font-semibold">{{ t('adm_usr_col_role') }}</th>
+                                <th class="p-4 font-semibold">{{ t('adm_usr_col_storefront') }}</th>
+                                <th class="p-4 font-semibold">{{ t('adm_usr_col_subscription') }}</th>
+                                <th class="p-4 font-semibold">{{ t('adm_usr_col_status') }}</th>
+                                <th class="p-4 font-semibold">{{ t('adm_usr_col_joined') }}</th>
+                                <th class="p-4 font-semibold text-right">{{ t('adm_usr_col_actions') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-white/[0.05]">
                             <tr v-if="users.data.length === 0">
                                 <td colspan="7" class="p-8 text-center text-slate-500">
-                                    No users found matching query.
+                                    {{ t('adm_usr_empty') }}
                                 </td>
                             </tr>
 
@@ -148,14 +160,14 @@ const toggleSuspension = (user) => {
                                         <Briefcase v-if="user.role === 'ARTISAN'" class="w-3 h-3" />
                                         <ShieldCheck v-else-if="user.role === 'ADMIN'" class="w-3 h-3" />
                                         <User v-else class="w-3 h-3" />
-                                        <span>{{ user.role === 'ADMIN' && user.admin_role_name ? user.admin_role_name : user.role }}</span>
+                                        <span>{{ roleLabel(user) }}</span>
                                     </span>
                                 </td>
 
                                 <td class="p-4">
                                     <template v-if="user.business_name">
                                         <div class="font-semibold text-white">{{ user.business_name }}</div>
-                                        <span class="text-[10px] text-emerald-400 font-bold">KYC: {{ user.kyc_status }}</span>
+                                        <span class="text-[10px] text-emerald-400 font-bold">{{ t('adm_usr_kyc_badge', { status: tStatus(user.kyc_status) }) }}</span>
                                     </template>
                                     <span v-else class="text-slate-500 text-[11px]">&mdash;</span>
                                 </td>
@@ -167,10 +179,10 @@ const toggleSuspension = (user) => {
                                             <span>{{ user.subscription_tier_name }}</span>
                                         </span>
                                         <div v-if="user.subscription_expires_at" class="text-[10px] text-slate-400">
-                                            Exp: {{ user.subscription_expires_at }}
+                                            {{ t('adm_usr_exp', { date: user.subscription_expires_at }) }}
                                         </div>
                                     </div>
-                                    <span v-else class="text-slate-500 text-[11px]">Free Access</span>
+                                    <span v-else class="text-slate-500 text-[11px]">{{ t('adm_usr_free_access') }}</span>
                                 </td>
 
                                 <td class="p-4">
@@ -182,7 +194,7 @@ const toggleSuspension = (user) => {
                                                 : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
                                         ]"
                                     >
-                                        {{ user.is_suspended ? 'Suspended' : 'Active' }}
+                                        {{ user.is_suspended ? t('adm_usr_status_suspended') : t('adm_usr_status_active') }}
                                     </span>
                                 </td>
 
@@ -197,7 +209,7 @@ const toggleSuspension = (user) => {
                                             class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-slate-200 transition-colors inline-flex items-center gap-1.5"
                                         >
                                             <Eye class="w-3.5 h-3.5 text-brand-cyan-400" />
-                                            <span>Details</span>
+                                            <span>{{ t('adm_usr_details') }}</span>
                                         </Link>
 
                                         <button
@@ -213,7 +225,7 @@ const toggleSuspension = (user) => {
                                         >
                                             <UserCheck v-if="user.is_suspended" class="w-3.5 h-3.5" />
                                             <UserX v-else class="w-3.5 h-3.5" />
-                                            <span>{{ user.is_suspended ? 'Re-activate' : 'Suspend' }}</span>
+                                            <span>{{ user.is_suspended ? t('adm_usr_reactivate') : t('adm_usr_suspend') }}</span>
                                         </button>
                                     </div>
                                 </td>

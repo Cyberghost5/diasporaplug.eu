@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
+import { useLocale } from '@/composables/useLocale';
 import { 
     ShieldCheck, 
     Lock, 
@@ -13,6 +14,7 @@ import {
     Mail
 } from 'lucide-vue-next';
 
+const { t } = useLocale();
 const quickEmail = ref('');
 
 const handleQuickJoin = () => {
@@ -40,13 +42,13 @@ const handleQuickJoin = () => {
                     <div class="lg:col-span-7">
                         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-orange-500/15 border border-brand-orange-500/30 text-xs font-semibold text-brand-orange-400 mb-3">
                             <Sparkles class="w-3.5 h-3.5" />
-                            <span>Vetted & Insured</span>
+                            <span>{{ t('footer_vetted_insured') }}</span>
                         </div>
                         <h3 class="text-2xl md:text-3xl font-extrabold text-white font-display tracking-tight">
-                            Connect with verified artisans + <span class="gradient-text-orange">zero platform booking fees</span>
+                            {{ t('footer_cta_title_prefix') }} <span class="gradient-text-orange">{{ t('footer_cta_title_highlight') }}</span>
                         </h3>
                         <p class="mt-2 text-slate-300 text-sm md:text-base max-w-xl">
-                            Join over 3,400+ African and Caribbean diaspora members already connecting with trusted native cooks, master barbers, bespoke tailors, and logistics specialists.
+                            {{ t('footer_cta_desc') }}
                         </p>
                     </div>
 
@@ -57,7 +59,7 @@ const handleQuickJoin = () => {
                                 <input
                                     v-model="quickEmail"
                                     type="email"
-                                    placeholder="Enter your email address"
+                                    :placeholder="t('enter_email_placeholder')"
                                     required
                                     class="w-full pl-11 pr-4 py-3 rounded-xl bg-white/[0.05] border border-white/10 focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500 text-white placeholder-slate-400 text-sm"
                                 />
@@ -66,13 +68,13 @@ const handleQuickJoin = () => {
                                 type="submit"
                                 class="px-6 py-3 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 to-amber-500 hover:from-brand-orange-600 hover:to-orange-500 shadow-lg shadow-brand-orange-500/25 transition-all flex items-center justify-center gap-2 whitespace-nowrap"
                             >
-                                <span>Join Free</span>
+                                <span>{{ t('footer_join_free') }}</span>
                                 <ArrowRight class="w-4 h-4" />
                             </button>
                         </form>
                         <p class="text-[11px] text-slate-400 mt-2 flex items-center gap-1.5">
                             <Lock class="w-3 h-3 text-brand-teal-400" />
-                            <span>Zero spam. Unsubscribe at any time. Instant coupon reservation.</span>
+                            <span>{{ t('footer_no_spam') }}</span>
                         </p>
                     </div>
                 </div>
@@ -84,67 +86,67 @@ const handleQuickJoin = () => {
                 <div class="lg:col-span-2">
                     <ApplicationLogo size="lg" />
                     <p class="mt-4 text-sm text-slate-400 leading-relaxed max-w-sm">
-                        DiasporaPlug EU is the premier curated marketplace connecting the African, Caribbean, and global diaspora with vetted, culturally grounded artisans—from native cooks and barbers to bespoke tailors, logistics, and master craftsmen.
+                        {{ t('footer_brand_bio') }}
                     </p>
 
                     <!-- Trust Pillars -->
                     <div class="mt-6 flex flex-wrap gap-4 text-xs text-slate-300">
                         <div class="flex items-center gap-1.5">
                             <ShieldCheck class="w-4 h-4 text-brand-teal-400" />
-                            <span>100% KYC Vetted</span>
+                            <span>{{ t('footer_trust_kyc') }}</span>
                         </div>
                         <div class="flex items-center gap-1.5">
                             <Lock class="w-4 h-4 text-brand-orange-400" />
-                            <span>Secure Payment Protection</span>
+                            <span>{{ t('guest_secure_payment') }}</span>
                         </div>
                         <div class="flex items-center gap-1.5">
                             <Globe class="w-4 h-4 text-brand-cyan" />
-                            <span>Single Currency: EUR (€)</span>
+                            <span>{{ t('footer_single_currency') }}</span>
                         </div>
                     </div>
                 </div>
 
                 <!-- Column 1: Explore -->
                 <div>
-                    <h4 class="text-white font-semibold text-sm tracking-wider uppercase mb-4 font-display">Explore Directory</h4>
+                    <h4 class="text-white font-semibold text-sm tracking-wider uppercase mb-4 font-display">{{ t('explore_directory') }}</h4>
                     <ul class="space-y-2.5 text-sm">
-                        <li><Link :href="route('explore', { category: 'cooks' })" class="hover:text-white transition-colors">African Cooks & Catering</Link></li>
-                        <li><Link :href="route('explore', { category: 'barbers' })" class="hover:text-white transition-colors">Master Afro Barbers</Link></li>
-                        <li><Link :href="route('explore', { category: 'braiders' })" class="hover:text-white transition-colors">Hair Braiders & Locticians</Link></li>
-                        <li><Link :href="route('explore', { category: 'tailors' })" class="hover:text-white transition-colors">Bespoke African Tailors</Link></li>
-                        <li><Link :href="route('explore', { category: 'logistics' })" class="hover:text-white transition-colors">Relocation & Cargo Movers</Link></li>
-                        <li><Link :href="route('explore', { category: 'carpenters' })" class="hover:text-white transition-colors">Handymen & Carpenters</Link></li>
+                        <li><Link :href="route('explore', { category: 'cooks' })" class="hover:text-white transition-colors">{{ t('footer_cat_cooks') }}</Link></li>
+                        <li><Link :href="route('explore', { category: 'barbers' })" class="hover:text-white transition-colors">{{ t('footer_cat_barbers') }}</Link></li>
+                        <li><Link :href="route('explore', { category: 'braiders' })" class="hover:text-white transition-colors">{{ t('footer_cat_braiders') }}</Link></li>
+                        <li><Link :href="route('explore', { category: 'tailors' })" class="hover:text-white transition-colors">{{ t('footer_cat_tailors') }}</Link></li>
+                        <li><Link :href="route('explore', { category: 'logistics' })" class="hover:text-white transition-colors">{{ t('footer_cat_logistics') }}</Link></li>
+                        <li><Link :href="route('explore', { category: 'carpenters' })" class="hover:text-white transition-colors">{{ t('footer_cat_carpenters') }}</Link></li>
                     </ul>
                 </div>
 
                 <!-- Column 2: Platform -->
                 <div>
-                    <h4 class="text-white font-semibold text-sm tracking-wider uppercase mb-4 font-display">Platform</h4>
+                    <h4 class="text-white font-semibold text-sm tracking-wider uppercase mb-4 font-display">{{ t('footer_platform') }}</h4>
                     <ul class="space-y-2.5 text-sm">
-                        <li><Link :href="route('pricing')" class="hover:text-white transition-colors">Membership & Pricing</Link></li>
-                        <li><Link :href="route('how-it-works')" class="hover:text-white transition-colors">How Payment Protection Works</Link></li>
-                        <li><Link :href="route('artisan.apply')" class="hover:text-brand-teal-300 transition-colors">How to Apply / Get KYC-Vetted</Link></li>
-                        <li v-if="!$page.props.auth?.user"><Link :href="route('register')" class="hover:text-brand-orange-400 transition-colors text-left">Create Free Account</Link></li>
-                        <li v-else><Link :href="route('dashboard')" class="hover:text-brand-orange-400 transition-colors text-left">My Dashboard</Link></li>
-                        <li><a href="#faq" class="hover:text-white transition-colors">Frequently Asked Questions</a></li>
-                        <li><a href="mailto:support@diasporaplug.eu" class="hover:text-white transition-colors">Support & Inquiries</a></li>
+                        <li><Link :href="route('pricing')" class="hover:text-white transition-colors">{{ t('membership_pricing') }}</Link></li>
+                        <li><Link :href="route('how-it-works')" class="hover:text-white transition-colors">{{ t('footer_how_payment_protection') }}</Link></li>
+                        <li><Link :href="route('artisan.apply')" class="hover:text-brand-teal-300 transition-colors">{{ t('footer_how_to_apply') }}</Link></li>
+                        <li v-if="!$page.props.auth?.user"><Link :href="route('register')" class="hover:text-brand-orange-400 transition-colors text-left">{{ t('create_free_account') }}</Link></li>
+                        <li v-else><Link :href="route('dashboard')" class="hover:text-brand-orange-400 transition-colors text-left">{{ t('footer_my_dashboard') }}</Link></li>
+                        <li><a href="#faq" class="hover:text-white transition-colors">{{ t('footer_faq') }}</a></li>
+                        <li><a href="mailto:support@diasporaplug.eu" class="hover:text-white transition-colors">{{ t('footer_support_inquiries') }}</a></li>
                     </ul>
                 </div>
 
                 <!-- Column 3: Legal & Compliance -->
                 <div>
-                    <h4 class="text-white font-semibold text-sm tracking-wider uppercase mb-4 font-display">Trust & Legal</h4>
+                    <h4 class="text-white font-semibold text-sm tracking-wider uppercase mb-4 font-display">{{ t('footer_trust_legal') }}</h4>
                     <ul class="space-y-2.5 text-sm">
-                        <li><Link :href="route('privacy')" class="hover:text-white transition-colors">GDPR Privacy Policy</Link></li>
-                        <li><Link :href="route('terms')" class="hover:text-white transition-colors">Terms of Service</Link></li>
-                        <li><Link :href="route('cookies')" class="hover:text-white transition-colors">Cookie Policy</Link></li>
+                        <li><Link :href="route('privacy')" class="hover:text-white transition-colors">{{ t('footer_privacy_policy') }}</Link></li>
+                        <li><Link :href="route('terms')" class="hover:text-white transition-colors">{{ t('footer_terms') }}</Link></li>
+                        <li><Link :href="route('cookies')" class="hover:text-white transition-colors">{{ t('cookie_policy') }}</Link></li>
                         <li>
                             <button
                                 type="button"
                                 onclick="window.dispatchEvent(new CustomEvent('open-cookie-preferences'))"
                                 class="hover:text-white transition-colors text-left"
                             >
-                                Cookie Preferences
+                                {{ t('footer_cookie_preferences') }}
                             </button>
                         </li>
                         <li>
@@ -152,7 +154,7 @@ const handleQuickJoin = () => {
                                 support@diasporaplug.eu
                             </a>
                         </li>
-                        <li><span class="inline-block px-2 py-0.5 rounded text-[11px] bg-brand-teal-900/50 text-brand-teal-300 border border-brand-teal-700/40 mt-1">EU/UK/Global Coverage</span></li>
+                        <li><span class="inline-block px-2 py-0.5 rounded text-[11px] bg-brand-teal-900/50 text-brand-teal-300 border border-brand-teal-700/40 mt-1">{{ t('footer_coverage') }}</span></li>
                     </ul>
                 </div>
             </div>
@@ -160,14 +162,14 @@ const handleQuickJoin = () => {
             <!-- Bottom Copyright & Currency Notice -->
             <div class="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
                 <div class="flex items-center gap-2">
-                    <span>© 2026 DiasporaPlug EU (`diasporaplug.eu`). All rights reserved.</span>
+                    <span>{{ t('footer_copyright') }}</span>
                 </div>
                 <div class="flex items-center gap-4">
                     <span class="flex items-center gap-1.5 text-slate-400">
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                        <span>Stripe Connect Payment Protection Active</span>
+                        <span>{{ t('footer_stripe_active') }}</span>
                     </span>
-                    <span>Currency: EUR (€)</span>
+                    <span>{{ t('footer_currency_eur') }}</span>
                 </div>
             </div>
         </div>

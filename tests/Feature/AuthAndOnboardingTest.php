@@ -190,4 +190,89 @@ class AuthAndOnboardingTest extends TestCase
         $response->assertSessionHasErrors(['id_doc', 'address_doc']);
         $this->assertEquals('NOT_SUBMITTED', $profile->fresh()->kyc_status);
     }
+
+    public function test_artisan_can_manage_services_schedule_and_payout_account(): void
+    {
+        $category = Category::create([
+            'name' => 'Barbers',
+            'slug' => 'barbers',
+            'starting_price' => 25,
+        ]);
+
+        $artisanUser = User::create([
+            'name' => 'Master Barber',
+            'email' => 'barber.studio@example.com',
+            'password' => 'Password123!',
+            'role' => 'ARTISAN',
+            'preferred_currency' => 'EUR',
+            'email_verified_at' => now(),
+        ]);
+
+        $profile = ArtisanProfile::create([
+            'user_id' => $artisanUser->id,
+            'business_name' => 'Crown Cut Studio',
+            'slug' => 'crown-cut-studio',
+            'city' => 'Paris',
+            'kyc_status' => 'APPROVED',
+        ]);
+
+        $this->actingAs($artisanUser)->get('/artisan/services')->assertStatus(200);
+        $this->actingAs($artisanUser)->post('/artisan/services', [
+            'category_id' => $category->id,
+            'title' => 'Skin Fade & Beard Sculpt',
+            'description' => 'Precision grooming service.',
+            'pricing_type' => 'FIXED',
+            'price_amount' => 35,
+            'duration_minutes' => 45,
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('services', [
+            'artisan_profile_id' => $profile->id,
+            'title' => 'Skin Fade & Beard Sculpt',
+            'price_amount' => 35,
+        ]);
+
+        $this->actingAs($artisanUser)->get('/artisan/schedule')->assertStatus(200);
+        $this->actingAs($artisanUser)->post('/artisan/schedule', [
+            'mode' => 'weekly',
+            'day_of_week' => 1,
+            'start_time' => '09:00',
+            'end_time' => '18:00',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('availability_schedules', [
+            'artisan_profile_id' => $profile->id,
+            'day_of_week' => 1,
+        ]);
+
+        $this->actingAs($artisanUser)->post('/artisan/payout-settings', [
+            'stripe_connect_id' => 'acct_1TestConnectAccount',
+        ])->assertRedirect();
+
+        $this->assertSame('acct_1TestConnectAccount', $profile->fresh()->stripe_connect_id);
+    }
+
+    public function test_unapproved_artisan_cannot_access_studio_modules_before_kyc_approval(): void
+    {
+        $artisanUser = User::create([
+            'name' => 'Pending Artisan',
+            'email' => 'pending.kyc@example.com',
+            'password' => 'Password123!',
+            'role' => 'ARTISAN',
+            'preferred_currency' => 'EUR',
+            'email_verified_at' => now(),
+        ]);
+
+        ArtisanProfile::create([
+            'user_id' => $artisanUser->id,
+            'business_name' => 'Pending Artisan Studio',
+            'slug' => 'pending-artisan-studio',
+            'city' => 'Paris',
+            'kyc_status' => 'PENDING',
+        ]);
+
+        $this->actingAs($artisanUser)->get('/artisan/services')->assertRedirect(route('artisan.dashboard'));
+        $this->actingAs($artisanUser)->get('/artisan/schedule')->assertRedirect(route('artisan.dashboard'));
+        $this->actingAs($artisanUser)->get('/artisan/earnings')->assertRedirect(route('artisan.dashboard'));
+    }
 }
