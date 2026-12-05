@@ -272,6 +272,7 @@ class BookingController extends Controller
                 'platform_fee_amount' => $booking->platform_fee_amount,
                 'total_amount' => $booking->total_amount,
                 'status' => $booking->status,
+                'can_complete' => (int) $booking->client_id === (int) Auth::id() && in_array($booking->status, ['CONFIRMED', 'IN_PROGRESS'], true),
                 'completed_at' => $booking->completed_at ? $booking->completed_at->toFormattedDateString() : null,
                 'service_title' => $booking->service?->title,
                 'artisan' => [

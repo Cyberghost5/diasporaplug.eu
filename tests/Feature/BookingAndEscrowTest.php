@@ -295,6 +295,28 @@ class BookingAndEscrowTest extends TestCase
         $this->assertEquals($booking->subtotal_amount, $release->amount);
     }
 
+    public function test_client_can_confirm_completion_even_without_artisan_payout_account_linked(): void
+    {
+        $this->artisanProfile->update(['stripe_connect_id' => null]);
+
+        $booking = $this->createPaidBooking();
+        $this->escrowService->artisanRespond($booking, 'ACCEPT');
+
+        $response = $this->actingAs($this->client)->post(route('bookings.complete', $booking->booking_reference));
+
+        $response->assertRedirect();
+        $response->assertSessionHas('status');
+
+        $booking->refresh();
+        $this->assertEquals('COMPLETED', $booking->status);
+        $this->assertEquals(1, Transaction::where('booking_id', $booking->id)->where('type', 'ESCROW_RELEASE')->count());
+
+        // Second completion POST is idempotent (no duplicate release row)
+        $this->actingAs($this->client)->post(route('bookings.complete', $booking->booking_reference))
+            ->assertRedirect();
+        $this->assertEquals(1, Transaction::where('booking_id', $booking->id)->where('type', 'ESCROW_RELEASE')->count());
+    }
+
     public function test_client_can_open_dispute_and_freeze_escrow(): void
     {
         $booking = $this->createPaidBooking();

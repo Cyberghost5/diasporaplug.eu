@@ -279,52 +279,55 @@ class EscrowBookingService
     }
 
     /**
-     * Complete service and release funds from escrow.
+     * Complete service and release held escrow funds into the artisan's withdrawable balance.
      */
     public function completeBooking(Booking $booking): Booking
     {
         return DB::transaction(function () use ($booking) {
-            $booking->update([
+            $locked = Booking::with('artisanProfile')
+                ->where('id', $booking->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($locked->status === 'COMPLETED') {
+                return $locked;
+            }
+
+            if (! in_array($locked->status, ['CONFIRMED', 'IN_PROGRESS'], true)) {
+                throw new PaymentGatewayException(__('This booking cannot be marked complete from its current status.'));
+            }
+
+            $locked->update([
                 'status' => 'COMPLETED',
                 'completed_at' => now(),
             ]);
 
-            $origTx = Transaction::where('booking_id', $booking->id)
+            $origTx = Transaction::where('booking_id', $locked->id)
                 ->where('type', 'ESCROW_HOLD')
                 ->latest()
                 ->first();
 
             $gateway = $origTx?->gateway ?: PlatformSetting::getActiveGateway();
 
-            // Release funds through gateway payout/transfer
-            $payoutResult = $this->paymentManager->payoutArtisan(
-                $gateway,
-                [
-                    'stripe_connect_id' => $booking->artisanProfile->stripe_connect_id,
-                    'paystack_recipient_code' => $booking->artisanProfile->paystack_recipient_code,
-                    'bank_account_number' => $booking->artisanProfile->payout_account_number,
-                    'bank_code' => $booking->artisanProfile->payout_bank_code,
-                    'user_id' => $booking->artisanProfile->user_id,
-                ],
-                (float) $booking->subtotal_amount,
-                $booking->currency
-            );
+            $alreadyReleased = Transaction::where('booking_id', $locked->id)
+                ->where('type', 'ESCROW_RELEASE')
+                ->where('status', 'SUCCEEDED')
+                ->exists();
 
-            $transferId = $payoutResult['transfer_id'] ?? ('rel_' . uniqid());
+            if (! $alreadyReleased) {
+                Transaction::create([
+                    'booking_id' => $locked->id,
+                    'artisan_profile_id' => $locked->artisan_profile_id,
+                    'type' => 'ESCROW_RELEASE',
+                    'amount' => $locked->subtotal_amount,
+                    'currency' => $locked->currency,
+                    'gateway' => $gateway,
+                    'gateway_reference' => 'rel_' . uniqid(),
+                    'status' => 'SUCCEEDED',
+                ]);
+            }
 
-            Transaction::create([
-                'booking_id' => $booking->id,
-                'artisan_profile_id' => $booking->artisan_profile_id,
-                'type' => 'ESCROW_RELEASE',
-                'amount' => $booking->subtotal_amount,
-                'currency' => $booking->currency,
-                'gateway' => $gateway,
-                'gateway_reference' => $transferId,
-                'stripe_transfer_id' => $gateway === 'STRIPE' ? $transferId : null,
-                'status' => 'SUCCEEDED',
-            ]);
-
-            return $booking->fresh();
+            return $locked->fresh();
         });
     }
 

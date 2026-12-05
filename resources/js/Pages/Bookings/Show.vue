@@ -32,9 +32,12 @@ const props = defineProps({
     },
 });
 
+const completeModalOpen = ref(false);
 const disputeModalOpen = ref(false);
 const reviewModalOpen = ref(false);
 const hoverRating = ref(0);
+
+const completeForm = useForm({});
 
 const disputeForm = useForm({
     reason: 'Poor Service Quality / Not As Described',
@@ -54,10 +57,16 @@ const ratingLabels = computed(() => [
     t('bk_rating_5'),
 ]);
 
-const completeBooking = () => {
-    if (confirm(t('bk_confirm_complete'))) {
-        useForm({}).post(route('bookings.complete', props.booking.reference));
-    }
+const submitCompleteBooking = () => {
+    completeForm.post(route('bookings.complete', props.booking.reference), {
+        preserveScroll: true,
+        onSuccess: () => {
+            completeModalOpen.value = false;
+        },
+        onError: () => {
+            completeModalOpen.value = false;
+        },
+    });
 };
 
 const submitDispute = () => {
@@ -97,6 +106,22 @@ const startChat = () => {
                 <span>{{ t('bk_back_to_bookings') }}</span>
             </Link>
 
+            <div
+                v-if="$page.props.flash?.status"
+                class="p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-xs font-semibold text-emerald-300 flex items-center gap-2"
+            >
+                <CheckCircle2 class="w-4 h-4 text-emerald-400 shrink-0" />
+                <span>{{ $page.props.flash.status }}</span>
+            </div>
+
+            <div
+                v-if="completeForm.errors.gateway || $page.props.errors?.gateway"
+                class="p-4 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-xs font-semibold text-rose-300 flex items-center gap-2"
+            >
+                <AlertCircle class="w-4 h-4 text-rose-400 shrink-0" />
+                <span>{{ completeForm.errors.gateway || $page.props.errors?.gateway }}</span>
+            </div>
+
             <!-- Status Header Banner -->
             <div class="p-6 sm:p-8 rounded-3xl glass-panel border border-white/10 shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div>
@@ -126,13 +151,14 @@ const startChat = () => {
 
                     <!-- Confirm Service Completed (Releases Escrow) -->
                     <button
-                        v-if="['CONFIRMED', 'IN_PROGRESS'].includes(booking.status)"
+                        v-if="booking.can_complete ?? ['CONFIRMED', 'IN_PROGRESS'].includes(booking.status)"
                         type="button"
-                        @click="completeBooking"
-                        class="px-5 py-3 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 transition-all shadow-lg shadow-emerald-500/25 inline-flex items-center gap-2 whitespace-nowrap shrink-0"
+                        :disabled="completeForm.processing"
+                        @click="completeModalOpen = true"
+                        class="px-5 py-3 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 transition-all shadow-lg shadow-emerald-500/25 inline-flex items-center gap-2 whitespace-nowrap shrink-0 disabled:opacity-50"
                     >
                         <CheckCircle2 class="w-4 h-4 shrink-0" />
-                        <span>{{ t('bk_confirm_completed_btn') }}</span>
+                        <span>{{ completeForm.processing ? t('bk_submitting') : t('bk_confirm_completed_btn') }}</span>
                     </button>
 
                     <!-- Leave Review Button (if Completed and not reviewed) -->
@@ -326,6 +352,41 @@ const startChat = () => {
                             <span class="font-extrabold text-white">€{{ tx.amount }}</span>
                         </div>
                     </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Complete Service Confirmation Modal -->
+        <div v-if="completeModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+            <div class="w-full max-w-md p-6 sm:p-8 rounded-3xl bg-[#0B1117] border border-white/10 shadow-2xl space-y-5">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                        <CheckCircle2 class="w-5 h-5 text-emerald-400" />
+                        <span>{{ t('bk_confirm_completed_btn') }}</span>
+                    </h3>
+                    <button type="button" @click="completeModalOpen = false" class="text-slate-400 hover:text-white"><X class="w-5 h-5" /></button>
+                </div>
+
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    {{ t('bk_confirm_complete') }}
+                </p>
+
+                <div class="flex justify-end gap-3 pt-2">
+                    <button
+                        type="button"
+                        @click="completeModalOpen = false"
+                        class="px-4 py-2 text-xs font-semibold text-slate-400 hover:text-white"
+                    >
+                        {{ t('bk_cancel') }}
+                    </button>
+                    <button
+                        type="button"
+                        @click="submitCompleteBooking"
+                        :disabled="completeForm.processing"
+                        class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 disabled:opacity-50"
+                    >
+                        {{ completeForm.processing ? t('bk_submitting') : t('bk_confirm_completed_btn') }}
+                    </button>
                 </div>
             </div>
         </div>
