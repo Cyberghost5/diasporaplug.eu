@@ -168,6 +168,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         Route::get('/users/{user}', [AdminController::class, 'showUser'])->name('users.show');
         Route::post('/users/{user}/toggle-suspension', [AdminController::class, 'toggleUserSuspension'])->name('users.toggle-suspension');
         Route::post('/users/{user}/toggle-directory', [AdminController::class, 'toggleUserDirectoryVisibility'])->name('users.toggle-directory');
+        Route::post('/users/{user}/subscription', [AdminController::class, 'updateUserSubscription'])->name('users.subscription.update');
         Route::post('/users/{user}/impersonate', [AdminController::class, 'impersonateUser'])->name('users.impersonate');
     });
 

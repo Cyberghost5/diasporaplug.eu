@@ -1,4 +1,5 @@
 <script setup>
+import { computed, ref, watch } from 'vue';
 import { Link, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import UserAvatar from '@/Components/UserAvatar.vue';
@@ -90,6 +91,37 @@ const impersonateUser = () => {
     }
 };
 
+const showTierEditor = ref(false);
+const tierForm = useForm({
+    tier: props.activeSubscription?.tier || 'FREE_ACCESS',
+    plan_interval: props.activeSubscription?.plan_interval || 'MONTHLY',
+    duration_preset: '1_MONTH',
+    custom_expires_at: '',
+});
+
+watch(
+    () => props.activeSubscription,
+    (sub) => {
+        tierForm.tier = sub?.tier || 'FREE_ACCESS';
+        tierForm.plan_interval = sub?.plan_interval || 'MONTHLY';
+    }
+);
+
+const tomorrowDate = computed(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    return d.toISOString().split('T')[0];
+});
+
+const submitMembershipTier = () => {
+    tierForm.post(route('admin.users.subscription.update', props.user.id), {
+        preserveScroll: true,
+        onSuccess: () => {
+            showTierEditor.value = false;
+        },
+    });
+};
+
 const roleLabel = (role) => {
     if (role === 'ADMIN') return t('adm_ushow_role_admin');
     if (role === 'ARTISAN') return t('adm_ushow_role_artisan');
@@ -169,6 +201,13 @@ const statusBadgeClass = (status) => {
                         <span>{{ user.is_suspended ? t('adm_ushow_reactivate_user') : t('adm_ushow_suspend_user') }}</span>
                     </button>
                 </div>
+            </div>
+
+            <div
+                v-if="$page.props.flash?.status"
+                class="p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-xs font-semibold text-emerald-300"
+            >
+                {{ $page.props.flash.status }}
             </div>
 
             <!-- Profile Header Card -->
@@ -304,13 +343,104 @@ const statusBadgeClass = (status) => {
 
             <!-- Subscriptions & Expiration History -->
             <div class="bg-[#070D12] border border-white/10 rounded-3xl overflow-hidden shadow-2xl">
-                <div class="px-6 py-4 border-b border-white/[0.08] flex items-center justify-between">
+                <div class="px-6 py-4 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-2">
                         <Crown class="w-4 h-4 text-brand-orange-400" />
                         <h2 class="text-sm font-black text-white">{{ t('adm_ushow_sub_history') }}</h2>
                     </div>
-                    <span class="text-[11px] text-slate-400">{{ t('adm_ushow_records_count', { count: subscriptions.length }) }}</span>
+                    <div class="flex items-center gap-3">
+                        <span class="text-[11px] text-slate-400">{{ t('adm_ushow_records_count', { count: subscriptions.length }) }}</span>
+                        <button
+                            type="button"
+                            @click="showTierEditor = !showTierEditor"
+                            class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 transition-colors"
+                        >
+                            {{ showTierEditor ? t('adm_ushow_tier_cancel_btn') : t('adm_ushow_tier_edit_btn') }}
+                        </button>
+                    </div>
                 </div>
+
+                <!-- Manual Membership Tier Assignment Panel -->
+                <form
+                    v-if="showTierEditor"
+                    @submit.prevent="submitMembershipTier"
+                    class="px-6 py-5 border-b border-white/[0.08] bg-amber-500/[0.04] space-y-4"
+                >
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                                {{ t('adm_ushow_tier_label') }}
+                            </label>
+                            <select
+                                v-model="tierForm.tier"
+                                class="w-full px-3.5 py-2 rounded-xl bg-[#0B1117] border border-white/15 text-xs text-white font-semibold"
+                            >
+                                <option value="FREE_ACCESS">{{ t('adm_ushow_free_access') }}</option>
+                                <option value="STANDARD_VENDOR">{{ t('adm_ushow_tier_standard') }}</option>
+                                <option value="PRO_BUSINESS">{{ t('adm_ushow_tier_pro') }}</option>
+                            </select>
+                        </div>
+
+                        <div v-if="tierForm.tier !== 'FREE_ACCESS'">
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                                {{ t('adm_ushow_tier_interval') }}
+                            </label>
+                            <select
+                                v-model="tierForm.plan_interval"
+                                class="w-full px-3.5 py-2 rounded-xl bg-[#0B1117] border border-white/15 text-xs text-white font-semibold"
+                            >
+                                <option value="MONTHLY">{{ t('adm_ushow_interval_monthly') }}</option>
+                                <option value="ANNUAL">{{ t('adm_ushow_interval_annual') }}</option>
+                            </select>
+                        </div>
+
+                        <div v-if="tierForm.tier !== 'FREE_ACCESS'">
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                                {{ t('adm_ushow_tier_duration') }}
+                            </label>
+                            <select
+                                v-model="tierForm.duration_preset"
+                                class="w-full px-3.5 py-2 rounded-xl bg-[#0B1117] border border-white/15 text-xs text-white font-semibold"
+                            >
+                                <option value="1_MONTH">{{ t('adm_ushow_dur_1m') }}</option>
+                                <option value="3_MONTHS">{{ t('adm_ushow_dur_3m') }}</option>
+                                <option value="1_YEAR">{{ t('adm_ushow_dur_1y') }}</option>
+                                <option value="LIFETIME">{{ t('adm_ushow_dur_lifetime') }}</option>
+                                <option value="CUSTOM">{{ t('adm_ushow_dur_custom') }}</option>
+                            </select>
+                        </div>
+
+                        <div v-if="tierForm.tier !== 'FREE_ACCESS' && tierForm.duration_preset === 'CUSTOM'">
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                                {{ t('adm_ushow_tier_custom_date') }}
+                            </label>
+                            <input
+                                v-model="tierForm.custom_expires_at"
+                                type="date"
+                                :min="tomorrowDate"
+                                required
+                                class="w-full px-3.5 py-2 rounded-xl bg-[#0B1117] border border-white/15 text-xs text-white [color-scheme:dark]"
+                            />
+                        </div>
+                    </div>
+
+                    <div v-if="tierForm.errors.tier || tierForm.errors.custom_expires_at" class="text-xs text-rose-400">
+                        {{ tierForm.errors.tier || tierForm.errors.custom_expires_at }}
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                        <p class="text-[11px] text-slate-400">
+                            {{ t('adm_ushow_tier_note') }}
+                        </p>
+                        <button
+                            type="submit"
+                            :disabled="tierForm.processing"
+                            class="px-4 py-2 rounded-xl text-xs font-extrabold bg-gradient-to-r from-brand-orange-500 to-amber-500 hover:from-brand-orange-600 text-white shadow-lg shadow-brand-orange-500/20 disabled:opacity-50"
+                        >
+                            {{ tierForm.processing ? t('adm_ushow_tier_saving') : t('adm_ushow_tier_save_btn') }}
+                        </button>
+                    </div>
+                </form>
 
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs">

@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Notifications\ArtisanKycApprovedNotification;
 use App\Notifications\ArtisanKycRejectedNotification;
 use App\Services\AffiliateService;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -842,6 +843,78 @@ class AdminController extends Controller
         }
 
         return $this->toggleArtisanDirectoryVisibility($artisan);
+    }
+
+    /**
+     * Manually update or grant a user's membership subscription tier.
+     */
+    public function updateUserSubscription(Request $request, User $user): RedirectResponse
+    {
+        $validated = $request->validate([
+            'tier' => ['required', Rule::in([
+                Subscription::TIER_FREE_ACCESS,
+                Subscription::TIER_STANDARD_VENDOR,
+                Subscription::TIER_PRO_BUSINESS,
+            ])],
+            'plan_interval' => ['nullable', Rule::in(['MONTHLY', 'ANNUAL'])],
+            'duration_preset' => ['nullable', Rule::in(['1_MONTH', '3_MONTHS', '1_YEAR', 'LIFETIME', 'CUSTOM'])],
+            'custom_expires_at' => ['nullable', 'required_if:duration_preset,CUSTOM', 'date', 'after:now'],
+        ]);
+
+        $tier = $validated['tier'];
+        $interval = $validated['plan_interval'] ?? 'MONTHLY';
+        $preset = $validated['duration_preset'] ?? ($interval === 'ANNUAL' ? '1_YEAR' : '1_MONTH');
+
+        DB::transaction(function () use ($user, $tier, $interval, $preset, $validated) {
+            // Supersede any existing active subscriptions so old periods / billing tokens stop
+            $user->subscriptions()
+                ->where('status', 'ACTIVE')
+                ->update([
+                    'status' => 'CANCELED',
+                    'canceled_at' => now(),
+                ]);
+
+            if ($tier !== Subscription::TIER_FREE_ACCESS) {
+                $periodEnd = match ($preset) {
+                    '3_MONTHS' => now()->addMonths(3),
+                    '1_YEAR' => now()->addYear(),
+                    'LIFETIME' => null,
+                    'CUSTOM' => Carbon::parse($validated['custom_expires_at'])->endOfDay(),
+                    default => now()->addMonth(),
+                };
+
+                Subscription::create([
+                    'user_id' => $user->id,
+                    'tier' => $tier,
+                    'region' => 'EUR',
+                    'gateway' => 'ADMIN_GRANT',
+                    'stripe_subscription_id' => 'adm_' . Str::lower(Str::random(14)),
+                    'stripe_price_id' => strtolower($tier) . '_' . strtolower($interval) . '_admin',
+                    'plan_interval' => $interval,
+                    'status' => 'ACTIVE',
+                    'current_period_start' => now(),
+                    'current_period_end' => $periodEnd,
+                    'next_charge_amount' => null,
+                ]);
+            }
+
+            if ($user->artisanProfile) {
+                $user->artisanProfile->update([
+                    'is_featured' => $tier === Subscription::TIER_PRO_BUSINESS,
+                ]);
+            }
+        });
+
+        Log::info('Admin updated user membership tier', [
+            'admin_id' => Auth::id(),
+            'target_user_id' => $user->id,
+            'tier' => $tier,
+            'interval' => $interval,
+            'duration_preset' => $preset,
+        ]);
+
+        $planName = Subscription::PLANS[$tier]['name'] ?? $tier;
+        return redirect()->back()->with('status', "{$user->name}'s membership updated to {$planName}.");
     }
 
     /**
