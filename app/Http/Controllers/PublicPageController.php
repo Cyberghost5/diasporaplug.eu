@@ -94,7 +94,8 @@ class PublicPageController extends Controller
         $minRating = (float) $request->query('min_rating', 0);
 
         $query = ArtisanProfile::with(['user.subscriptions', 'services.category'])
-            ->publiclyVisible();
+            ->publiclyVisible()
+            ->when(Auth::id(), fn ($q, $viewerId) => $q->where('user_id', '!=', $viewerId));
 
         if ($selectedCategory && $selectedCategory !== 'all') {
             $query->whereHas('services.category', function ($q) use ($selectedCategory) {
@@ -167,6 +168,7 @@ class PublicPageController extends Controller
         $related = ArtisanProfile::with(['user.subscriptions', 'services.category'])
             ->publiclyVisible()
             ->where('id', '!=', $profile->id)
+            ->when($viewer, fn ($q) => $q->where('user_id', '!=', $viewer->id))
             ->limit(3)
             ->get()
             ->map(fn($p) => $this->formatArtisanProfile($p));

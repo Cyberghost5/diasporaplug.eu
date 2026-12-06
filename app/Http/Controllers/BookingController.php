@@ -92,9 +92,16 @@ class BookingController extends Controller
     public function checkout(Request $request, Service $service): Response|RedirectResponse
     {
         $service->load('artisanProfile');
+        $profile = $service->artisanProfile;
+
+        if ((int) $profile->user_id === (int) Auth::id()) {
+            return redirect()->route('artisan.dashboard')->withErrors([
+                'error' => __('You cannot book your own service or storefront.'),
+            ]);
+        }
+
         $qty = max(1, min(50, (int) $request->query('qty', 1)));
         $pricing = $this->escrowService->calculatePricing(Auth::user(), $service, $qty);
-        $profile = $service->artisanProfile;
 
         return Inertia::render('Bookings/Checkout', [
             'service' => [

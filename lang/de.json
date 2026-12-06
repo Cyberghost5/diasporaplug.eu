@@ -75,5 +75,6 @@
     "**:client** left a new verified review for **:service** (Reference: :ref).": "**:client** hat eine neue verifizierte Bewertung für **:service** abgegeben (Referenz: :ref).",
     "**Rating:** :stars (:rating/5)": "**Bewertung:** :stars (:rating/5)",
     "You can publish a public response directly from your Order Management dashboard.": "Sie können direkt in Ihrer Auftragsverwaltung eine öffentliche Antwort veröffentlichen.",
-    "View & Reply to Review": "Bewertung ansehen & antworten"
+    "View & Reply to Review": "Bewertung ansehen & antworten",
+    "You cannot book your own service or storefront.": "Sie können nicht Ihren eigenen Service oder Ihr eigenes Geschäft buchen."
 }

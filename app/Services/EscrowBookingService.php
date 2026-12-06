@@ -90,6 +90,12 @@ class EscrowBookingService
             $service = Service::with('artisanProfile')->findOrFail($data['service_id']);
             $artisan = $service->artisanProfile;
 
+            if ((int) $artisan->user_id === (int) $client->id) {
+                throw ValidationException::withMessages([
+                    'service_id' => __('You cannot book your own service or storefront.'),
+                ]);
+            }
+
             $quantity = max(1, min(50, (int) ($data['quantity'] ?? 1)));
             $pricing = $this->calculatePricing($client, $service, $quantity);
 

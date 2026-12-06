@@ -196,6 +196,7 @@ const modalPricing = computed(() => {
 });
 
 const openBooking = (service) => {
+    if (isOwnStorefront.value) return;
     selectedService.value = service;
     bookingModalOpen.value = true;
     bookingStep.value = 1;
@@ -304,6 +305,7 @@ const isOwnStorefront = computed(() => Boolean(page.props.auth?.user?.id && page
                         <!-- Right: Action Trigger -->
                         <div class="flex items-center gap-3 w-full md:w-auto">
                             <button
+                                v-if="!isOwnStorefront"
                                 type="button"
                                 @click="openBooking(selectedService)"
                                 class="flex-1 md:flex-initial px-6 py-3.5 rounded-2xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 via-orange-500 to-amber-500 hover:from-brand-orange-600 hover:to-orange-500 shadow-xl shadow-brand-orange-500/30 transition-all flex items-center justify-center gap-2"
@@ -311,6 +313,14 @@ const isOwnStorefront = computed(() => Boolean(page.props.auth?.user?.id && page
                                 <Calendar class="w-4 h-4" />
                                 <span>{{ t('ap_book_service') }}</span>
                             </button>
+                            <Link
+                                v-else
+                                :href="route('artisan.services')"
+                                class="flex-1 md:flex-initial px-6 py-3.5 rounded-2xl font-bold text-sm text-white bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 transition-all flex items-center justify-center gap-2"
+                            >
+                                <span>{{ t('art_mod_services_title') }}</span>
+                                <ArrowRight class="w-4 h-4" />
+                            </Link>
                         </div>
                     </div>
                 </div>
@@ -377,6 +387,7 @@ const isOwnStorefront = computed(() => Boolean(page.props.auth?.user?.id && page
                                     </div>
 
                                     <button
+                                        v-if="!isOwnStorefront"
                                         type="button"
                                         @click.stop="openBooking(service)"
                                         class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-brand-orange-500 hover:bg-brand-orange-600 transition-colors flex items-center gap-1.5"
@@ -510,7 +521,7 @@ const isOwnStorefront = computed(() => Boolean(page.props.auth?.user?.id && page
                             </div>
 
                             <!-- CTA Buttons -->
-                            <div class="space-y-3">
+                            <div v-if="!isOwnStorefront" class="space-y-3">
                                 <button
                                     type="button"
                                     @click="openBooking(selectedService)"
@@ -521,7 +532,6 @@ const isOwnStorefront = computed(() => Boolean(page.props.auth?.user?.id && page
                                 </button>
 
                                 <button
-                                    v-if="!isOwnStorefront"
                                     type="button"
                                     @click="contactArtisan"
                                     class="w-full py-3 rounded-2xl font-semibold text-xs text-brand-teal-300 hover:text-white bg-brand-teal-950/40 hover:bg-brand-teal-900/60 border border-brand-teal-700/50 transition-colors flex items-center justify-center gap-2"
@@ -536,6 +546,21 @@ const isOwnStorefront = computed(() => Boolean(page.props.auth?.user?.id && page
                                     class="w-full py-3 rounded-2xl font-semibold text-xs text-slate-300 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition-colors flex items-center justify-center gap-1.5"
                                 >
                                     <span>{{ t('ap_sign_up_member') }}</span>
+                                </Link>
+                            </div>
+                            <div v-else class="space-y-3">
+                                <Link
+                                    :href="route('artisan.services')"
+                                    class="w-full py-3.5 rounded-2xl font-bold text-sm text-white bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 transition-colors flex items-center justify-center gap-2"
+                                >
+                                    <span>{{ t('art_mod_services_title') }}</span>
+                                    <ArrowRight class="w-4 h-4" />
+                                </Link>
+                                <Link
+                                    :href="route('artisan.dashboard')"
+                                    class="w-full py-3 rounded-2xl font-semibold text-xs text-slate-300 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition-colors flex items-center justify-center gap-1.5"
+                                >
+                                    <span>{{ t('dashboard') }}</span>
                                 </Link>
                             </div>
 

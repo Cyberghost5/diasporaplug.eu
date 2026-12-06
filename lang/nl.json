@@ -75,5 +75,6 @@
     "**:client** left a new verified review for **:service** (Reference: :ref).": "**:client** heeft een nieuwe geverifieerde beoordeling geplaatst voor **:service** (Referentie: :ref).",
     "**Rating:** :stars (:rating/5)": "**Beoordeling:** :stars (:rating/5)",
     "You can publish a public response directly from your Order Management dashboard.": "U kunt direct vanuit uw Bestellingenbeheer een openbare reactie plaatsen.",
-    "View & Reply to Review": "Beoordeling bekijken & reageren"
+    "View & Reply to Review": "Beoordeling bekijken & reageren",
+    "You cannot book your own service or storefront.": "U kunt uw eigen dienst of winkel niet boeken."
 }

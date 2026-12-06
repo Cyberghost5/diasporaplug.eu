@@ -225,4 +225,75 @@ class PublicPagesTest extends TestCase
                 'queue_position' => \App\Models\WaitlistEntry::count(),
             ]);
     }
+
+    public function test_artisan_does_not_see_own_profile_on_explore_and_cannot_book_self_but_can_book_other_artisans(): void
+    {
+        \App\Models\PlatformSetting::set('stripe_secret_key', 'sk_test_self_booking_guard_123');
+        \Illuminate\Support\Facades\Http::fake([
+            'https://api.stripe.com/v1/checkout/sessions*' => \Illuminate\Support\Facades\Http::response([
+                'id' => 'cs_other_artisan_001',
+                'url' => 'https://checkout.stripe.com/pay/cs_other_artisan_001',
+            ], 200),
+        ]);
+
+        $ownProfile = \App\Models\ArtisanProfile::where('slug', 'kofi-mensah-chef')->firstOrFail();
+        $ownUser = $ownProfile->user;
+        $ownUser->forceFill(['email_verified_at' => now()])->save();
+        $ownService = $ownProfile->services()->firstOrFail();
+
+        $otherProfile = \App\Models\ArtisanProfile::where('id', '!=', $ownProfile->id)
+            ->publiclyVisible()
+            ->whereHas('services')
+            ->firstOrFail();
+        $otherService = $otherProfile->services()->firstOrFail();
+
+        // 1. Artisan browsing Explore does NOT see own profile, DOES see other artisans
+        $this->actingAs($ownUser)
+            ->get('/explore')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('artisans', fn ($artisans) =>
+                    collect($artisans)->where('id', $ownProfile->id)->isEmpty()
+                    && collect($artisans)->where('id', $otherProfile->id)->isNotEmpty()
+                )
+            );
+
+        // 2. Trying to visit checkout or POST booking for own service is blocked
+        $this->actingAs($ownUser)
+            ->get(route('bookings.checkout', $ownService->id))
+            ->assertRedirect(route('artisan.dashboard'))
+            ->assertSessionHasErrors('error');
+
+        $this->actingAs($ownUser)
+            ->post('/bookings', [
+                'service_id' => $ownService->id,
+                'scheduled_start_at' => now()->addDays(2)->setTime(12, 0)->toDateTimeString(),
+                'service_address' => '10 Rue de Rivoli, Paris',
+            ])
+            ->assertSessionHasErrors('service_id');
+
+        $this->assertDatabaseMissing('bookings', [
+            'client_id' => $ownUser->id,
+            'artisan_profile_id' => $ownProfile->id,
+        ]);
+
+        // 3. Booking ANOTHER artisan works cleanly
+        $this->actingAs($ownUser)
+            ->get(route('bookings.checkout', $otherService->id))
+            ->assertOk();
+
+        $this->actingAs($ownUser)
+            ->post('/bookings', [
+                'service_id' => $otherService->id,
+                'scheduled_start_at' => now()->addDays(2)->setTime(12, 0)->toDateTimeString(),
+                'service_address' => '10 Rue de Rivoli, Paris',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('bookings', [
+            'client_id' => $ownUser->id,
+            'artisan_profile_id' => $otherProfile->id,
+        ]);
+    }
 }
