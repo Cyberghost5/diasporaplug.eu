@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\PaymentGatewayException;
 use App\Models\ArtisanProfile;
 use App\Models\Booking;
 use App\Models\Dispute;
@@ -10,7 +11,14 @@ use App\Models\Service;
 use App\Models\Subscription;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Notifications\BookingAcceptedNotification;
+use App\Notifications\BookingCompletedArtisanNotification;
+use App\Notifications\BookingCompletedClientNotification;
+use App\Notifications\BookingConfirmedClientNotification;
+use App\Notifications\BookingDeclinedNotification;
+use App\Notifications\NewBookingOrderArtisanNotification;
 use App\Services\Payment\PaymentManager;
+use App\Support\SafeNotifier;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -192,7 +200,9 @@ class EscrowBookingService
      */
     public function verifyBookingPayment(Booking $booking, string $verifyIdentifier): bool
     {
-        return DB::transaction(function () use ($booking, $verifyIdentifier) {
+        $newlyConfirmed = false;
+
+        $confirmed = DB::transaction(function () use ($booking, $verifyIdentifier, &$newlyConfirmed) {
             $locked = Booking::where('id', $booking->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->status !== 'PENDING_PAYMENT') {
@@ -240,9 +250,20 @@ class EscrowBookingService
             }
 
             $locked->update(['status' => 'PENDING_ACCEPTANCE']);
+            $newlyConfirmed = true;
 
             return true;
         });
+
+        if ($confirmed && $newlyConfirmed) {
+            $fresh = Booking::with(['client', 'artisanProfile.user', 'service'])->find($booking->id);
+            if ($fresh) {
+                SafeNotifier::send($fresh->client, new BookingConfirmedClientNotification($fresh));
+                SafeNotifier::send($fresh->artisanProfile?->user, new NewBookingOrderArtisanNotification($fresh));
+            }
+        }
+
+        return $confirmed;
     }
 
     /**
@@ -270,47 +291,66 @@ class EscrowBookingService
      */
     public function artisanRespond(Booking $booking, string $action, ?string $proposedStartAt = null): Booking
     {
-        return DB::transaction(function () use ($booking, $action, $proposedStartAt) {
+        $notificationAction = null;
+
+        $updated = DB::transaction(function () use ($booking, $action, $proposedStartAt, &$notificationAction) {
+            $locked = Booking::where('id', $booking->id)->lockForUpdate()->firstOrFail();
+
             if ($action === 'ACCEPT') {
-                $booking->update(['status' => 'CONFIRMED']);
+                if (! in_array($locked->status, ['CONFIRMED', 'COMPLETED', 'CANCELED'], true)) {
+                    $locked->update(['status' => 'CONFIRMED']);
+                    $notificationAction = 'ACCEPT';
+                }
             } elseif ($action === 'DECLINE') {
-                $booking->update(['status' => 'CANCELED']);
+                if ($locked->status !== 'CANCELED' && $locked->status !== 'COMPLETED') {
+                    $locked->update(['status' => 'CANCELED']);
 
-                $origTx = Transaction::where('booking_id', $booking->id)
-                    ->where('type', 'ESCROW_HOLD')
-                    ->latest()
-                    ->first();
+                    $origTx = Transaction::where('booking_id', $locked->id)
+                        ->where('type', 'ESCROW_HOLD')
+                        ->latest()
+                        ->first();
 
-                $gateway = $origTx?->gateway ?: PlatformSetting::getActiveGateway();
+                    $gateway = $origTx?->gateway ?: PlatformSetting::getActiveGateway();
 
-                // Process refund via respective gateway
-                $this->paymentManager->refundPayment(
-                    $gateway,
-                    $origTx?->gateway_reference ?? $booking->booking_reference,
-                    (float) $booking->total_amount,
-                    $booking->currency,
-                    'Artisan declined booking'
-                );
+                    // Process refund via respective gateway
+                    $this->paymentManager->refundPayment(
+                        $gateway,
+                        $origTx?->gateway_reference ?? $locked->booking_reference,
+                        (float) $locked->total_amount,
+                        $locked->currency,
+                        'Artisan declined booking'
+                    );
 
-                Transaction::create([
-                    'booking_id' => $booking->id,
-                    'artisan_profile_id' => $booking->artisan_profile_id,
-                    'type' => 'REFUND',
-                    'amount' => $booking->total_amount,
-                    'currency' => $booking->currency,
-                    'gateway' => $gateway,
-                    'gateway_reference' => 'ref_' . uniqid(),
-                    'status' => 'SUCCEEDED',
-                ]);
+                    Transaction::create([
+                        'booking_id' => $locked->id,
+                        'artisan_profile_id' => $locked->artisan_profile_id,
+                        'type' => 'REFUND',
+                        'amount' => $locked->total_amount,
+                        'currency' => $locked->currency,
+                        'gateway' => $gateway,
+                        'gateway_reference' => 'ref_' . uniqid(),
+                        'status' => 'SUCCEEDED',
+                    ]);
+
+                    $notificationAction = 'DECLINE';
+                }
             } elseif ($action === 'RESCHEDULE' && $proposedStartAt) {
-                $booking->update([
+                $locked->update([
                     'status' => 'RESCHEDULE_REQUESTED',
                     'scheduled_start_at' => Carbon::parse($proposedStartAt),
                 ]);
             }
 
-            return $booking->fresh();
+            return $locked->fresh(['client', 'artisanProfile.user', 'service']);
         });
+
+        if ($notificationAction === 'ACCEPT') {
+            SafeNotifier::send($updated->client, new BookingAcceptedNotification($updated));
+        } elseif ($notificationAction === 'DECLINE') {
+            SafeNotifier::send($updated->client, new BookingDeclinedNotification($updated));
+        }
+
+        return $updated;
     }
 
     /**
@@ -318,7 +358,9 @@ class EscrowBookingService
      */
     public function completeBooking(Booking $booking): Booking
     {
-        return DB::transaction(function () use ($booking) {
+        $newlyCompleted = false;
+
+        $completed = DB::transaction(function () use ($booking, &$newlyCompleted) {
             $locked = Booking::with('artisanProfile')
                 ->where('id', $booking->id)
                 ->lockForUpdate()
@@ -362,8 +404,17 @@ class EscrowBookingService
                 ]);
             }
 
-            return $locked->fresh();
+            $newlyCompleted = true;
+
+            return $locked->fresh(['client', 'artisanProfile.user', 'service']);
         });
+
+        if ($newlyCompleted) {
+            SafeNotifier::send($completed->client, new BookingCompletedClientNotification($completed));
+            SafeNotifier::send($completed->artisanProfile?->user, new BookingCompletedArtisanNotification($completed));
+        }
+
+        return $completed;
     }
 
     /**

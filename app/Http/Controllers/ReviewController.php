@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Booking;
 use App\Models\Review;
+use App\Notifications\ReviewSubmittedArtisanNotification;
+use App\Support\SafeNotifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -17,7 +19,7 @@ class ReviewController extends Controller
     {
         $user = Auth::user();
 
-        $booking = Booking::with('artisanProfile')
+        $booking = Booking::with(['artisanProfile.user', 'service', 'client'])
             ->where('booking_reference', $reference)
             ->where('client_id', $user->id)
             ->firstOrFail();
@@ -58,6 +60,11 @@ class ReviewController extends Controller
                 'average_rating' => round($avgRating, 2),
                 'total_reviews' => $totalCount,
             ]);
+
+            SafeNotifier::send(
+                $artisanProfile->user,
+                new ReviewSubmittedArtisanNotification($review, $booking)
+            );
         }
 
         return redirect()->back()->with('status', 'Thank you! Your verified review has been posted.');
