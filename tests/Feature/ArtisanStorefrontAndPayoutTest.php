@@ -266,4 +266,106 @@ class ArtisanStorefrontAndPayoutTest extends TestCase
             'status' => 'SUCCEEDED',
         ]);
     }
+
+    public function test_artisan_can_configure_flutterwave_eur_sepa_iban_and_withdraw_eur_payout(): void
+    {
+        PlatformSetting::set('flutterwave_secret_key', 'FLWSECK_TEST-eur-payout-123');
+        PlatformSetting::set('active_payment_gateway', 'FLUTTERWAVE');
+
+        Http::fake([
+            'https://api.flutterwave.com/v3/transfers' => Http::response([
+                'status' => 'success',
+                'data' => [
+                    'id' => 778899,
+                    'reference' => 'tr_flw_eur_001',
+                    'amount' => 120,
+                    'currency' => 'EUR',
+                ],
+            ], 200),
+        ]);
+
+        // EU/EUR bank lookup signals manual IBAN entry cleanly
+        $this->actingAs($this->artisanUser)
+            ->getJson(route('artisan.payout.banks', [
+                'gateway' => 'FLUTTERWAVE',
+                'country' => 'EU',
+                'currency' => 'EUR',
+            ]))
+            ->assertOk()
+            ->assertJson([
+                'banks' => [],
+                'manual_iban' => true,
+            ]);
+
+        // Invalid IBAN fails cleanly
+        $this->actingAs($this->artisanUser)
+            ->post(route('artisan.payout.settings'), [
+                'payout_method' => 'FLUTTERWAVE',
+                'bank_country' => 'EU',
+                'bank_currency' => 'EUR',
+                'bank_name' => 'Intesa Sanpaolo',
+                'bank_code' => 'BCITITMMXXX',
+                'account_number' => 'INVALID123',
+                'account_name' => 'Kwame Authentic Grill',
+            ])
+            ->assertSessionHasErrors('account_number');
+
+        // Valid European IBAN & SWIFT/BIC saves normalized details
+        $this->actingAs($this->artisanUser)
+            ->post(route('artisan.payout.settings'), [
+                'payout_method' => 'FLUTTERWAVE',
+                'bank_country' => 'EU',
+                'bank_currency' => 'EUR',
+                'bank_name' => 'Intesa Sanpaolo',
+                'bank_code' => 'bcititmmxxx',
+                'account_number' => 'it60 x054 2811 1010 0000 0123 456',
+                'account_name' => 'Kwame Authentic Grill',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('status');
+
+        $this->artisanProfile->refresh();
+        $this->assertEquals('FLUTTERWAVE', $this->artisanProfile->payout_method);
+        $this->assertEquals('EUR', $this->artisanProfile->payout_currency);
+        $this->assertEquals('IT', $this->artisanProfile->payout_bank_country);
+        $this->assertEquals('BCITITMMXXX', $this->artisanProfile->payout_bank_code);
+        $this->assertEquals('IT60X0542811101000000123456', $this->artisanProfile->payout_account_number);
+
+        Transaction::create([
+            'artisan_profile_id' => $this->artisanProfile->id,
+            'type' => 'ESCROW_RELEASE',
+            'amount' => 120,
+            'currency' => 'EUR',
+            'gateway' => 'FLUTTERWAVE',
+            'status' => 'SUCCEEDED',
+        ]);
+
+        $this->actingAs($this->artisanUser)
+            ->post(route('artisan.payout.request'), [
+                'gateway' => 'FLUTTERWAVE',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('status');
+
+        Http::assertSent(function ($request) {
+            $data = $request->data();
+            return str_contains($request->url(), '/v3/transfers')
+                && ($data['currency'] ?? null) === 'EUR'
+                && ($data['debit_currency'] ?? null) === 'EUR'
+                && ($data['account_bank'] ?? null) === 'BCITITMMXXX'
+                && ($data['account_number'] ?? null) === 'IT60X0542811101000000123456'
+                && ($data['beneficiary_name'] ?? null) === 'Kwame Authentic Grill'
+                && ! empty($data['meta'][0]['SwiftCode']);
+        });
+
+        $this->assertDatabaseHas('transactions', [
+            'artisan_profile_id' => $this->artisanProfile->id,
+            'type' => 'PAYOUT',
+            'gateway' => 'FLUTTERWAVE',
+            'gateway_reference' => '778899',
+            'currency' => 'EUR',
+            'amount' => 120,
+            'status' => 'SUCCEEDED',
+        ]);
+    }
 }

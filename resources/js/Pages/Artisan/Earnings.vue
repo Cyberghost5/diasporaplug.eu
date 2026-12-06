@@ -96,8 +96,26 @@ const selectedMethod = ref(props.payoutSettings?.payout_method || props.activeGa
 const banks = ref([]);
 const loadingBanks = ref(false);
 const banksError = ref('');
-const bankCountry = ref('NG');
-const bankCurrency = ref('NGN');
+
+const countryCurrencyMap = {
+    EU: 'EUR',
+    NG: 'NGN',
+    GH: 'GHS',
+    KE: 'KES',
+    ZA: 'ZAR',
+    GB: 'GBP',
+};
+
+const initialFlwCountry = ['NG', 'GH', 'KE', 'ZA', 'GB'].includes(props.payoutSettings?.payout_bank_country)
+    ? props.payoutSettings.payout_bank_country
+    : 'EU';
+
+const bankCountry = ref(initialFlwCountry);
+const bankCurrency = ref(
+    selectedMethod.value === 'FLUTTERWAVE'
+        ? (countryCurrencyMap[initialFlwCountry] || 'EUR')
+        : (['NGN', 'GHS', 'KES', 'ZAR'].includes(props.payoutSettings?.payout_currency) ? props.payoutSettings.payout_currency : 'NGN')
+);
 const startingExpress = ref(false);
 
 const payoutForm = useForm({
@@ -115,8 +133,11 @@ const bankForm = useForm({
     bank_name: props.payoutSettings?.bank_name || '',
     account_number: props.payoutSettings?.account_number || '',
     account_name: props.payoutSettings?.account_name || '',
-    bank_currency: 'NGN',
+    bank_currency: bankCurrency.value,
+    bank_country: bankCountry.value,
 });
+
+const isFlutterwaveEur = computed(() => selectedMethod.value === 'FLUTTERWAVE' && bankCountry.value === 'EU');
 
 const isDestinationReady = computed(() => {
     if (selectedMethod.value === 'STRIPE') {
@@ -129,7 +150,7 @@ const isDestinationReady = computed(() => {
 });
 
 const fetchBanks = async () => {
-    if (selectedMethod.value === 'STRIPE') {
+    if (selectedMethod.value === 'STRIPE' || isFlutterwaveEur.value) {
         banks.value = [];
         banksError.value = '';
         return;
@@ -161,15 +182,31 @@ const fetchBanks = async () => {
 
 watch(selectedMethod, (val) => {
     payoutForm.gateway = val;
-    if (val !== 'STRIPE') {
-        bankForm.payout_method = val;
+    if (val === 'FLUTTERWAVE') {
+        bankForm.payout_method = 'FLUTTERWAVE';
+        bankCurrency.value = countryCurrencyMap[bankCountry.value] || 'EUR';
+        fetchBanks();
+    } else if (val === 'PAYSTACK') {
+        bankForm.payout_method = 'PAYSTACK';
+        if (!['NGN', 'GHS', 'KES', 'ZAR'].includes(bankCurrency.value)) {
+            bankCurrency.value = 'NGN';
+        }
         fetchBanks();
     }
 });
 
-watch([bankCountry, bankCurrency], () => {
+watch(bankCountry, (val) => {
+    bankForm.bank_country = val;
+    if (selectedMethod.value === 'FLUTTERWAVE') {
+        bankCurrency.value = countryCurrencyMap[val] || 'EUR';
+        bankForm.bank_currency = bankCurrency.value;
+        fetchBanks();
+    }
+});
+
+watch(bankCurrency, () => {
     bankForm.bank_currency = bankCurrency.value;
-    if (selectedMethod.value !== 'STRIPE') {
+    if (selectedMethod.value === 'PAYSTACK') {
         fetchBanks();
     }
 });
@@ -202,7 +239,10 @@ const saveStripeManual = () => {
 
 const saveBankPayout = () => {
     bankForm.payout_method = selectedMethod.value === 'FLUTTERWAVE' ? 'FLUTTERWAVE' : 'PAYSTACK';
-    bankForm.bank_currency = bankCurrency.value;
+    bankForm.bank_country = bankCountry.value;
+    bankForm.bank_currency = selectedMethod.value === 'FLUTTERWAVE'
+        ? (countryCurrencyMap[bankCountry.value] || 'EUR')
+        : bankCurrency.value;
     bankForm.post(route('artisan.payout.settings'));
 };
 
@@ -384,6 +424,14 @@ const requestPayout = () => {
                         <span>{{ t('earn_paystack_recipient_ready', { code: payoutSettings.paystack_recipient_code }) }}</span>
                     </div>
 
+                    <div
+                        v-else-if="isFlutterwaveEur && payoutSettings.has_bank_payout && payoutSettings.payout_currency === 'EUR'"
+                        class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs text-emerald-300 flex items-center gap-2"
+                    >
+                        <CheckCircle2 class="w-4 h-4 flex-shrink-0" />
+                        <span>{{ t('earn_flw_eur_ready', { iban: payoutSettings.account_number }) }}</span>
+                    </div>
+
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div v-if="selectedMethod === 'PAYSTACK'">
                             <label class="block text-[11px] font-semibold text-slate-300 mb-1.5">{{ t('earn_bank_currency_label') }}</label>
@@ -403,49 +451,87 @@ const requestPayout = () => {
                                 v-model="bankCountry"
                                 class="w-full px-4 py-2.5 rounded-xl bg-[#0C131C] border border-white/10 text-white text-xs"
                             >
-                                <option value="NG">Nigeria (NG)</option>
-                                <option value="GH">Ghana (GH)</option>
-                                <option value="KE">Kenya (KE)</option>
-                                <option value="ZA">South Africa (ZA)</option>
-                                <option value="GB">United Kingdom (GB)</option>
+                                <option value="EU">{{ t('earn_flw_eur_sepa_opt') }}</option>
+                                <option value="NG">Nigeria (NGN)</option>
+                                <option value="GH">Ghana (GHS)</option>
+                                <option value="KE">Kenya (KES)</option>
+                                <option value="ZA">South Africa (ZAR)</option>
+                                <option value="GB">United Kingdom (GBP)</option>
                             </select>
                         </div>
 
-                        <div>
-                            <label class="block text-[11px] font-semibold text-slate-300 mb-1.5">{{ t('earn_bank_select_label') }}</label>
-                            <select
-                                v-if="banks.length > 0"
-                                v-model="bankForm.bank_code"
-                                @change="onBankSelectChange"
-                                required
-                                class="w-full px-4 py-2.5 rounded-xl bg-[#0C131C] border border-white/10 text-white text-xs"
-                            >
-                                <option value="">{{ loadingBanks ? t('earn_banks_loading') : t('earn_bank_choose') }}</option>
-                                <option v-for="bank in banks" :key="`${bank.code}-${bank.name}`" :value="bank.code">
-                                    {{ bank.name }} ({{ bank.code }})
-                                </option>
-                            </select>
-                            <input
-                                v-else
-                                v-model="bankForm.bank_code"
-                                type="text"
-                                required
-                                :placeholder="t('earn_bank_code_placeholder')"
-                                class="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white text-xs"
-                            />
-                            <p v-if="banksError" class="text-[11px] text-amber-400 mt-1">{{ banksError }}</p>
-                        </div>
+                        <template v-if="isFlutterwaveEur">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-300 mb-1.5">{{ t('earn_bank_name_label') }}</label>
+                                <input
+                                    v-model="bankForm.bank_name"
+                                    type="text"
+                                    required
+                                    :placeholder="t('earn_bank_name_placeholder')"
+                                    class="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white text-xs"
+                                />
+                            </div>
 
-                        <div>
-                            <label class="block text-[11px] font-semibold text-slate-300 mb-1.5">{{ t('earn_account_number_label') }}</label>
-                            <input
-                                v-model="bankForm.account_number"
-                                type="text"
-                                required
-                                :placeholder="t('earn_account_number_placeholder')"
-                                class="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white text-xs"
-                            />
-                        </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-300 mb-1.5">{{ t('earn_iban_label') }}</label>
+                                <input
+                                    v-model="bankForm.account_number"
+                                    type="text"
+                                    required
+                                    :placeholder="t('earn_iban_placeholder')"
+                                    class="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white text-xs uppercase font-mono"
+                                />
+                            </div>
+
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-300 mb-1.5">{{ t('earn_swift_label') }}</label>
+                                <input
+                                    v-model="bankForm.bank_code"
+                                    type="text"
+                                    required
+                                    :placeholder="t('earn_swift_placeholder')"
+                                    class="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white text-xs uppercase font-mono"
+                                />
+                            </div>
+                        </template>
+
+                        <template v-else>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-300 mb-1.5">{{ t('earn_bank_select_label') }}</label>
+                                <select
+                                    v-if="banks.length > 0"
+                                    v-model="bankForm.bank_code"
+                                    @change="onBankSelectChange"
+                                    required
+                                    class="w-full px-4 py-2.5 rounded-xl bg-[#0C131C] border border-white/10 text-white text-xs"
+                                >
+                                    <option value="">{{ loadingBanks ? t('earn_banks_loading') : t('earn_bank_choose') }}</option>
+                                    <option v-for="bank in banks" :key="`${bank.code}-${bank.name}`" :value="bank.code">
+                                        {{ bank.name }} ({{ bank.code }})
+                                    </option>
+                                </select>
+                                <input
+                                    v-else
+                                    v-model="bankForm.bank_code"
+                                    type="text"
+                                    required
+                                    :placeholder="t('earn_bank_code_placeholder')"
+                                    class="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white text-xs"
+                                />
+                                <p v-if="banksError" class="text-[11px] text-amber-400 mt-1">{{ banksError }}</p>
+                            </div>
+
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-300 mb-1.5">{{ t('earn_account_number_label') }}</label>
+                                <input
+                                    v-model="bankForm.account_number"
+                                    type="text"
+                                    required
+                                    :placeholder="t('earn_account_number_placeholder')"
+                                    class="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white text-xs"
+                                />
+                            </div>
+                        </template>
 
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-300 mb-1.5">{{ t('earn_account_name_label') }}</label>
@@ -459,8 +545,8 @@ const requestPayout = () => {
                         </div>
                     </div>
 
-                    <p v-if="bankForm.errors.account_number || bankForm.errors.bank_code" class="text-[11px] text-rose-400">
-                        {{ bankForm.errors.account_number || bankForm.errors.bank_code }}
+                    <p v-if="bankForm.errors.account_number || bankForm.errors.bank_code || bankForm.errors.bank_name" class="text-[11px] text-rose-400">
+                        {{ bankForm.errors.account_number || bankForm.errors.bank_code || bankForm.errors.bank_name }}
                     </p>
 
                     <button

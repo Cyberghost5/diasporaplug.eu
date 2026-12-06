@@ -43,6 +43,8 @@ class ArtisanProfile extends Model
         'stripe_connect_id',
         'stripe_payouts_enabled',
         'payout_method',
+        'payout_currency',
+        'payout_bank_country',
         'paystack_recipient_code',
         'payout_bank_code',
         'payout_bank_name',

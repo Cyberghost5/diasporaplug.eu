@@ -144,18 +144,37 @@ class FlutterwaveGateway extends AbstractPaymentGateway
             throw new PaymentGatewayException('Artisan bank account details are missing for Flutterwave payout.');
         }
 
+        $targetCurrency = strtoupper($artisanData['payout_currency'] ?? $currency ?: 'EUR');
+        $payload = [
+            'account_bank' => $bankCode,
+            'account_number' => $bankAccount,
+            'amount' => $amount,
+            'narration' => 'DiasporaPlug Artisan Payout Release',
+            'currency' => $targetCurrency,
+            'reference' => 'tr_' . Str::random(18),
+            'debit_currency' => strtoupper($currency ?: 'EUR'),
+        ];
+
+        if ($targetCurrency === 'EUR') {
+            $beneficiaryName = trim((string) ($artisanData['beneficiary_name'] ?? ''));
+            if ($beneficiaryName !== '') {
+                $payload['beneficiary_name'] = $beneficiaryName;
+            }
+            $country = strtoupper((string) ($artisanData['bank_country'] ?? substr((string) $bankAccount, 0, 2) ?: 'FR'));
+            $payload['meta'] = [[
+                'AccountNumber' => $bankAccount,
+                'RoutingNumber' => $bankCode,
+                'SwiftCode' => $bankCode,
+                'BankName' => trim((string) ($artisanData['bank_name'] ?? 'European SEPA Bank')),
+                'BeneficiaryName' => $beneficiaryName ?: 'DiasporaPlug Vendor',
+                'BeneficiaryCountry' => $country,
+            ]];
+        }
+
         try {
             $response = Http::withToken($secretKey)
                 ->acceptJson()
-                ->post("{$this->baseUrl}/transfers", [
-                    'account_bank' => $bankCode,
-                    'account_number' => $bankAccount,
-                    'amount' => $amount,
-                    'narration' => 'DiasporaPlug Artisan Payout Release',
-                    'currency' => $currency,
-                    'reference' => 'tr_' . Str::random(18),
-                    'debit_currency' => $currency,
-                ]);
+                ->post("{$this->baseUrl}/transfers", $payload);
         } catch (\Throwable $e) {
             throw new PaymentGatewayException('Unable to connect to Flutterwave for payout: ' . $e->getMessage(), 0, $e);
         }
@@ -179,8 +198,12 @@ class FlutterwaveGateway extends AbstractPaymentGateway
      */
     public function listBanks(string $countryCode = 'NG'): array
     {
-        $secretKey = $this->requireSecretKey('flutterwave_secret_key', config('services.flutterwave.secret_key'), 'Flutterwave');
         $country = strtoupper(substr(trim($countryCode), 0, 2) ?: 'NG');
+        if ($country === 'EU') {
+            return [];
+        }
+
+        $secretKey = $this->requireSecretKey('flutterwave_secret_key', config('services.flutterwave.secret_key'), 'Flutterwave');
 
         try {
             $response = Http::withToken($secretKey)
