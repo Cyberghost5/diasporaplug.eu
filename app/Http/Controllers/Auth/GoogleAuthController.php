@@ -39,6 +39,7 @@ class GoogleAuthController extends Controller
         session([
             'google_oauth_role' => $role,
             'google_oauth_business_name' => $request->query('business_name'),
+            'google_oauth_country' => $request->query('country'),
             'google_oauth_city' => $request->query('city'),
             'google_oauth_preferred_locale' => $validLocale,
         ]);
@@ -91,7 +92,10 @@ class GoogleAuthController extends Controller
         } else {
             $role = session('google_oauth_role') === 'ARTISAN' ? 'ARTISAN' : 'CLIENT';
             $businessName = session('google_oauth_business_name');
-            $city = session('google_oauth_city') ?: 'Paris';
+            $location = LocaleService::resolveArtisanRegistrationLocation(
+                session('google_oauth_country'),
+                session('google_oauth_city'),
+            );
             $sessionPreferredLocale = session('google_oauth_preferred_locale');
 
             $user = User::create([
@@ -103,7 +107,7 @@ class GoogleAuthController extends Controller
                 'oauth_id' => $googleUser->getId(),
                 'role' => $role,
                 'preferred_currency' => 'EUR',
-                'preferred_locale' => $sessionPreferredLocale ?? LocaleService::localeForCity($city) ?? LocaleService::resolve($request)['locale'],
+                'preferred_locale' => $sessionPreferredLocale ?? $location['locale'] ?? LocaleService::resolve($request)['locale'],
                 'avatar_url' => $googleUser->getAvatar() ?: null,
             ]);
 
@@ -119,9 +123,9 @@ class GoogleAuthController extends Controller
                     'user_id' => $user->id,
                     'business_name' => $resolvedBusinessName,
                     'slug' => Str::slug($resolvedBusinessName) . '-' . Str::random(5),
-                    'city' => $city,
-                    'country' => $city === 'London' ? 'United Kingdom' : ($city === 'Berlin' ? 'Germany' : 'France'),
-                    'country_code' => $city === 'London' ? 'GB' : ($city === 'Berlin' ? 'DE' : 'FR'),
+                    'city' => $location['city'],
+                    'country' => $location['country'],
+                    'country_code' => $location['country_code'],
                     'currency' => 'EUR',
                     'kyc_status' => 'NOT_SUBMITTED',
                 ]);
@@ -135,6 +139,7 @@ class GoogleAuthController extends Controller
         session()->forget([
             'google_oauth_role',
             'google_oauth_business_name',
+            'google_oauth_country',
             'google_oauth_city',
             'google_oauth_preferred_locale',
         ]);

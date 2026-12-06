@@ -40,13 +40,15 @@ class RegisteredUserController extends Controller
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
             'preferred_locale' => 'nullable|in:' . implode(',', array_keys(LocaleService::SUPPORTED_LOCALES)),
             'business_name' => 'nullable|string|max:150',
+            'country' => 'nullable|string|max:100',
             'city' => 'nullable|string|max:100',
         ]);
 
         $role = $request->role === 'ARTISAN' ? 'ARTISAN' : 'CLIENT';
+        $location = LocaleService::resolveArtisanRegistrationLocation($request->country, $request->city);
         $resolvedLocale = $request->filled('preferred_locale')
             ? strtolower($request->preferred_locale)
-            : (LocaleService::localeForCity($request->city) ?? LocaleService::resolve($request)['locale']);
+            : ($location['locale'] ?? LocaleService::resolve($request)['locale']);
 
         $user = User::create([
             'name' => $request->name,
@@ -67,15 +69,14 @@ class RegisteredUserController extends Controller
         // If Artisan, create initial artisan_profile record
         if ($user->isArtisan()) {
             $businessName = $request->business_name ?: $request->name . ' Services';
-            $city = $request->city ?: 'Paris';
 
             ArtisanProfile::create([
                 'user_id' => $user->id,
                 'business_name' => $businessName,
                 'slug' => Str::slug($businessName) . '-' . Str::random(5),
-                'city' => $city,
-                'country' => $city === 'London' ? 'United Kingdom' : ($city === 'Berlin' ? 'Germany' : 'France'),
-                'country_code' => $city === 'London' ? 'GB' : ($city === 'Berlin' ? 'DE' : 'FR'),
+                'city' => $location['city'],
+                'country' => $location['country'],
+                'country_code' => $location['country_code'],
                 'currency' => 'EUR',
                 'kyc_status' => 'NOT_SUBMITTED',
                 'is_active' => false,

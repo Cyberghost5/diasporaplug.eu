@@ -74,6 +74,31 @@ class AuthAndOnboardingTest extends TestCase
         $this->assertEquals('NOT_SUBMITTED', $profile->kyc_status);
     }
 
+    public function test_artisan_can_register_with_free_text_country_of_operation(): void
+    {
+        $response = $this->post('/register', [
+            'role' => 'ARTISAN',
+            'name' => 'Kemi Oluwole',
+            'email' => 'kemi@example.com',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+            'business_name' => 'Kemi Braiding Lounge',
+            'country' => 'Netherlands',
+            'preferred_currency' => 'EUR',
+        ]);
+
+        $this->assertAuthenticated();
+        $response->assertRedirect(route('artisan.onboarding', absolute: false));
+
+        $user = User::where('email', 'kemi@example.com')->firstOrFail();
+        $profile = $user->artisanProfile;
+
+        $this->assertNotNull($profile);
+        $this->assertEquals('Netherlands', $profile->country);
+        $this->assertEquals('NL', $profile->country_code);
+        $this->assertEquals('', $profile->city);
+    }
+
     public function test_waitlist_discount_is_auto_linked_upon_registration(): void
     {
         // 1. Simulate waitlist signup

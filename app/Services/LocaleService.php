@@ -169,6 +169,161 @@ class LocaleService
         return null;
     }
 
+    /**
+     * Map normalized country names (in English and major European languages) to ISO-3166 alpha-2 codes.
+     */
+    public const COUNTRY_NAME_TO_CODE = [
+        'france' => 'FR',
+        'frankreich' => 'FR',
+        'frankrijk' => 'FR',
+        'francia' => 'FR',
+        'frança' => 'FR',
+        'germany' => 'DE',
+        'deutschland' => 'DE',
+        'allemagne' => 'DE',
+        'duitsland' => 'DE',
+        'alemania' => 'DE',
+        'alemanha' => 'DE',
+        'germania' => 'DE',
+        'netherlands' => 'NL',
+        'the netherlands' => 'NL',
+        'holland' => 'NL',
+        'nederland' => 'NL',
+        'pays-bas' => 'NL',
+        'pays bas' => 'NL',
+        'niederlande' => 'NL',
+        'países bajos' => 'NL',
+        'paises bajos' => 'NL',
+        'países baixos' => 'NL',
+        'paises baixos' => 'NL',
+        'paesi bassi' => 'NL',
+        'belgium' => 'BE',
+        'belgique' => 'BE',
+        'belgien' => 'BE',
+        'belgië' => 'BE',
+        'belgie' => 'BE',
+        'bélgica' => 'BE',
+        'belgica' => 'BE',
+        'belgio' => 'BE',
+        'united kingdom' => 'GB',
+        'uk' => 'GB',
+        'great britain' => 'GB',
+        'england' => 'GB',
+        'scotland' => 'GB',
+        'wales' => 'GB',
+        'royaume-uni' => 'GB',
+        'royaume uni' => 'GB',
+        'vereinigtes königreich' => 'GB',
+        'vereinigtes konigreich' => 'GB',
+        'verenigd koninkrijk' => 'GB',
+        'reino unido' => 'GB',
+        'regno unito' => 'GB',
+        'ireland' => 'IE',
+        'irlande' => 'IE',
+        'irland' => 'IE',
+        'ierland' => 'IE',
+        'irlanda' => 'IE',
+        'spain' => 'ES',
+        'españa' => 'ES',
+        'espana' => 'ES',
+        'espagne' => 'ES',
+        'spanien' => 'ES',
+        'spanje' => 'ES',
+        'espanha' => 'ES',
+        'spagna' => 'ES',
+        'portugal' => 'PT',
+        'portogallo' => 'PT',
+        'italy' => 'IT',
+        'italia' => 'IT',
+        'italie' => 'IT',
+        'italien' => 'IT',
+        'italië' => 'IT',
+        'itália' => 'IT',
+        'austria' => 'AT',
+        'österreich' => 'AT',
+        'osterreich' => 'AT',
+        'autriche' => 'AT',
+        'oostenrijk' => 'AT',
+        'áustria' => 'AT',
+        'switzerland' => 'CH',
+        'schweiz' => 'CH',
+        'suisse' => 'CH',
+        'zwitserland' => 'CH',
+        'suiza' => 'CH',
+        'suíça' => 'CH',
+        'svizzera' => 'CH',
+        'luxembourg' => 'LU',
+        'luxemburg' => 'LU',
+        'luxemburgo' => 'LU',
+        'lussemburgo' => 'LU',
+        'sweden' => 'SE',
+        'poland' => 'PL',
+        'denmark' => 'DK',
+        'norway' => 'NO',
+        'finland' => 'FI',
+        'greece' => 'GR',
+        'nigeria' => 'NG',
+        'ghana' => 'GH',
+    ];
+
+    public static function countryCodeForName(?string $country): ?string
+    {
+        if (empty($country)) {
+            return null;
+        }
+
+        $normalized = mb_strtolower(trim($country));
+
+        return self::COUNTRY_NAME_TO_CODE[$normalized] ?? null;
+    }
+
+    public static function localeForCountry(?string $country): ?string
+    {
+        $code = self::countryCodeForName($country);
+
+        return $code ? (self::COUNTRY_TO_LOCALE[$code] ?? null) : null;
+    }
+
+    /**
+     * Resolve initial artisan country, country_code, city, and suggested locale from registration inputs.
+     *
+     * @return array{country: string, country_code: string, city: string, locale: ?string}
+     */
+    public static function resolveArtisanRegistrationLocation(?string $country, ?string $city): array
+    {
+        $cleanCountry = trim((string) $country);
+        $cleanCity = trim((string) $city);
+
+        if ($cleanCountry !== '') {
+            $code = self::countryCodeForName($cleanCountry) ?? 'FR';
+
+            return [
+                'country' => $cleanCountry,
+                'country_code' => $code,
+                'city' => $cleanCity,
+                'locale' => self::COUNTRY_TO_LOCALE[$code] ?? null,
+            ];
+        }
+
+        $fallbackCity = $cleanCity !== '' ? $cleanCity : 'Paris';
+        $mappedCountry = match ($fallbackCity) {
+            'London' => 'United Kingdom',
+            'Dublin' => 'Ireland',
+            'Berlin', 'Frankfurt' => 'Germany',
+            'Amsterdam' => 'Netherlands',
+            'Brussels' => 'Belgium',
+            default => 'France',
+        };
+        $code = self::countryCodeForName($mappedCountry) ?? 'FR';
+
+        return [
+            'country' => $mappedCountry,
+            'country_code' => $code,
+            'city' => $fallbackCity,
+            'locale' => self::localeForCity($fallbackCity),
+        ];
+    }
+
     public static function localeForCity(?string $city): ?string
     {
         if (empty($city)) {

@@ -22,14 +22,32 @@ const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.loc
 const { currentLocale, localeMeta, t } = useLocale();
 const manuallyPickedLocale = ref(false);
 
-const CITY_TO_LOCALE = {
-    Paris: 'fr',
-    Brussels: 'fr',
-    Berlin: 'de',
-    Frankfurt: 'de',
-    Amsterdam: 'nl',
-    London: 'en',
-    Dublin: 'en',
+const COUNTRY_TO_LOCALE = {
+    france: 'fr',
+    frankreich: 'fr',
+    frankrijk: 'fr',
+    francia: 'fr',
+    frança: 'fr',
+    belgium: 'fr',
+    belgique: 'fr',
+    luxembourg: 'fr',
+    germany: 'de',
+    deutschland: 'de',
+    allemagne: 'de',
+    austria: 'de',
+    switzerland: 'de',
+    netherlands: 'nl',
+    nederland: 'nl',
+    holland: 'nl',
+    spain: 'es',
+    españa: 'es',
+    espana: 'es',
+    portugal: 'pt',
+    italy: 'it',
+    italia: 'it',
+    'united kingdom': 'en',
+    uk: 'en',
+    ireland: 'en',
 };
 
 const form = useForm({
@@ -41,15 +59,16 @@ const form = useForm({
     preferred_currency: 'EUR',
     preferred_locale: currentLocale.value || 'en',
     business_name: '',
-    city: 'Paris',
+    country: '',
     terms: false,
 });
 
 watch(
-    () => form.city,
-    (newCity) => {
-        if (!manuallyPickedLocale.value && form.role === 'ARTISAN' && CITY_TO_LOCALE[newCity]) {
-            form.preferred_locale = CITY_TO_LOCALE[newCity];
+    () => form.country,
+    (newCountry) => {
+        const matched = COUNTRY_TO_LOCALE[String(newCountry || '').trim().toLowerCase()];
+        if (!manuallyPickedLocale.value && form.role === 'ARTISAN' && matched) {
+            form.preferred_locale = matched;
         }
     }
 );
@@ -69,7 +88,7 @@ const googleSignupUrl = () => {
     }
     if (form.role === 'ARTISAN') {
         if (form.business_name) params.set('business_name', form.business_name);
-        if (form.city) params.set('city', form.city);
+        if (form.country) params.set('country', form.country);
     }
     return `${route('auth.google.redirect')}?${params.toString()}`;
 };
@@ -172,7 +191,7 @@ const googleSignupUrl = () => {
                 <InputError class="mt-1 text-xs text-rose-400" :message="form.errors.name" />
             </div>
 
-            <!-- Artisan Specific Fields: Business Name & City -->
+            <!-- Artisan Specific Fields: Business Name & Country -->
             <template v-if="form.role === 'ARTISAN'">
                 <div>
                     <label for="business_name" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
@@ -193,26 +212,22 @@ const googleSignupUrl = () => {
                 </div>
 
                 <div>
-                    <label for="city" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                        {{ t('operating_city') }}
+                    <label for="country" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+                        {{ t('register_country_label') }}
                     </label>
                     <div class="relative">
                         <MapPin class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                        <select
-                            id="city"
-                            v-model="form.city"
-                            class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#111A22] border border-white/10 text-white text-sm focus:border-brand-teal-500 focus:ring-1 focus:ring-brand-teal-500"
-                        >
-                            <option value="Paris">{{ t('city_paris_france') }}</option>
-                            <option value="London">{{ t('city_london_uk') }}</option>
-                            <option value="Berlin">{{ t('city_berlin_germany') }}</option>
-                            <option value="Amsterdam">{{ t('city_amsterdam_netherlands') }}</option>
-                            <option value="Brussels">{{ t('city_brussels_belgium') }}</option>
-                            <option value="Frankfurt">{{ t('city_frankfurt_germany') }}</option>
-                            <option value="Dublin">{{ t('city_dublin_ireland') }}</option>
-                            <option value="Other">{{ t('city_other') }}</option>
-                        </select>
+                        <input
+                            id="country"
+                            type="text"
+                            v-model="form.country"
+                            required
+                            autocomplete="country-name"
+                            :placeholder="t('register_country_placeholder')"
+                            class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-slate-400 text-sm focus:border-brand-teal-500 focus:ring-1 focus:ring-brand-teal-500"
+                        />
                     </div>
+                    <InputError class="mt-1 text-xs text-rose-400" :message="form.errors.country" />
                 </div>
             </template>
 
