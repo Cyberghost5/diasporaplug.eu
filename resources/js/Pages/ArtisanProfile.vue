@@ -213,6 +213,7 @@ const contactArtisan = () => {
     });
 };
 const page = usePage();
+const isOwnStorefront = computed(() => Boolean(page.props.auth?.user?.id && page.props.auth.user.id === props.artisan.user_id));
 </script>
 
 <template>
@@ -520,6 +521,7 @@ const page = usePage();
                                 </button>
 
                                 <button
+                                    v-if="!isOwnStorefront"
                                     type="button"
                                     @click="contactArtisan"
                                     class="w-full py-3 rounded-2xl font-semibold text-xs text-brand-teal-300 hover:text-white bg-brand-teal-950/40 hover:bg-brand-teal-900/60 border border-brand-teal-700/50 transition-colors flex items-center justify-center gap-2"

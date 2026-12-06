@@ -285,6 +285,7 @@ class PublicPageController extends Controller
 
         $data = [
             'id' => $p->id,
+            'user_id' => $p->user_id,
             'uuid' => $p->user?->uuid ?? 'art-' . $p->id,
             'slug' => $p->slug,
             'business_name' => $p->business_name,

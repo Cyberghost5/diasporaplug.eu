@@ -60,12 +60,15 @@ class PublicPagesTest extends TestCase
     {
         \App\Models\PlatformSetting::set('client_booking_fee_percent', '12');
 
+        $profile = \App\Models\ArtisanProfile::where('slug', 'kofi-mensah-chef')->firstOrFail();
+
         $response = $this->get('/artisans/kofi-mensah-chef');
 
         $response->assertStatus(200);
         $response->assertInertia(fn (Assert $page) => $page
             ->component('ArtisanProfile')
             ->has('artisan')
+            ->where('artisan.user_id', $profile->user_id)
             ->has('reviews')
             ->where('clientBookingFeePercent', 12)
             ->where('isBookingFeeWaived', false)
