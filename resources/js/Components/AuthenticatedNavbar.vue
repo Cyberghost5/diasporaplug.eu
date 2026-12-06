@@ -173,6 +173,13 @@ const dashboardHref = computed(() => {
 
                                 <template #content>
                                     <div class="p-1 bg-[#0B1117] border border-white/10 rounded-2xl shadow-2xl">
+                                        <DropdownLink
+                                            v-if="user.role === 'ARTISAN'"
+                                            :href="route('artisan.business.edit')"
+                                            class="text-xs text-brand-teal-300 hover:text-white rounded-xl whitespace-nowrap"
+                                        >
+                                            {{ t('edit_business_page') }}
+                                        </DropdownLink>
                                         <DropdownLink :href="route('profile.edit')" class="text-xs text-slate-300 hover:text-white rounded-xl whitespace-nowrap">
                                             {{ t('profile_settings') }}
                                         </DropdownLink>
@@ -255,6 +262,14 @@ const dashboardHref = computed(() => {
                     class="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-200 hover:bg-white/[0.05]"
                 >
                     {{ t('membership_pricing') }}
+                </Link>
+                <Link
+                    v-if="user.role === 'ARTISAN'"
+                    :href="route('artisan.business.edit')"
+                    @click="showingNavigationDropdown = false"
+                    class="block px-3 py-2 rounded-xl text-sm font-semibold text-brand-teal-300 hover:bg-white/[0.05]"
+                >
+                    {{ t('edit_business_page') }}
                 </Link>
                 <Link
                     :href="route('profile.edit')"

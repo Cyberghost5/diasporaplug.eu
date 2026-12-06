@@ -20,6 +20,7 @@ use App\Services\Payment\StripeGateway;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -196,6 +197,155 @@ class ArtisanController extends Controller
         }
 
         return redirect()->route('artisan.dashboard')->with('status', __('KYC documents successfully uploaded and queued for Super Admin review!'));
+    }
+
+    /**
+     * Edit Business Page: manage brand name, bio, logo, background cover, location, country & operations.
+     */
+    public function editBusiness(): Response|RedirectResponse
+    {
+        $user = Auth::user();
+        if (! $user?->isArtisan()) {
+            return redirect()->route('dashboard');
+        }
+
+        $profile = $user->artisanProfile;
+        if (! $profile) {
+            return redirect()->route('artisan.onboarding');
+        }
+
+        return Inertia::render('Artisan/EditBusiness', [
+            'profile' => [
+                'id' => $profile->id,
+                'slug' => $profile->slug,
+                'business_name' => $profile->business_name,
+                'business_type' => $profile->business_type ?? 'MOBILE_ARTISAN',
+                'bio' => $profile->bio ?? '',
+                'city' => $profile->city ?? '',
+                'country' => $profile->country ?? 'France',
+                'country_code' => $profile->country_code ?? 'FR',
+                'address_line' => $profile->address_line ?? '',
+                'offers_pickup' => (bool) $profile->offers_pickup,
+                'offers_delivery' => (bool) $profile->offers_delivery,
+                'service_radius_km' => (int) ($profile->service_radius_km ?? 25),
+                'hourly_rate' => (int) ($profile->hourly_rate ?? 35),
+                'member_discount_rate' => (int) ($profile->member_discount_rate ?? 30),
+                'currency' => $profile->currency ?? 'EUR',
+                'response_time' => $profile->response_time ?? '< 30 mins',
+                'years_active' => (int) ($profile->years_active ?? 1),
+                'languages' => $profile->languages ?? ['English'],
+                'cover_image' => $profile->cover_image,
+                'avatar_url' => $user->avatar_url,
+                'kyc_status' => $profile->kyc_status,
+                'is_active' => (bool) $profile->is_active,
+            ],
+        ]);
+    }
+
+    /**
+     * Save changes from the Artisan Edit Business Page.
+     */
+    public function updateBusiness(Request $request): RedirectResponse
+    {
+        $user = Auth::user();
+        if (! $user?->isArtisan() || ! $user->artisanProfile) {
+            return redirect()->route('dashboard');
+        }
+
+        $profile = $user->artisanProfile;
+
+        $validated = $request->validate([
+            'business_name' => 'required|string|max:150',
+            'business_type' => 'required|in:MOBILE_ARTISAN,PHYSICAL_STORE,HYBRID',
+            'bio' => 'required|string|max:1500',
+            'city' => 'required|string|max:100',
+            'country' => 'required|string|max:100',
+            'country_code' => 'nullable|string|size:2',
+            'address_line' => [
+                Rule::requiredIf(fn () => in_array($request->input('business_type'), ['PHYSICAL_STORE', 'HYBRID'], true)),
+                'nullable',
+                'string',
+                'max:255',
+            ],
+            'offers_pickup' => 'nullable|boolean',
+            'offers_delivery' => 'nullable|boolean',
+            'service_radius_km' => 'nullable|integer|min:1|max:500',
+            'hourly_rate' => 'required|integer|min:5|max:5000',
+            'years_active' => 'nullable|integer|min:0|max:80',
+            'response_time' => 'nullable|string|max:50',
+            'languages' => 'nullable',
+            'avatar' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:4096',
+            'remove_avatar' => 'nullable|boolean',
+            'cover_image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
+            'remove_cover' => 'nullable|boolean',
+        ]);
+
+        $rawLanguages = $request->input('languages', []);
+        if (is_string($rawLanguages)) {
+            $rawLanguages = explode(',', $rawLanguages);
+        }
+        $languages = collect(is_array($rawLanguages) ? $rawLanguages : [])
+            ->map(fn ($lang) => trim((string) $lang))
+            ->filter()
+            ->unique()
+            ->take(10)
+            ->values()
+            ->all();
+
+        $businessType = $validated['business_type'];
+        $isPhysical = in_array($businessType, ['PHYSICAL_STORE', 'HYBRID'], true);
+        $countryCode = strtoupper(trim((string) ($validated['country_code'] ?? '')));
+
+        $coverPath = $profile->cover_image;
+        if ($request->boolean('remove_cover')) {
+            $this->deleteStoredCover($profile);
+            $coverPath = null;
+        } elseif ($request->hasFile('cover_image')) {
+            $coverPath = $this->storeCoverUpload($profile, $request->file('cover_image'));
+        }
+
+        $profile->update([
+            'business_name' => trim($validated['business_name']),
+            'business_type' => $businessType,
+            'bio' => trim($validated['bio']),
+            'city' => trim($validated['city']),
+            'country' => trim($validated['country']),
+            'country_code' => $countryCode !== '' ? $countryCode : $profile->country_code,
+            'address_line' => $request->filled('address_line') ? trim((string) $validated['address_line']) : null,
+            'offers_pickup' => $isPhysical ? $request->boolean('offers_pickup', true) : false,
+            'offers_delivery' => $request->boolean('offers_delivery', true),
+            'service_radius_km' => (int) ($validated['service_radius_km'] ?? $profile->service_radius_km ?? 25),
+            'hourly_rate' => (int) $validated['hourly_rate'],
+            'member_discount_rate' => (int) round($validated['hourly_rate'] * 0.85),
+            'years_active' => (int) ($validated['years_active'] ?? $profile->years_active ?? 1),
+            'response_time' => trim((string) ($validated['response_time'] ?? $profile->response_time ?? '< 30 mins')),
+            'languages' => ! empty($languages) ? $languages : ['English'],
+            'cover_image' => $coverPath,
+        ]);
+
+        if ($request->boolean('remove_avatar')) {
+            $user->removeAvatar();
+        } elseif ($request->hasFile('avatar')) {
+            $user->updateAvatarFromUpload($request->file('avatar'));
+        }
+
+        return redirect()->route('artisan.business.edit')->with('status', __('Business page details updated!'));
+    }
+
+    protected function deleteStoredCover(ArtisanProfile $profile): void
+    {
+        if ($profile->cover_image && str_starts_with($profile->cover_image, '/storage/storefronts/')) {
+            $oldPath = str_replace('/storage/', '', $profile->cover_image);
+            Storage::disk('public')->delete($oldPath);
+        }
+    }
+
+    protected function storeCoverUpload(ArtisanProfile $profile, UploadedFile $file): string
+    {
+        $this->deleteStoredCover($profile);
+        $path = $file->store('storefronts', 'public');
+
+        return '/storage/' . $path;
     }
 
     /**
@@ -759,13 +909,9 @@ class ArtisanController extends Controller
             'cover_image' => 'required|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
 
-        if ($profile->cover_image && str_starts_with($profile->cover_image, '/storage/storefronts/')) {
-            $oldPath = str_replace('/storage/', '', $profile->cover_image);
-            Storage::disk('public')->delete($oldPath);
-        }
-
-        $path = $validated['cover_image']->store('storefronts', 'public');
-        $profile->update(['cover_image' => '/storage/' . $path]);
+        $profile->update([
+            'cover_image' => $this->storeCoverUpload($profile, $validated['cover_image']),
+        ]);
 
         return redirect()->back()->with('status', __('Storefront cover photo updated!'));
     }
@@ -780,11 +926,7 @@ class ArtisanController extends Controller
             return redirect()->route('dashboard');
         }
 
-        if ($profile->cover_image && str_starts_with($profile->cover_image, '/storage/storefronts/')) {
-            $oldPath = str_replace('/storage/', '', $profile->cover_image);
-            Storage::disk('public')->delete($oldPath);
-        }
-
+        $this->deleteStoredCover($profile);
         $profile->update(['cover_image' => null]);
 
         return redirect()->back()->with('status', __('Storefront cover photo removed.'));

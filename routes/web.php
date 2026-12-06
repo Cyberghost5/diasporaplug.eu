@@ -109,6 +109,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/artisan/onboarding', [ArtisanController::class, 'onboarding'])->name('artisan.onboarding');
     Route::post('/artisan/kyc', [ArtisanController::class, 'submitKyc'])->name('artisan.kyc.submit');
     Route::get('/artisan/dashboard', [ArtisanController::class, 'dashboard'])->name('artisan.dashboard');
+    Route::get('/artisan/business', [ArtisanController::class, 'editBusiness'])->name('artisan.business.edit');
+    Route::post('/artisan/business', [ArtisanController::class, 'updateBusiness'])->name('artisan.business.update');
     Route::get('/artisan/services', [ArtisanController::class, 'services'])->name('artisan.services');
     Route::post('/artisan/services', [ArtisanController::class, 'storeService'])->name('artisan.services.store');
     Route::put('/artisan/services/{service}', [ArtisanController::class, 'updateService'])->name('artisan.services.update');

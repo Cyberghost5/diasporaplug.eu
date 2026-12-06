@@ -12,6 +12,7 @@ import {
     Calendar, 
     CreditCard, 
     Briefcase, 
+    Building2,
     Star, 
     ArrowRight,
     Eye
@@ -104,6 +105,13 @@ const isKycActive = computed(() => props.profile?.kyc_status === 'APPROVED');
                         {{ t('art_kyc_badge', { status: kycStatusLabel(profile.kyc_status) }) }}
                     </span>
                     <Link 
+                        :href="route('artisan.business.edit')" 
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-brand-teal-600/20 hover:bg-brand-teal-600/30 text-brand-teal-300 border border-brand-teal-500/30 transition-colors"
+                    >
+                        <Building2 class="w-3.5 h-3.5" />
+                        <span>{{ t('art_mod_business_title') }}</span>
+                    </Link>
+                    <Link 
                         :href="route('artisan.show', profile.slug)" 
                         class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/[0.05] hover:bg-white/[0.1] text-white border border-white/10 transition-colors"
                     >
@@ -193,7 +201,26 @@ const isKycActive = computed(() => props.profile?.kyc_status === 'APPROVED');
             </div>
 
             <!-- Action Modules Grid -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Action 0: Edit Business Page -->
+                <Link
+                    :href="route('artisan.business.edit')"
+                    class="p-8 rounded-3xl glass-panel border border-white/10 flex flex-col justify-between transition-all group hover:border-brand-teal-500/40 cursor-pointer"
+                >
+                    <div>
+                        <div class="w-12 h-12 rounded-2xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center mb-4">
+                            <Building2 class="w-6 h-6" />
+                        </div>
+                        <h3 class="text-lg font-bold text-white mb-1">{{ t('art_mod_business_title') }}</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            {{ t('art_mod_business_desc') }}
+                        </p>
+                    </div>
+                    <div class="mt-6 pt-4 border-t border-white/[0.08] flex items-center justify-between text-xs font-bold text-indigo-300 group-hover:text-white transition-colors">
+                        <span>{{ t('art_mod_business_cta') }}</span>
+                        <ArrowRight class="w-4 h-4 transform group-hover:translate-x-1 transition-transform" />
+                    </div>
+                </Link>
                 <!-- Action 1: Manage Services -->
                 <component
                     :is="isKycActive ? Link : 'div'"
