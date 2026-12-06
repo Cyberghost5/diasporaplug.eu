@@ -124,7 +124,7 @@ class PublicPagesTest extends TestCase
         $response->assertStatus(200);
         $response->assertJson([
             'success' => true,
-            'coupon' => 'WAITLIST30',
+            'coupon' => null,
         ]);
 
         $this->assertDatabaseHas('waitlist_entries', [
@@ -295,5 +295,39 @@ class PublicPagesTest extends TestCase
             'client_id' => $ownUser->id,
             'artisan_profile_id' => $otherProfile->id,
         ]);
+    }
+
+    public function test_storefront_never_slashes_artisan_rate_or_waives_admin_booking_fee(): void
+    {
+        \App\Models\PlatformSetting::set('client_booking_fee_percent', '7.5');
+
+        $subscriber = \App\Models\User::factory()->create([
+            'role' => 'CLIENT',
+            'email_verified_at' => now(),
+        ]);
+        \App\Models\Subscription::create([
+            'user_id' => $subscriber->id,
+            'tier' => \App\Models\Subscription::TIER_PRO_BUSINESS,
+            'stripe_subscription_id' => 'sub_public_01',
+            'plan_interval' => 'MONTHLY',
+            'status' => 'ACTIVE',
+        ]);
+
+        $profile = \App\Models\ArtisanProfile::where('slug', 'kofi-mensah-chef')->firstOrFail();
+        $profile->update([
+            'hourly_rate' => 75,
+            'member_discount_rate' => 52,
+        ]);
+
+        $this->actingAs($subscriber)
+            ->get('/artisans/kofi-mensah-chef')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('ArtisanProfile')
+                ->where('artisan.hourly_rate', 75)
+                ->where('artisan.member_discount_rate', 75)
+                ->where('clientBookingFeePercent', 7.5)
+                ->where('isBookingFeeWaived', false)
+            );
     }
 }

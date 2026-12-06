@@ -129,7 +129,7 @@ class ArtisanEditBusinessTest extends TestCase
         $this->assertTrue((bool) $profile->offers_delivery);
         $this->assertSame(40, (int) $profile->service_radius_km);
         $this->assertSame(80, (int) $profile->hourly_rate);
-        $this->assertSame(68, (int) $profile->member_discount_rate);
+        $this->assertSame(80, (int) $profile->member_discount_rate);
         $this->assertSame(9, (int) $profile->years_active);
         $this->assertSame('< 20 mins', $profile->response_time);
         $this->assertSame(['English', 'Dutch', 'Twi'], $profile->languages);

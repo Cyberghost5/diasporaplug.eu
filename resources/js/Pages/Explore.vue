@@ -97,9 +97,9 @@ const filteredArtisans = computed(() => {
     } else if (sortBy.value === 'reviews_desc') {
         list.sort((a, b) => b.total_reviews - a.total_reviews);
     } else if (sortBy.value === 'price_asc') {
-        list.sort((a, b) => a.member_discount_rate - b.member_discount_rate);
+        list.sort((a, b) => a.hourly_rate - b.hourly_rate);
     } else if (sortBy.value === 'price_desc') {
-        list.sort((a, b) => b.member_discount_rate - a.member_discount_rate);
+        list.sort((a, b) => b.hourly_rate - a.hourly_rate);
     }
 
     return list;
@@ -430,12 +430,9 @@ const selectCityPin = (pin) => {
                                         <span class="text-[10px] text-slate-400 block uppercase tracking-wider">{{ t('explore_member_rate') }}</span>
                                         <div class="flex items-baseline gap-1">
                                             <span class="text-base font-extrabold text-white">
-                                                {{ artisan.currency_symbol }}{{ artisan.member_discount_rate }}
-                                            </span>
-                                            <span v-if="!artisan.is_physical_store" class="text-xs text-slate-400">/{{ t('explore_per_hr') }}</span>
-                                            <span class="text-[11px] text-slate-400 line-through ml-1">
                                                 {{ artisan.currency_symbol }}{{ artisan.hourly_rate }}
                                             </span>
+                                            <span v-if="!artisan.is_physical_store" class="text-xs text-slate-400">/{{ t('explore_per_hr') }}</span>
                                         </div>
                                     </div>
 
@@ -514,7 +511,7 @@ const selectCityPin = (pin) => {
                                         <span>{{ artisan.city }}, {{ artisan.country }}</span>
                                     </p>
                                     <div class="mt-2 flex items-center justify-between text-xs">
-                                        <span class="text-brand-orange-400 font-semibold">{{ artisan.currency_symbol }}{{ artisan.member_discount_rate }}/{{ t('explore_per_hr') }}</span>
+                                        <span class="text-brand-orange-400 font-semibold">{{ artisan.currency_symbol }}{{ artisan.hourly_rate }}/{{ t('explore_per_hr') }}</span>
                                         <Link :href="route('artisan.show', artisan.slug)" class="text-white hover:underline text-[11px] font-bold">
                                             {{ t('explore_open_profile') }} →
                                         </Link>

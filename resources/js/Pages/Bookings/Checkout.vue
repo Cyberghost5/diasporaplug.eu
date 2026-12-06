@@ -99,28 +99,15 @@ const livePricing = computed(() => {
     const qty = Math.max(1, Math.min(50, Number(form.quantity || 1)));
     const unitPrice = Number(props.pricing.unit_price ?? props.service.price_amount ?? 0);
     const lineTotal = Math.round(unitPrice * qty * 100) / 100;
-    const isSubscriber = Boolean(props.pricing.is_subscriber);
-    const feePercent = isSubscriber ? 0 : Number(props.pricing.platform_fee_percent ?? 0);
-
-    if (isSubscriber) {
-        const subtotal = Math.round(lineTotal * 0.85 * 100) / 100;
-        const standardFee = Math.round(lineTotal * (Number(props.pricing.platform_fee_percent ?? 0) / 100) * 100) / 100;
-        return {
-            ...props.pricing,
-            quantity: qty,
-            subtotal,
-            platform_fee: 0,
-            total: subtotal,
-            savings: Math.round((lineTotal - subtotal + standardFee) * 100) / 100,
-        };
-    }
-
+    const feePercent = Number(props.pricing.platform_fee_percent ?? 0);
     const platformFee = Math.round(lineTotal * (feePercent / 100) * 100) / 100;
     return {
         ...props.pricing,
+        is_subscriber: false,
         quantity: qty,
         subtotal: lineTotal,
         platform_fee: platformFee,
+        platform_fee_percent: feePercent,
         total: Math.round((lineTotal + platformFee) * 100) / 100,
         savings: 0,
     };
@@ -426,21 +413,10 @@ const formatAmount = (val) => {
                         <div class="flex justify-between items-center text-slate-300">
                             <div class="flex items-center gap-1.5">
                                 <span>{{ t('chk_protection_fee', { percent: livePricing.platform_fee_percent ?? 0 }) }}</span>
-                                <span v-if="livePricing.is_subscriber" class="text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-400 font-bold">
-                                    {{ t('chk_vip_badge') }}
-                                </span>
                             </div>
-                            <span :class="(livePricing.is_subscriber || Number(livePricing.platform_fee) === 0) ? 'text-emerald-400 font-bold' : 'text-white font-bold'">
-                                {{ livePricing.is_subscriber ? t('chk_fee_waived') : (Number(livePricing.platform_fee) === 0 ? t('chk_fee_free') : `€${formatAmount(livePricing.platform_fee)}`) }}
+                            <span :class="Number(livePricing.platform_fee) === 0 ? 'text-emerald-400 font-bold' : 'text-white font-bold'">
+                                {{ Number(livePricing.platform_fee) === 0 ? t('chk_fee_free') : `€${formatAmount(livePricing.platform_fee)}` }}
                             </span>
-                        </div>
-
-                        <div v-if="livePricing.savings > 0" class="flex justify-between text-brand-orange-400 font-semibold bg-brand-orange-500/10 p-2.5 rounded-xl border border-brand-orange-500/20">
-                            <span class="flex items-center gap-1">
-                                <Sparkles class="w-3.5 h-3.5" />
-                                <span>{{ t('chk_vip_savings') }}</span>
-                            </span>
-                            <span>{{ t('chk_save_amount', { amount: formatAmount(livePricing.savings) }) }}</span>
                         </div>
 
                         <div class="pt-3 border-t border-white/[0.08] flex justify-between items-baseline text-sm">

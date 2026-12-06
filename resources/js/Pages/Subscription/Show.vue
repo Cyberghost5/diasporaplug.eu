@@ -268,7 +268,7 @@ const handleCancel = () => {
                         <Sparkles class="w-5 h-5 text-brand-orange-400 flex-shrink-0" />
                         <div>
                             <span class="text-xs font-bold text-white block">{{ t('sub_launch_offer_title') }}</span>
-                            <span class="text-[11px] text-slate-300">{{ t('sub_launch_offer_prefix') }}<strong class="text-white">{{ t('sub_launch_offer_trial') }}</strong> + <strong class="text-brand-orange-400">{{ t('sub_launch_offer_discount') }}</strong>.</span>
+                            <span class="text-[11px] text-slate-300">{{ t('sub_launch_offer_prefix') }}<strong class="text-white">{{ t('sub_launch_offer_trial') }}</strong>.</span>
                         </div>
                     </div>
                     <span class="px-2.5 py-1 rounded-lg bg-brand-orange-500 text-white text-[11px] font-bold w-max">{{ t('sub_launch_offer_badge') }}</span>

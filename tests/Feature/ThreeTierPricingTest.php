@@ -790,4 +790,50 @@ class ThreeTierPricingTest extends TestCase
             ])
             ->assertSessionHasErrors('tier');
     }
+
+    public function test_no_waitlist_or_launch_discount_is_applied_to_vendor_subscriptions(): void
+    {
+        $artisan = User::factory()->create([
+            'role' => 'ARTISAN',
+            'email' => 'nodiscount@example.com',
+            'email_verified_at' => now(),
+        ]);
+
+        \App\Models\WaitlistEntry::create([
+            'email' => 'nodiscount@example.com',
+            'city' => 'Paris, France',
+            'role_interest' => 'ARTISAN',
+            'referral_code' => 'DP-NODISC',
+            'discount_redeemed' => false,
+        ]);
+
+        $this->actingAs($artisan)
+            ->get('/subscription')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Subscription/Show')
+                ->where('hasWaitlistDiscount', false)
+                ->where('couponCode', null)
+            );
+
+        Http::fake([
+            'https://api.paystack.co/transaction/initialize' => Http::response([
+                'status' => true,
+                'data' => [
+                    'reference' => 'pst_full_001',
+                    'authorization_url' => 'https://checkout.paystack.com/full001',
+                ],
+            ], 200),
+        ]);
+
+        $this->actingAs($artisan)->post('/subscription', [
+            'tier' => Subscription::TIER_PRO_BUSINESS,
+            'plan_interval' => 'ANNUAL',
+            'gateway' => 'PAYSTACK',
+        ])->assertRedirect('https://checkout.paystack.com/full001');
+
+        $checkout = SubscriptionCheckout::where('user_id', $artisan->id)->firstOrFail();
+        $this->assertEquals(44.99, (float) $checkout->amount);
+        $this->assertFalse((bool) $checkout->redeem_waitlist);
+    }
 }

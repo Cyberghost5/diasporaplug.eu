@@ -33,8 +33,7 @@ class SubscriptionController extends Controller
         $user = Auth::user();
         $subscription = $user->subscriptions()->latest()->first();
 
-        $waitlist = WaitlistEntry::where('email', strtolower($user->email))->first();
-        $hasWaitlistDiscount = $waitlist && ! $waitlist->discount_redeemed;
+        $hasWaitlistDiscount = false;
 
         $initialInterval = in_array($request->query('interval'), ['MONTHLY', 'ANNUAL'])
             ? $request->query('interval')
@@ -74,8 +73,8 @@ class SubscriptionController extends Controller
             'plans' => Subscription::PLANS,
             'initialTier' => $initialTier,
             'initialInterval' => $initialInterval,
-            'hasWaitlistDiscount' => $hasWaitlistDiscount,
-            'couponCode' => $hasWaitlistDiscount ? 'WAITLIST30' : null,
+            'hasWaitlistDiscount' => false,
+            'couponCode' => null,
             'activeGateway' => PlatformSetting::getActiveGateway(),
             'enabledGateways' => PlatformSetting::getEnabledGateways(),
         ]);
@@ -116,12 +115,11 @@ class SubscriptionController extends Controller
             return redirect()->back()->with('status', 'Switched to Free Access plan.');
         }
 
-        $waitlist = WaitlistEntry::where('email', strtolower($user->email))->first();
-        $hasUnusedDiscount = $waitlist && ! $waitlist->discount_redeemed;
+        $hasUnusedDiscount = false;
 
         $plan = Subscription::PLANS[$tier];
         $baseAmount = (float) ($validated['plan_interval'] === 'ANNUAL' ? $plan['eur_annual'] : $plan['eur_monthly']);
-        $chargeAmount = $hasUnusedDiscount ? round($baseAmount * 0.70, 2) : $baseAmount;
+        $chargeAmount = $baseAmount;
 
         $existing = $user->subscriptions()->first();
         if ($existing && $existing->isActive() && $existing->tier === $tier && $existing->plan_interval === $validated['plan_interval']) {

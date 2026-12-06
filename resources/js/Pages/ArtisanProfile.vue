@@ -174,16 +174,6 @@ const formatAmount = (val) => {
 const modalPricing = computed(() => {
     const qty = Math.max(1, Math.min(50, Number(bookingQty.value || 1)));
     const basePrice = Number(selectedService.value?.price || 0) * qty;
-    if (props.isBookingFeeWaived) {
-        const subtotal = Math.round(basePrice * 0.85 * 100) / 100;
-        return {
-            subtotal,
-            feePercent: 0,
-            platformFee: 0,
-            total: subtotal,
-            isWaived: true,
-        };
-    }
     const feePercent = Number(props.clientBookingFeePercent ?? 10);
     const platformFee = Math.round(basePrice * (feePercent / 100) * 100) / 100;
     return {
@@ -381,9 +371,6 @@ const isOwnStorefront = computed(() => Boolean(page.props.auth?.user?.id && page
                                         <div class="text-xl font-extrabold text-white">
                                             {{ artisan.currency_symbol }}{{ service.price }}
                                         </div>
-                                        <div class="text-[11px] text-brand-orange-400 font-semibold">
-                                            {{ t('ap_member_price_note', { price: `${artisan.currency_symbol}${Math.round(service.price * 0.85)}` }) }}
-                                        </div>
                                     </div>
 
                                     <button
@@ -497,16 +484,9 @@ const isOwnStorefront = computed(() => Boolean(page.props.auth?.user?.id && page
                                 <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold block mb-1">{{ t('ap_standard_rate') }}</span>
                                 <div class="flex items-baseline gap-2">
                                     <span class="text-3xl font-extrabold text-white">
-                                        {{ artisan.currency_symbol }}{{ artisan.member_discount_rate }}
-                                    </span>
-                                    <span class="text-sm text-slate-400 font-medium">/{{ t('ap_per_hr_with_membership') }}</span>
-                                    <span class="text-xs text-slate-400 line-through">
                                         {{ artisan.currency_symbol }}{{ artisan.hourly_rate }}
                                     </span>
-                                </div>
-                                <div class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-orange-500/15 border border-brand-orange-500/30 text-[11px] font-bold text-brand-orange-400">
-                                    <Sparkles class="w-3 h-3" />
-                                    <span>{{ t('ap_members_save_badge') }}</span>
+                                    <span v-if="!artisan.is_physical_store" class="text-sm text-slate-400 font-medium">/{{ t('welcome_per_hr') }}</span>
                                 </div>
                             </div>
 
@@ -720,8 +700,8 @@ const isOwnStorefront = computed(() => Boolean(page.props.auth?.user?.id && page
                             </div>
                             <div class="flex justify-between text-slate-400">
                                 <span>{{ t('chk_protection_fee', { percent: modalPricing.feePercent }) }}</span>
-                                <span :class="(modalPricing.isWaived || modalPricing.platformFee === 0) ? 'text-emerald-400 font-bold' : 'text-white font-bold'">
-                                    {{ modalPricing.isWaived ? t('chk_fee_waived') : (modalPricing.platformFee === 0 ? t('chk_fee_free') : `${artisan.currency_symbol}${formatAmount(modalPricing.platformFee)}`) }}
+                                <span :class="modalPricing.platformFee === 0 ? 'text-emerald-400 font-bold' : 'text-white font-bold'">
+                                    {{ modalPricing.platformFee === 0 ? t('chk_fee_free') : `${artisan.currency_symbol}${formatAmount(modalPricing.platformFee)}` }}
                                 </span>
                             </div>
                             <div class="flex justify-between text-sm font-extrabold text-white pt-2 border-t border-white/[0.08]">

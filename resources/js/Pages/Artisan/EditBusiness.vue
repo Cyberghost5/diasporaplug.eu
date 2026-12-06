@@ -404,7 +404,6 @@ const submitBusiness = () => {
                                 required
                                 class="w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white text-sm font-bold focus:border-brand-teal-500 focus:ring-1 focus:ring-brand-teal-500"
                             />
-                            <p class="text-[11px] text-slate-400 mt-1">{{ t('onb_rate_discount_hint', { rate: Math.round(form.hourly_rate * 0.85) }) }}</p>
                             <p v-if="form.errors.hourly_rate" class="text-[11px] text-rose-400 mt-1">{{ form.errors.hourly_rate }}</p>
                         </div>
                     </div>

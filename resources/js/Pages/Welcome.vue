@@ -318,8 +318,7 @@ const categoryIcons = {
                                 <div class="mt-3 pt-3 border-t border-white/[0.08] flex items-center justify-between text-xs">
                                     <div>
                                         <span class="text-slate-400 block text-[11px]">{{ t('welcome_member_price') }}</span>
-                                        <span class="text-base font-extrabold text-white">{{ heroPrimary.currency_symbol }}{{ heroPrimary.member_discount_rate }}<span class="text-xs font-normal text-slate-400">/{{ t('welcome_per_hr') }}</span></span>
-                                        <span class="text-[10px] text-slate-400 line-through ml-1">{{ heroPrimary.currency_symbol }}{{ heroPrimary.hourly_rate }}</span>
+                                        <span class="text-base font-extrabold text-white">{{ heroPrimary.currency_symbol }}{{ heroPrimary.hourly_rate }}<span class="text-xs font-normal text-slate-400">/{{ t('welcome_per_hr') }}</span></span>
                                     </div>
                                     <Link
                                         :href="route('artisan.show', heroPrimary.slug)"
@@ -613,7 +612,7 @@ const categoryIcons = {
                                 <div>
                                     <span class="text-[10px] text-slate-400 block uppercase tracking-wider">{{ t('welcome_member_rate') }}</span>
                                     <span class="text-sm font-extrabold text-white">
-                                        {{ artisan.currency_symbol }}{{ artisan.member_discount_rate }}
+                                        {{ artisan.currency_symbol }}{{ artisan.hourly_rate }}
                                         <span class="text-[11px] font-normal text-slate-400">/{{ t('welcome_per_hr') }}</span>
                                     </span>
                                 </div>

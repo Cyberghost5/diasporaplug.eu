@@ -398,7 +398,6 @@ const submitKyc = () => {
                             <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
                                 {{ isPhysicalStoreMode ? t('onb_label_starting_price') : t('onb_label_hourly_rate') }}
                             </label>
-                            <div class="flex items-center gap-3">
                                 <input 
                                     v-model.number="form.hourly_rate" 
                                     type="number" 
@@ -406,10 +405,6 @@ const submitKyc = () => {
                                     max="5000" 
                                     class="w-36 px-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white text-sm focus:border-brand-teal-500 focus:ring-1 focus:ring-brand-teal-500 font-bold"
                                 />
-                                <span class="text-xs text-slate-400">
-                                    {{ t('onb_rate_discount_hint', { rate: Math.round(form.hourly_rate * 0.85) }) }}
-                                </span>
-                            </div>
                         </div>
 
                         <div>

@@ -282,7 +282,7 @@ const getVendorLink = (tierId) => {
                         <div>
                             <h4 class="text-sm font-bold text-white">{{ t('price_launch_title') }}</h4>
                             <p class="text-xs sm:text-sm text-slate-300 mt-0.5">
-                                {{ t('price_launch_p1') }} <strong class="text-white">{{ t('price_launch_b1') }}</strong> {{ t('price_launch_p2') }} <strong class="text-brand-orange-400">{{ t('price_launch_b2') }}</strong> {{ t('price_launch_p3') }}
+                                {{ t('price_launch_p1') }} <strong class="text-white">{{ t('price_launch_b1') }}</strong> {{ t('price_launch_p3') }}
                             </p>
                         </div>
                     </div>

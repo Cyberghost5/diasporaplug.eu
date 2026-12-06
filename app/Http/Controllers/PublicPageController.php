@@ -173,11 +173,6 @@ class PublicPageController extends Controller
             ->get()
             ->map(fn($p) => $this->formatArtisanProfile($p));
 
-        $isBookingFeeWaived = (bool) ($viewer && $viewer->subscriptions()
-            ->where('status', 'ACTIVE')
-            ->where('tier', '!=', Subscription::TIER_FREE_ACCESS)
-            ->exists());
-
         return Inertia::render('ArtisanProfile', [
             'artisan' => $formatted,
             'reviews' => $reviews,
@@ -185,7 +180,7 @@ class PublicPageController extends Controller
             'clientBookingFeePercent' => $profile->isPhysicalStore()
                 ? PlatformSetting::getPhysicalStoreFeePercent()
                 : PlatformSetting::getClientBookingFeePercent(),
-            'isBookingFeeWaived' => $isBookingFeeWaived,
+            'isBookingFeeWaived' => false,
             'schedule' => $profile->getScheduleSnapshot(),
         ]);
     }
@@ -216,10 +211,10 @@ class PublicPageController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => "You're on the waitlist! Your 30% early-access discount is reserved.",
+            'message' => "You're on the waitlist! Your early-access spot is reserved.",
             'queue_position' => $position,
             'referral_code' => $entry->referral_code,
-            'coupon' => 'WAITLIST30',
+            'coupon' => null,
         ]);
     }
 
@@ -312,7 +307,7 @@ class PublicPageController extends Controller
             'avatar' => $p->user?->avatar_url,
             'cover_image' => $p->cover_image,
             'hourly_rate' => $p->hourly_rate,
-            'member_discount_rate' => $p->member_discount_rate,
+            'member_discount_rate' => $p->hourly_rate,
             'currency' => 'EUR',
             'currency_symbol' => '€',
             'bio' => $p->bio,

@@ -32,15 +32,10 @@ class EscrowBookingService
     }
 
     /**
-     * Calculate pricing breakdown based on client subscription status, vendor type, and quantity.
+     * Calculate pricing breakdown using the vendor's listed rate, quantity, and admin-configured escrow/booking fee.
      */
     public function calculatePricing(User $client, Service $service, int $quantity = 1): array
     {
-        $hasActiveSubscription = $client->subscriptions()
-            ->where('status', 'ACTIVE')
-            ->where('tier', '!=', Subscription::TIER_FREE_ACCESS)
-            ->exists();
-
         $qty = max(1, min(50, $quantity));
         $artisan = $service->artisanProfile;
         $isPhysicalStore = $artisan && $artisan->isPhysicalStore();
@@ -49,35 +44,21 @@ class EscrowBookingService
             : PlatformSetting::getClientBookingFeePercent();
 
         $unitPrice = (float) $service->price_amount;
-        $basePrice = round($unitPrice * $qty, 2);
-
-        if ($hasActiveSubscription) {
-            // Subscribers get ~15% discount on services and 0% platform fee
-            $subtotal = round($basePrice * 0.85, 2);
-            $platformFee = 0.0;
-            $isSubscriber = true;
-            $effectiveFeePercent = 0;
-        } else {
-            // Free Access clients pay standard price + admin-configured platform escrow fee
-            $subtotal = round($basePrice, 2);
-            $platformFee = round($subtotal * ($clientFeePercent / 100), 2);
-            $isSubscriber = false;
-            $effectiveFeePercent = $clientFeePercent;
-        }
-
+        $subtotal = round($unitPrice * $qty, 2);
+        $platformFee = round($subtotal * ($clientFeePercent / 100), 2);
         $total = round($subtotal + $platformFee, 2);
 
         return [
-            'is_subscriber' => $isSubscriber,
+            'is_subscriber' => false,
             'is_physical_store' => $isPhysicalStore,
             'quantity' => $qty,
             'unit_price' => round($unitPrice, 2),
             'currency' => 'EUR',
             'subtotal' => $subtotal,
             'platform_fee' => $platformFee,
-            'platform_fee_percent' => $effectiveFeePercent,
+            'platform_fee_percent' => $clientFeePercent,
             'total' => $total,
-            'savings' => $isSubscriber ? round($basePrice - $subtotal + round($basePrice * ($clientFeePercent / 100), 2), 2) : 0,
+            'savings' => 0,
         ];
     }
 

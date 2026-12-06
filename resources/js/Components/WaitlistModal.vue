@@ -254,7 +254,7 @@ const closeModal = () => {
                 <div class="mt-6 p-5 rounded-2xl bg-gradient-to-b from-[#111A22] to-[#0A0F14] border border-white/10 text-left relative overflow-hidden shadow-2xl">
                     <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
                         <span class="text-xs uppercase tracking-wider text-slate-400 font-bold">{{ t('waitlist_founding_pass') }}</span>
-                        <span class="text-xs font-bold text-brand-orange-400 px-2 py-0.5 rounded bg-brand-orange-500/10 border border-brand-orange-500/20">WAITLIST30</span>
+                        <span class="text-xs font-bold text-brand-orange-400 px-2 py-0.5 rounded bg-brand-orange-500/10 border border-brand-orange-500/20">EARLY ACCESS</span>
                     </div>
 
                     <div class="py-4 flex items-center justify-between">

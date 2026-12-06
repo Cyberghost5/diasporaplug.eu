@@ -115,10 +115,13 @@ class BookingAndEscrowTest extends TestCase
         $this->assertEquals(110, $pricing['total']);
     }
 
-    public function test_pricing_calculation_for_founding_subscriber_has_zero_fee_and_discount(): void
+    public function test_pricing_calculation_for_subscriber_applies_full_price_and_admin_configured_fee(): void
     {
+        PlatformSetting::set('client_booking_fee_percent', '12.5');
+
         Subscription::create([
             'user_id' => $this->client->id,
+            'tier' => Subscription::TIER_PRO_BUSINESS,
             'stripe_subscription_id' => 'sub_test_123',
             'plan_interval' => 'ANNUAL',
             'status' => 'ACTIVE',
@@ -126,10 +129,12 @@ class BookingAndEscrowTest extends TestCase
 
         $pricing = $this->escrowService->calculatePricing($this->client, $this->service);
 
-        $this->assertTrue($pricing['is_subscriber']);
-        $this->assertEquals(85, $pricing['subtotal']); // 15% off base
-        $this->assertEquals(0, $pricing['platform_fee']); // 0% fee
-        $this->assertEquals(85, $pricing['total']);
+        $this->assertFalse($pricing['is_subscriber']);
+        $this->assertEquals(100, $pricing['subtotal']);
+        $this->assertEquals(12.5, $pricing['platform_fee']);
+        $this->assertEquals(12.5, $pricing['platform_fee_percent']);
+        $this->assertEquals(112.5, $pricing['total']);
+        $this->assertEquals(0, $pricing['savings']);
     }
 
     protected function createPaidBooking(?Carbon $scheduledAt = null): Booking
