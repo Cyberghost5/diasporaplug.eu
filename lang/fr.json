@@ -77,5 +77,12 @@
     "You can publish a public response directly from your Order Management dashboard.": "Vous pouvez publier une réponse publique directement depuis votre gestion des commandes.",
     "View & Reply to Review": "Voir & répondre à l'avis",
     "You cannot book your own service or storefront.": "Vous ne pouvez pas réserver votre propre service ou boutique.",
-    "Business page details updated!": "Les informations de votre page entreprise ont été mises à jour !"
+    "Business page details updated!": "Les informations de votre page entreprise ont été mises à jour !",
+    "Contact support & social links updated!": "Les liens de support et des réseaux sociaux ont été mis à jour !",
+    "Thank you! Your message has been sent to our support team.": "Merci ! Votre message a bien été envoyé à notre équipe support.",
+    "Support Inquiry: :topic | DiasporaPlug EU": "Demande de support : :topic | DiasporaPlug EU",
+    "New Support Inquiry Received": "Nouvelle demande de support reçue",
+    "**From:** :name (:email)": "**De :** :name (:email)",
+    "**Topic:** :topic": "**Sujet :** :topic",
+    "DiasporaPlug EU Support Desk": "Service Support DiasporaPlug EU"
 }

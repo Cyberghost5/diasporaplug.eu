@@ -186,6 +186,9 @@ const dashboardHref = computed(() => {
                                         <DropdownLink :href="route('pricing')" class="text-xs text-slate-300 hover:text-white rounded-xl whitespace-nowrap">
                                             {{ t('membership_pricing') }}
                                         </DropdownLink>
+                                        <DropdownLink :href="route('contact')" class="text-xs text-emerald-300 hover:text-white rounded-xl whitespace-nowrap">
+                                            {{ t('contact_support_nav') }}
+                                        </DropdownLink>
                                         <DropdownLink
                                             v-if="user.role === 'ADMIN'"
                                             :href="route(page.props.auth?.admin_home_route || 'admin.dashboard')"
@@ -262,6 +265,13 @@ const dashboardHref = computed(() => {
                     class="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-200 hover:bg-white/[0.05]"
                 >
                     {{ t('membership_pricing') }}
+                </Link>
+                <Link
+                    :href="route('contact')"
+                    @click="showingNavigationDropdown = false"
+                    class="block px-3 py-2 rounded-xl text-sm font-semibold text-emerald-300 hover:bg-white/[0.05]"
+                >
+                    {{ t('contact_support_nav') }}
                 </Link>
                 <Link
                     v-if="user.role === 'ARTISAN'"

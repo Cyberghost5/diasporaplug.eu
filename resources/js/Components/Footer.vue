@@ -1,6 +1,6 @@
 <script setup>
-import { ref } from 'vue';
-import { Link, router } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import { useLocale } from '@/composables/useLocale';
 import { 
@@ -11,11 +11,22 @@ import {
     ArrowRight, 
     Globe, 
     CheckCircle2,
-    Mail
+    Mail,
+    MessageCircle
 } from 'lucide-vue-next';
 
 const { t } = useLocale();
+const page = usePage();
 const quickEmail = ref('');
+const siteContact = computed(() => page.props.siteContact || {});
+const footerSocials = computed(() => [
+    { label: 'Instagram', url: siteContact.value.social_instagram },
+    { label: 'Facebook', url: siteContact.value.social_facebook },
+    { label: 'X', url: siteContact.value.social_x },
+    { label: 'TikTok', url: siteContact.value.social_tiktok },
+    { label: 'YouTube', url: siteContact.value.social_youtube },
+    { label: 'LinkedIn', url: siteContact.value.social_linkedin },
+].filter((s) => Boolean(s.url)));
 
 const handleQuickJoin = () => {
     if (quickEmail.value) {
@@ -129,7 +140,7 @@ const handleQuickJoin = () => {
                         <li v-if="!$page.props.auth?.user"><Link :href="route('register')" class="hover:text-brand-orange-400 transition-colors text-left">{{ t('create_free_account') }}</Link></li>
                         <li v-else><Link :href="route('dashboard')" class="hover:text-brand-orange-400 transition-colors text-left">{{ t('footer_my_dashboard') }}</Link></li>
                         <li><a href="#faq" class="hover:text-white transition-colors">{{ t('footer_faq') }}</a></li>
-                        <li><a href="mailto:support@diasporaplug.eu" class="hover:text-white transition-colors">{{ t('footer_support_inquiries') }}</a></li>
+                        <li><Link :href="route('contact')" class="hover:text-white transition-colors">{{ t('footer_support_inquiries') }}</Link></li>
                     </ul>
                 </div>
 
@@ -150,8 +161,26 @@ const handleQuickJoin = () => {
                             </button>
                         </li>
                         <li>
-                            <a href="mailto:support@diasporaplug.eu" class="text-brand-teal-300 hover:text-white transition-colors font-medium">
-                                support@diasporaplug.eu
+                            <a :href="`mailto:${siteContact.support_email || 'support@diasporaplug.eu'}`" class="text-brand-teal-300 hover:text-white transition-colors font-medium">
+                                {{ siteContact.support_email || 'support@diasporaplug.eu' }}
+                            </a>
+                        </li>
+                        <li v-if="siteContact.whatsapp_direct_url">
+                            <a :href="siteContact.whatsapp_direct_url" target="_blank" rel="noopener noreferrer" class="text-emerald-400 hover:text-emerald-300 transition-colors font-medium inline-flex items-center gap-1.5">
+                                <MessageCircle class="w-3.5 h-3.5" />
+                                <span>WhatsApp</span>
+                            </a>
+                        </li>
+                        <li v-if="footerSocials.length > 0" class="flex flex-wrap gap-1.5 pt-1">
+                            <a
+                                v-for="item in footerSocials"
+                                :key="item.label"
+                                :href="item.url"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="px-2 py-0.5 rounded-md bg-white/[0.05] hover:bg-white/[0.12] border border-white/10 text-[10px] font-semibold text-slate-300 hover:text-white transition-colors"
+                            >
+                                {{ item.label }}
                             </a>
                         </li>
                         <li><span class="inline-block px-2 py-0.5 rounded text-[11px] bg-brand-teal-900/50 text-brand-teal-300 border border-brand-teal-700/40 mt-1">{{ t('footer_coverage') }}</span></li>

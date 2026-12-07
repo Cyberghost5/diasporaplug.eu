@@ -13,7 +13,11 @@ import {
     Sliders, 
     X, 
     Check,
-    CheckCircle2
+    CheckCircle2,
+    MessageCircle,
+    Globe,
+    Save,
+    ExternalLink
 } from 'lucide-vue-next';
 
 const { t } = useLocale();
@@ -23,7 +27,30 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
+    contactSettings: {
+        type: Object,
+        default: () => ({}),
+    },
 });
+
+const contactForm = useForm({
+    support_email: props.contactSettings?.support_email || 'support@diasporaplug.eu',
+    whatsapp_direct_contact: props.contactSettings?.whatsapp_direct_contact || '',
+    whatsapp_channel_url: props.contactSettings?.whatsapp_channel_url || '',
+    support_hours: props.contactSettings?.support_hours || '',
+    social_instagram: props.contactSettings?.social_instagram || '',
+    social_facebook: props.contactSettings?.social_facebook || '',
+    social_x: props.contactSettings?.social_x || '',
+    social_tiktok: props.contactSettings?.social_tiktok || '',
+    social_youtube: props.contactSettings?.social_youtube || '',
+    social_linkedin: props.contactSettings?.social_linkedin || '',
+});
+
+const saveContactSettings = () => {
+    contactForm.post(route('admin.cms.contact.update'), {
+        preserveScroll: true,
+    });
+};
 
 const isModalOpen = ref(false);
 
@@ -101,6 +128,119 @@ const deleteItem = (item) => {
                     <Plus class="w-4 h-4" />
                     <span>{{ t('adm_cms_create_btn') }}</span>
                 </button>
+            </div>
+
+            <!-- Contact Support, WhatsApp & Social Links Editor -->
+            <div class="p-6 rounded-3xl bg-[#070D12] border border-white/10 shadow-2xl space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/[0.08]">
+                    <div>
+                        <h3 class="text-base font-black text-white flex items-center gap-2">
+                            <MessageCircle class="w-4 h-4 text-emerald-400" />
+                            <span>{{ t('adm_cms_contact_heading') }}</span>
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-0.5">{{ t('adm_cms_contact_desc') }}</p>
+                    </div>
+                    <Link
+                        :href="route('contact')"
+                        class="px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-bold text-slate-200 inline-flex items-center gap-1.5 self-start sm:self-auto transition-colors"
+                    >
+                        <ExternalLink class="w-3.5 h-3.5 text-brand-teal-300" />
+                        <span>{{ t('adm_cms_contact_preview_btn') }}</span>
+                    </Link>
+                </div>
+
+                <form @submit.prevent="saveContactSettings" class="space-y-5 text-xs">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block font-semibold text-slate-300 mb-1">{{ t('adm_cms_contact_email') }}</label>
+                            <input
+                                v-model="contactForm.support_email"
+                                type="email"
+                                required
+                                placeholder="support@diasporaplug.eu"
+                                class="w-full p-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-slate-500"
+                            />
+                            <p v-if="contactForm.errors.support_email" class="text-[11px] text-rose-400 mt-1">{{ contactForm.errors.support_email }}</p>
+                        </div>
+
+                        <div>
+                            <label class="block font-semibold text-slate-300 mb-1">{{ t('adm_cms_contact_hours') }}</label>
+                            <input
+                                v-model="contactForm.support_hours"
+                                type="text"
+                                placeholder="Mon–Sat, 09:00 – 19:00 CET"
+                                class="w-full p-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-slate-500"
+                            />
+                        </div>
+
+                        <div>
+                            <label class="block font-semibold text-slate-300 mb-1">{{ t('adm_cms_wa_direct') }}</label>
+                            <input
+                                v-model="contactForm.whatsapp_direct_contact"
+                                type="text"
+                                placeholder="+33 6 12 34 56 78 or https://wa.me/33612345678"
+                                class="w-full p-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-slate-500"
+                            />
+                            <p class="text-[10px] text-slate-400 mt-1">{{ t('adm_cms_wa_direct_hint') }}</p>
+                        </div>
+
+                        <div>
+                            <label class="block font-semibold text-slate-300 mb-1">{{ t('adm_cms_wa_channel') }}</label>
+                            <input
+                                v-model="contactForm.whatsapp_channel_url"
+                                type="url"
+                                placeholder="https://whatsapp.com/channel/..."
+                                class="w-full p-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-slate-500"
+                            />
+                            <p v-if="contactForm.errors.whatsapp_channel_url" class="text-[11px] text-rose-400 mt-1">{{ contactForm.errors.whatsapp_channel_url }}</p>
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-t border-white/[0.06] space-y-3">
+                        <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand-teal-300">
+                            <Globe class="w-3.5 h-3.5" />
+                            <span>{{ t('adm_cms_social_subheading') }}</span>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block font-semibold text-slate-300 mb-1">Instagram URL</label>
+                                <input v-model="contactForm.social_instagram" type="url" placeholder="https://instagram.com/..." class="w-full p-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-slate-500" />
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-slate-300 mb-1">Facebook URL</label>
+                                <input v-model="contactForm.social_facebook" type="url" placeholder="https://facebook.com/..." class="w-full p-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-slate-500" />
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-slate-300 mb-1">X (Twitter) URL</label>
+                                <input v-model="contactForm.social_x" type="url" placeholder="https://x.com/..." class="w-full p-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-slate-500" />
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-slate-300 mb-1">TikTok URL</label>
+                                <input v-model="contactForm.social_tiktok" type="url" placeholder="https://tiktok.com/@..." class="w-full p-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-slate-500" />
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-slate-300 mb-1">YouTube URL</label>
+                                <input v-model="contactForm.social_youtube" type="url" placeholder="https://youtube.com/@..." class="w-full p-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-slate-500" />
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-slate-300 mb-1">LinkedIn URL</label>
+                                <input v-model="contactForm.social_linkedin" type="url" placeholder="https://linkedin.com/company/..." class="w-full p-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-slate-500" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end pt-2">
+                        <button
+                            type="submit"
+                            :disabled="contactForm.processing"
+                            class="px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs inline-flex items-center gap-2 shadow-lg shadow-emerald-600/20 transition-all disabled:opacity-50"
+                        >
+                            <Save class="w-4 h-4" />
+                            <span>{{ contactForm.processing ? t('adm_cms_contact_saving') : t('adm_cms_contact_save_btn') }}</span>
+                        </button>
+                    </div>
+                </form>
             </div>
 
             <!-- List of CMS entries -->

@@ -87,6 +87,68 @@ class PlatformSetting extends Model
         return max(0.0, min(50.0, (float) $setting->value));
     }
 
+    public const CONTACT_SETTING_DEFAULTS = [
+        'support_email' => 'support@diasporaplug.eu',
+        'whatsapp_direct_contact' => '+33 1 86 95 00 00',
+        'whatsapp_channel_url' => 'https://whatsapp.com/channel/diasporaplug',
+        'support_hours' => 'Mon–Sat, 09:00 – 19:00 CET',
+        'social_instagram' => 'https://instagram.com/diasporaplug.eu',
+        'social_facebook' => 'https://facebook.com/diasporaplug.eu',
+        'social_x' => 'https://x.com/diasporaplug_eu',
+        'social_tiktok' => 'https://tiktok.com/@diasporaplug.eu',
+        'social_youtube' => 'https://youtube.com/@diasporaplug',
+        'social_linkedin' => 'https://linkedin.com/company/diasporaplug',
+    ];
+
+    /**
+     * Retrieve editable Contact Support, WhatsApp, and Social Media configuration.
+     */
+    public static function getContactAndSocialSettings(): array
+    {
+        $stored = static::whereIn('key', array_keys(self::CONTACT_SETTING_DEFAULTS))
+            ->pluck('value', 'key')
+            ->all();
+
+        $resolved = [];
+        foreach (self::CONTACT_SETTING_DEFAULTS as $key => $default) {
+            if (array_key_exists($key, $stored)) {
+                $resolved[$key] = trim((string) ($stored[$key] ?? ''));
+            } else {
+                $resolved[$key] = $default;
+            }
+        }
+
+        if ($resolved['support_email'] === '') {
+            $resolved['support_email'] = 'support@diasporaplug.eu';
+        }
+
+        $resolved['whatsapp_direct_url'] = static::resolveWhatsAppUrl($resolved['whatsapp_direct_contact']);
+
+        return $resolved;
+    }
+
+    /**
+     * Convert a phone number or WhatsApp URL into a clean click-to-chat URL.
+     */
+    public static function resolveWhatsAppUrl(?string $value): string
+    {
+        $trimmed = trim((string) $value);
+        if ($trimmed === '') {
+            return '';
+        }
+
+        if (preg_match('/^https?:\/\//i', $trimmed) === 1) {
+            return $trimmed;
+        }
+
+        $digits = preg_replace('/\D+/', '', $trimmed);
+        if ($digits === '') {
+            return '';
+        }
+
+        return 'https://wa.me/' . $digits;
+    }
+
     /**
      * Get the platform order fee percentage charged on Physical Store / Food Shop orders.
      */

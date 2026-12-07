@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\PlatformSetting;
 use App\Services\LocaleService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -64,6 +65,7 @@ class HandleInertiaRequests extends Middleware
                 'countryCode' => $localeMeta['country_code'] ?? null,
                 'supported' => array_values(LocaleService::SUPPORTED_LOCALES),
             ],
+            'siteContact' => fn () => PlatformSetting::getContactAndSocialSettings(),
         ];
     }
 }

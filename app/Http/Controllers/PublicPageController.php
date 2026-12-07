@@ -9,9 +9,13 @@ use App\Models\Review;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Models\WaitlistEntry;
+use App\Notifications\SupportContactMessageNotification;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -270,6 +274,44 @@ class PublicPageController extends Controller
     public function cookies(): Response
     {
         return Inertia::render('Legal/Cookies');
+    }
+
+    public function contact(): Response
+    {
+        return Inertia::render('ContactSupport', [
+            'contact' => PlatformSetting::getContactAndSocialSettings(),
+        ]);
+    }
+
+    public function submitContact(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:120',
+            'email' => 'required|email|max:191',
+            'subject' => 'required|string|max:150',
+            'message' => 'required|string|min:10|max:2000',
+        ]);
+
+        $contact = PlatformSetting::getContactAndSocialSettings();
+        $supportEmail = $contact['support_email'] ?: 'support@diasporaplug.eu';
+
+        try {
+            Notification::route('mail', $supportEmail)->notify(
+                new SupportContactMessageNotification(
+                    trim($validated['name']),
+                    trim($validated['email']),
+                    trim($validated['subject']),
+                    trim($validated['message']),
+                )
+            );
+        } catch (\Throwable $e) {
+            Log::warning('Support contact email notification skipped/failed', [
+                'error' => $e->getMessage(),
+                'sender' => $validated['email'],
+            ]);
+        }
+
+        return redirect()->back()->with('status', __('Thank you! Your message has been sent to our support team.'));
     }
 
     /**

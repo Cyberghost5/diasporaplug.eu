@@ -111,6 +111,18 @@ onUnmounted(() => {
                     <ShieldCheck class="w-3.5 h-3.5 text-brand-teal-400 shrink-0" />
                     <span>{{ t('become_an_artisan') }}</span>
                 </Link>
+
+                <Link 
+                    :href="route('contact')" 
+                    :class="[
+                        'px-3 py-1.5 text-xs font-semibold rounded-xl transition-all inline-flex items-center gap-1.5 whitespace-nowrap shrink-0',
+                        route().current('contact') 
+                            ? 'bg-white/10 text-white shadow-sm' 
+                            : 'text-slate-300 hover:text-white hover:bg-white/[0.05]'
+                    ]"
+                >
+                    <span>{{ t('contact_support_nav') }}</span>
+                </Link>
             </nav>
 
             <!-- Right: Action CTAs -->
@@ -215,6 +227,15 @@ onUnmounted(() => {
             >
                 <ShieldCheck class="w-4 h-4 text-brand-teal-400" />
                 <span>{{ t('become_an_artisan_kyc') }}</span>
+            </Link>
+
+            <Link 
+                :href="route('contact')" 
+                @click="mobileMenuOpen = false"
+                class="px-3.5 py-2.5 rounded-xl text-slate-200 hover:bg-white/[0.06] flex items-center gap-3 text-xs font-semibold"
+            >
+                <HelpCircle class="w-4 h-4 text-emerald-400" />
+                <span>{{ t('contact_support_nav') }}</span>
             </Link>
 
             <div class="pt-3 border-t border-white/[0.08] flex flex-col gap-2">

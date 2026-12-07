@@ -1051,7 +1051,38 @@ class AdminController extends Controller
 
         return Inertia::render('Admin/Cms', [
             'contents' => $contents,
+            'contactSettings' => PlatformSetting::getContactAndSocialSettings(),
         ]);
+    }
+
+    /**
+     * Save editable Contact Support, WhatsApp & Social Media settings from Admin CMS.
+     */
+    public function updateContactSettings(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'support_email' => 'required|email|max:191',
+            'whatsapp_direct_contact' => 'nullable|string|max:255',
+            'whatsapp_channel_url' => 'nullable|url|max:500',
+            'support_hours' => 'nullable|string|max:150',
+            'social_instagram' => 'nullable|url|max:500',
+            'social_facebook' => 'nullable|url|max:500',
+            'social_x' => 'nullable|url|max:500',
+            'social_tiktok' => 'nullable|url|max:500',
+            'social_youtube' => 'nullable|url|max:500',
+            'social_linkedin' => 'nullable|url|max:500',
+        ]);
+
+        foreach (array_keys(PlatformSetting::CONTACT_SETTING_DEFAULTS) as $key) {
+            PlatformSetting::set(
+                $key,
+                trim((string) ($validated[$key] ?? '')),
+                'contact',
+                'Public support contact & social channel configuration'
+            );
+        }
+
+        return redirect()->back()->with('status', __('Contact support & social links updated!'));
     }
 
     /**

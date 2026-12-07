@@ -26,6 +26,10 @@ Route::get('/membership', [PublicPageController::class, 'pricing'])->name('prici
 Route::get('/pricing', [PublicPageController::class, 'pricing']);
 Route::get('/how-it-works', [PublicPageController::class, 'howItWorks'])->name('how-it-works');
 Route::get('/become-an-artisan', [PublicPageController::class, 'becomeArtisan'])->name('artisan.apply');
+Route::get('/contact', [PublicPageController::class, 'contact'])->name('contact');
+Route::post('/contact', [PublicPageController::class, 'submitContact'])
+    ->middleware('throttle:6,1')
+    ->name('contact.submit');
 
 // Affiliate Portal & Invite Tracking
 Route::middleware('auth')->get('/affiliate', [AffiliateController::class, 'dashboard'])->name('affiliate.dashboard');
@@ -194,6 +198,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 
     Route::middleware('admin:manage_cms')->group(function () {
         Route::get('/cms', [AdminController::class, 'cms'])->name('cms');
+        Route::post('/cms/contact', [AdminController::class, 'updateContactSettings'])->name('cms.contact.update');
         Route::post('/cms', [AdminController::class, 'saveCms'])->name('cms.save');
         Route::delete('/cms/{cms}', [AdminController::class, 'deleteCms'])->name('cms.delete');
     });
