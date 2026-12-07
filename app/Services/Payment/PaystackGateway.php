@@ -147,6 +147,7 @@ class PaystackGateway extends AbstractPaymentGateway
                     'source' => 'balance',
                     'reason' => 'DiasporaPlug Artisan Payout Release',
                     'amount' => (int) round($amount * 100),
+                    'currency' => strtoupper($currency),
                     'recipient' => $recipientCode,
                 ]);
         } catch (\Throwable $e) {
@@ -245,7 +246,7 @@ class PaystackGateway extends AbstractPaymentGateway
         $secretKey = $this->requireSecretKey('paystack_secret_key', config('services.paystack.secret_key'), 'Paystack');
         $isTrial = (bool) ($params['is_trial'] ?? false);
         $reference = $params['reference'] ?? 'pst_sub_' . Str::random(18);
-        $chargeAmount = $isTrial ? 1.00 : (float) $params['amount'];
+        $chargeAmount = $isTrial ? (float) ($params['verification_amount'] ?? 1.00) : (float) $params['amount'];
         $currency = strtoupper($params['currency'] ?? 'EUR');
 
         $payload = [
@@ -290,7 +291,8 @@ class PaystackGateway extends AbstractPaymentGateway
         string $referenceOrSessionId,
         bool $isTrial,
         float $expectedAmount,
-        string $expectedReference
+        string $expectedReference,
+        string $expectedCurrency = 'EUR'
     ): array {
         $verified = $this->verifyPayment($referenceOrSessionId);
         $rawData = $verified['raw']['data'] ?? [];
@@ -301,7 +303,7 @@ class PaystackGateway extends AbstractPaymentGateway
         $isReusable = (bool) ($auth['reusable'] ?? true);
         $matchesRef = ($verified['gateway_reference'] ?? $expectedReference) === $expectedReference;
         $amountOk = ($verified['amount'] + 0.001) >= $expectedAmount;
-        $currencyOk = strtoupper($verified['currency'] ?? 'EUR') === 'EUR';
+        $currencyOk = strtoupper($verified['currency'] ?? 'EUR') === strtoupper($expectedCurrency);
 
         $isSuccess = $verified['success']
             && $matchesRef

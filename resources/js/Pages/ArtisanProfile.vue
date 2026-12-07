@@ -4,6 +4,7 @@ import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
 import UserAvatar from '@/Components/UserAvatar.vue';
 import { useLocale } from '@/composables/useLocale';
+import { useCurrency } from '@/composables/useCurrency';
 import { 
     Star, 
     ShieldCheck, 
@@ -49,6 +50,7 @@ const props = defineProps({
 });
 
 const { t, tCategory } = useLocale();
+const { formatFromEur } = useCurrency();
 
 const selectedService = ref(props.artisan.services?.[0] || null);
 const activeTab = ref('services'); // 'services', 'portfolio', 'reviews', 'about'
@@ -369,7 +371,7 @@ const isOwnStorefront = computed(() => Boolean(page.props.auth?.user?.id && page
                                     <div class="text-left sm:text-right">
                                         <div class="text-xs text-slate-400">{{ t('ap_total_price') }}</div>
                                         <div class="text-xl font-extrabold text-white">
-                                            {{ artisan.currency_symbol }}{{ service.price }}
+                                            {{ formatFromEur(service.price) }}
                                         </div>
                                     </div>
 
@@ -484,7 +486,7 @@ const isOwnStorefront = computed(() => Boolean(page.props.auth?.user?.id && page
                                 <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold block mb-1">{{ t('ap_standard_rate') }}</span>
                                 <div class="flex items-baseline gap-2">
                                     <span class="text-3xl font-extrabold text-white">
-                                        {{ artisan.currency_symbol }}{{ artisan.hourly_rate }}
+                                        {{ formatFromEur(artisan.hourly_rate) }}
                                     </span>
                                     <span v-if="!artisan.is_physical_store" class="text-sm text-slate-400 font-medium">/{{ t('welcome_per_hr') }}</span>
                                 </div>
@@ -496,7 +498,7 @@ const isOwnStorefront = computed(() => Boolean(page.props.auth?.user?.id && page
                                 <div class="text-sm font-bold text-white mt-0.5 truncate">{{ selectedService.title }}</div>
                                 <div class="mt-1 flex items-center justify-between text-xs">
                                     <span class="text-slate-400">{{ selectedService.duration }}</span>
-                                    <span class="font-extrabold text-white">{{ artisan.currency_symbol }}{{ selectedService.price }}</span>
+                                    <span class="font-extrabold text-white">{{ formatFromEur(selectedService.price) }}</span>
                                 </div>
                             </div>
 
@@ -696,17 +698,17 @@ const isOwnStorefront = computed(() => Boolean(page.props.auth?.user?.id && page
                         <div class="p-4 rounded-2xl bg-[#111A22] border border-white/10 space-y-1.5 text-xs">
                             <div class="flex justify-between text-slate-400">
                                 <span>{{ t('ap_modal_subtotal') }}</span>
-                                <span class="text-white">{{ artisan.currency_symbol }}{{ formatAmount(modalPricing.subtotal) }}</span>
+                                <span class="text-white">{{ formatFromEur(modalPricing.subtotal) }}</span>
                             </div>
                             <div class="flex justify-between text-slate-400">
                                 <span>{{ t('chk_protection_fee', { percent: modalPricing.feePercent }) }}</span>
                                 <span :class="modalPricing.platformFee === 0 ? 'text-emerald-400 font-bold' : 'text-white font-bold'">
-                                    {{ modalPricing.platformFee === 0 ? t('chk_fee_free') : `${artisan.currency_symbol}${formatAmount(modalPricing.platformFee)}` }}
+                                    {{ modalPricing.platformFee === 0 ? t('chk_fee_free') : formatFromEur(modalPricing.platformFee) }}
                                 </span>
                             </div>
                             <div class="flex justify-between text-sm font-extrabold text-white pt-2 border-t border-white/[0.08]">
                                 <span>{{ t('ap_modal_total') }}</span>
-                                <span>{{ artisan.currency_symbol }}{{ formatAmount(modalPricing.total) }}</span>
+                                <span>{{ formatFromEur(modalPricing.total) }}</span>
                             </div>
                         </div>
 

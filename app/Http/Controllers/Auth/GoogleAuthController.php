@@ -7,6 +7,7 @@ use App\Models\ArtisanProfile;
 use App\Models\User;
 use App\Models\WaitlistEntry;
 use App\Services\AffiliateService;
+use App\Services\CurrencyService;
 use App\Services\LocaleService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
@@ -97,6 +98,7 @@ class GoogleAuthController extends Controller
                 session('google_oauth_city'),
             );
             $sessionPreferredLocale = session('google_oauth_preferred_locale');
+            $currencyPref = CurrencyService::initialUserPreference($request);
 
             $user = User::create([
                 'name' => $googleUser->getName() ?: 'DiasporaPlug User',
@@ -106,7 +108,8 @@ class GoogleAuthController extends Controller
                 'oauth_provider' => 'GOOGLE',
                 'oauth_id' => $googleUser->getId(),
                 'role' => $role,
-                'preferred_currency' => 'EUR',
+                'preferred_currency' => $currencyPref['preferred_currency'],
+                'preferred_currency_auto' => $currencyPref['preferred_currency_auto'],
                 'preferred_locale' => $sessionPreferredLocale ?? $location['locale'] ?? LocaleService::resolve($request)['locale'],
                 'avatar_url' => $googleUser->getAvatar() ?: null,
             ]);

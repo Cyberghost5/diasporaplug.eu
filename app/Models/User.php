@@ -77,6 +77,7 @@ class User extends Authenticatable implements MustVerifyEmail, HasLocalePreferen
         'avatar_url',
         'phone',
         'preferred_currency',
+        'preferred_currency_auto',
         'preferred_locale',
         'stripe_customer_id',
         'is_suspended',
@@ -141,6 +142,7 @@ class User extends Authenticatable implements MustVerifyEmail, HasLocalePreferen
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_suspended' => 'boolean',
+            'preferred_currency_auto' => 'boolean',
         ];
     }
 

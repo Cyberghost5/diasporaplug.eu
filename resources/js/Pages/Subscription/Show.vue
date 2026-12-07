@@ -4,6 +4,7 @@ import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ConfirmBecomeArtisanModal from '@/Components/ConfirmBecomeArtisanModal.vue';
 import { useLocale } from '@/composables/useLocale';
+import { useCurrency } from '@/composables/useCurrency';
 import { 
     Sparkles, 
     Check, 
@@ -14,6 +15,7 @@ import {
 } from 'lucide-vue-next';
 
 const { t, tStatus } = useLocale();
+const { currentCurrency, formatExact, formatFromEur } = useCurrency();
 
 const props = defineProps({
     subscription: {
@@ -83,7 +85,18 @@ const subscribeForm = useForm({
     tier: selectedTier.value,
     plan_interval: selectedInterval.value,
     gateway: selectedGateway.value,
+    currency: currentCurrency.value,
 });
+
+watch(
+    () => [props.enabledGateways, props.activeGateway],
+    ([gateways, activeGw]) => {
+        const ids = (gateways || []).map((g) => g.id);
+        if (ids.length > 0 && !ids.includes(selectedGateway.value)) {
+            selectedGateway.value = ids.includes(activeGw) ? activeGw : ids[0];
+        }
+    }
+);
 
 const cancelForm = useForm({});
 const confirmSwitchOpen = ref(false);
@@ -91,12 +104,17 @@ const becomeVendorForm = useForm({
     confirm_permanent_switch: true,
 });
 
-const formattedPrice = (tierId, interval) => {
-    const prices = {
-        STANDARD_VENDOR: { MONTHLY: '€2.99', ANNUAL: '€26.99' },
-        PRO_BUSINESS: { MONTHLY: '€4.99', ANNUAL: '€44.99' },
+const formattedPrice = (tierId, interval, targetCurrency = null) => {
+    const plan = props.plans?.[tierId];
+    const fallbackPrices = {
+        STANDARD_VENDOR: { MONTHLY: 2.99, ANNUAL: 26.99 },
+        PRO_BUSINESS: { MONTHLY: 4.99, ANNUAL: 44.99 },
     };
-    return prices[tierId]?.[interval] || '€0';
+    const eurVal = plan
+        ? Number(interval === 'ANNUAL' ? plan.eur_annual : plan.eur_monthly)
+        : (fallbackPrices[tierId]?.[interval] || 0);
+
+    return formatFromEur(eurVal, { currency: targetCurrency || currentCurrency.value });
 };
 
 const handleBecomeVendor = () => {
@@ -116,6 +134,7 @@ const handleSubscribe = () => {
     subscribeForm.tier = selectedTier.value;
     subscribeForm.plan_interval = selectedInterval.value;
     subscribeForm.gateway = selectedGateway.value;
+    subscribeForm.currency = currentCurrency.value;
     subscribeForm.post(route('subscription.subscribe'));
 };
 
@@ -189,7 +208,7 @@ const handleCancel = () => {
 
                     <div class="text-left sm:text-right">
                         <span class="text-3xl font-extrabold text-white font-display">
-                            {{ formattedPrice(subscription.tier === 'PRO_BUSINESS' ? 'PRO_BUSINESS' : 'STANDARD_VENDOR', subscription.plan_interval) }}
+                            {{ formattedPrice(subscription.tier === 'PRO_BUSINESS' ? 'PRO_BUSINESS' : 'STANDARD_VENDOR', subscription.plan_interval, subscription.currency || currentCurrency) }}
                         </span>
                         <span class="text-xs text-slate-400 block font-normal">/ {{ subscription.plan_interval === 'ANNUAL' ? t('sub_unit_year') : t('sub_unit_month') }}</span>
                     </div>
@@ -223,7 +242,7 @@ const handleCancel = () => {
                             </p>
                         </div>
                         <div class="text-left sm:text-right">
-                            <span class="text-3xl font-extrabold text-white font-display">€0</span>
+                            <span class="text-3xl font-extrabold text-white font-display">{{ formatExact(0, currentCurrency) }}</span>
                             <span class="text-xs text-emerald-400 block font-semibold">{{ t('sub_free_forever') }}</span>
                         </div>
                     </div>

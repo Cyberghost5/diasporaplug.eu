@@ -85,5 +85,7 @@
     "**From:** :name (:email)": "**Von:** :name (:email)",
     "**Topic:** :topic": "**Thema:** :topic",
     "DiasporaPlug EU Support Desk": "DiasporaPlug EU Support-Desk",
-    "Please enter a valid phone number including your country code (e.g. +33612345678).": "Bitte geben Sie eine gültige Telefonnummer inklusive Landesvorwahl ein (z. B. +33612345678)."
+    "Please enter a valid phone number including your country code (e.g. +33612345678).": "Bitte geben Sie eine gültige Telefonnummer inklusive Landesvorwahl ein (z. B. +33612345678).",
+    ":gateway does not accept :currency payments at checkout. Please select another payment gateway.": ":gateway akzeptiert keine Zahlungen in :currency an der Kasse. Bitte wählen Sie einen anderen Zahlungsanbieter.",
+    ":gateway does not accept :currency payments. Please select another payment gateway.": ":gateway akzeptiert keine Zahlungen in :currency. Bitte wählen Sie einen anderen Zahlungsanbieter."
 }

@@ -357,7 +357,8 @@ class StripeGateway extends AbstractPaymentGateway
         string $referenceOrSessionId,
         bool $isTrial,
         float $expectedAmount,
-        string $expectedReference
+        string $expectedReference,
+        string $expectedCurrency = 'EUR'
     ): array {
         $secretKey = $this->requireSecretKey('stripe_secret_key', config('services.stripe.secret'), 'Stripe');
 
@@ -414,9 +415,11 @@ class StripeGateway extends AbstractPaymentGateway
         $pmId = is_array($pm) ? ($pm['id'] ?? null) : $pm;
         $card = is_array($pm) ? ($pm['card'] ?? []) : [];
         $amountTotal = ((int) ($data['amount_total'] ?? 0)) / 100;
+        $currencyMatches = strtoupper($data['currency'] ?? $expectedCurrency) === strtoupper($expectedCurrency);
 
         $isPaid = ($data['status'] ?? '') === 'complete'
             && ($data['payment_status'] ?? '') === 'paid'
+            && $currencyMatches
             && ($amountTotal + 0.001 >= $expectedAmount);
 
         return [

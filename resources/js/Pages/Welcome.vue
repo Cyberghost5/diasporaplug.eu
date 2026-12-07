@@ -4,6 +4,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
 import UserAvatar from '@/Components/UserAvatar.vue';
 import { useLocale } from '@/composables/useLocale';
+import { useCurrency } from '@/composables/useCurrency';
 import { 
     Search, 
     Sparkles, 
@@ -34,6 +35,7 @@ import {
 } from 'lucide-vue-next';
 
 const { t, tCategory } = useLocale();
+const { formatFromEur } = useCurrency();
 
 const props = defineProps({
     categories: {
@@ -318,7 +320,7 @@ const categoryIcons = {
                                 <div class="mt-3 pt-3 border-t border-white/[0.08] flex items-center justify-between text-xs">
                                     <div>
                                         <span class="text-slate-400 block text-[11px]">{{ t('welcome_member_price') }}</span>
-                                        <span class="text-base font-extrabold text-white">{{ heroPrimary.currency_symbol }}{{ heroPrimary.hourly_rate }}<span class="text-xs font-normal text-slate-400">/{{ t('welcome_per_hr') }}</span></span>
+                                        <span class="text-base font-extrabold text-white">{{ formatFromEur(heroPrimary.hourly_rate) }}<span class="text-xs font-normal text-slate-400">/{{ t('welcome_per_hr') }}</span></span>
                                     </div>
                                     <Link
                                         :href="route('artisan.show', heroPrimary.slug)"
@@ -418,7 +420,7 @@ const categoryIcons = {
                     >
                         <component :is="categoryIcons[cat.slug] || Sparkles" class="w-4 h-4 text-brand-orange-400" />
                         <span class="text-sm font-semibold text-white">{{ tCategory(cat.slug, cat.name) }}</span>
-                        <span class="text-xs px-2 py-0.5 rounded-full bg-white/[0.06] text-slate-400">{{ t('welcome_from_price', { price: `€${cat.starting_price}` }) }}</span>
+                        <span class="text-xs px-2 py-0.5 rounded-full bg-white/[0.06] text-slate-400">{{ t('welcome_from_price', { price: formatFromEur(cat.starting_price) }) }}</span>
                     </div>
                 </div>
             </div>
@@ -612,7 +614,7 @@ const categoryIcons = {
                                 <div>
                                     <span class="text-[10px] text-slate-400 block uppercase tracking-wider">{{ t('welcome_member_rate') }}</span>
                                     <span class="text-sm font-extrabold text-white">
-                                        {{ artisan.currency_symbol }}{{ artisan.hourly_rate }}
+                                        {{ formatFromEur(artisan.hourly_rate) }}
                                         <span class="text-[11px] font-normal text-slate-400">/{{ t('welcome_per_hr') }}</span>
                                     </span>
                                 </div>

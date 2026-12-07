@@ -12,6 +12,7 @@ use App\Models\PortfolioItem;
 use App\Models\Service;
 use App\Models\Transaction;
 use App\Services\AffiliateService;
+use App\Services\CurrencyService;
 use App\Services\EscrowBookingService;
 use App\Services\Payment\FlutterwaveGateway;
 use App\Services\Payment\PaymentManager;
@@ -375,25 +376,27 @@ class ArtisanController extends Controller
             ->where('status', 'PENDING_ACCEPTANCE')
             ->count();
 
-        // Calculate Escrow Pending
-        $escrowPending = Transaction::where('artisan_profile_id', $profile->id)
+        // Calculate Escrow Pending & Available Balance strictly in base EUR (Model A unified ledger)
+        $escrowPending = (float) Transaction::where('artisan_profile_id', $profile->id)
             ->where('type', 'ESCROW_HOLD')
             ->where('status', 'SUCCEEDED')
             ->whereHas('booking', fn($q) => $q->whereIn('status', ['PENDING_ACCEPTANCE', 'CONFIRMED', 'IN_PROGRESS', 'DISPUTED']))
-            ->sum('amount');
+            ->selectRaw('COALESCE(SUM(COALESCE(base_amount_eur, amount)), 0) as total_eur')
+            ->value('total_eur');
 
-        // Calculate Available Balance (Released minus Payouts)
-        $released = Transaction::where('artisan_profile_id', $profile->id)
+        $released = (float) Transaction::where('artisan_profile_id', $profile->id)
             ->where('type', 'ESCROW_RELEASE')
             ->where('status', 'SUCCEEDED')
-            ->sum('amount');
+            ->selectRaw('COALESCE(SUM(COALESCE(base_amount_eur, amount)), 0) as total_eur')
+            ->value('total_eur');
 
-        $payouts = Transaction::where('artisan_profile_id', $profile->id)
+        $payouts = (float) Transaction::where('artisan_profile_id', $profile->id)
             ->where('type', 'PAYOUT')
             ->where('status', 'SUCCEEDED')
-            ->sum('amount');
+            ->selectRaw('COALESCE(SUM(COALESCE(base_amount_eur, amount)), 0) as total_eur')
+            ->value('total_eur');
 
-        $availableBalance = max(0, $released - $payouts);
+        $availableBalance = max(0, round($released - $payouts, 2));
 
         $activeSub = $user->activeSubscription();
 
@@ -452,6 +455,7 @@ class ArtisanController extends Controller
                 'currency' => $b->currency,
                 'total_amount' => $b->total_amount,
                 'subtotal_amount' => $b->subtotal_amount,
+                'base_subtotal_eur' => $b->base_subtotal_eur ?? $b->subtotal_amount,
                 'status' => $b->status,
                 'can_respond' => $b->status === 'PENDING_ACCEPTANCE',
                 'can_complete' => in_array($b->status, ['CONFIRMED', 'IN_PROGRESS']),
@@ -522,23 +526,26 @@ class ArtisanController extends Controller
             ]);
         }
 
-        $released = Transaction::where('artisan_profile_id', $profile->id)
+        $released = (float) Transaction::where('artisan_profile_id', $profile->id)
             ->where('type', 'ESCROW_RELEASE')
             ->where('status', 'SUCCEEDED')
-            ->sum('amount');
+            ->selectRaw('COALESCE(SUM(COALESCE(base_amount_eur, amount)), 0) as total_eur')
+            ->value('total_eur');
 
-        $payouts = Transaction::where('artisan_profile_id', $profile->id)
+        $payouts = (float) Transaction::where('artisan_profile_id', $profile->id)
             ->where('type', 'PAYOUT')
             ->where('status', 'SUCCEEDED')
-            ->sum('amount');
+            ->selectRaw('COALESCE(SUM(COALESCE(base_amount_eur, amount)), 0) as total_eur')
+            ->value('total_eur');
 
-        $escrowPending = Transaction::where('artisan_profile_id', $profile->id)
+        $escrowPending = (float) Transaction::where('artisan_profile_id', $profile->id)
             ->where('type', 'ESCROW_HOLD')
             ->where('status', 'SUCCEEDED')
             ->whereHas('booking', fn($q) => $q->whereIn('status', ['PENDING_ACCEPTANCE', 'CONFIRMED', 'IN_PROGRESS', 'DISPUTED']))
-            ->sum('amount');
+            ->selectRaw('COALESCE(SUM(COALESCE(base_amount_eur, amount)), 0) as total_eur')
+            ->value('total_eur');
 
-        $availableBalance = max(0, $released - $payouts);
+        $availableBalance = max(0, round($released - $payouts, 2));
 
         $transactions = Transaction::where('artisan_profile_id', $profile->id)
             ->latest()
@@ -549,6 +556,7 @@ class ArtisanController extends Controller
                 'type' => $t->type,
                 'amount' => $t->amount,
                 'currency' => $t->currency,
+                'base_amount_eur' => $t->base_amount_eur ?? $t->amount,
                 'status' => $t->status,
                 'date' => $t->created_at->toFormattedDateString(),
             ]);
@@ -558,6 +566,7 @@ class ArtisanController extends Controller
             'escrowPending' => round((float) $escrowPending, 2),
             'totalEarnings' => round((float) $released, 2),
             'currency' => $profile->currency ?? 'EUR',
+            'eurToNgnRate' => CurrencyService::getEurToNgnRate(),
             'transactions' => $transactions,
             'activeGateway' => PlatformSetting::getActiveGateway(),
             'enabledGateways' => PlatformSetting::getEnabledGateways(),
@@ -1197,19 +1206,21 @@ class ArtisanController extends Controller
     {
         $profile = Auth::user()->artisanProfile;
 
-        $released = Transaction::where('artisan_profile_id', $profile->id)
+        $released = (float) Transaction::where('artisan_profile_id', $profile->id)
             ->where('type', 'ESCROW_RELEASE')
             ->where('status', 'SUCCEEDED')
-            ->sum('amount');
+            ->selectRaw('COALESCE(SUM(COALESCE(base_amount_eur, amount)), 0) as total_eur')
+            ->value('total_eur');
 
-        $payouts = Transaction::where('artisan_profile_id', $profile->id)
+        $payouts = (float) Transaction::where('artisan_profile_id', $profile->id)
             ->where('type', 'PAYOUT')
             ->where('status', 'SUCCEEDED')
-            ->sum('amount');
+            ->selectRaw('COALESCE(SUM(COALESCE(base_amount_eur, amount)), 0) as total_eur')
+            ->value('total_eur');
 
-        $availableBalance = max(0, $released - $payouts);
+        $availableBalanceEur = max(0, round($released - $payouts, 2));
 
-        if ($availableBalance < 20) {
+        if ($availableBalanceEur < 20) {
             return redirect()->back()->withErrors(['amount' => 'Minimum withdrawal amount is €20.00 equivalent.']);
         }
 
@@ -1217,7 +1228,17 @@ class ArtisanController extends Controller
         if (! in_array($gateway, ['STRIPE', 'PAYSTACK', 'FLUTTERWAVE'], true)) {
             $gateway = PlatformSetting::getActiveGateway();
         }
-        $currency = $profile->currency ?? 'EUR';
+
+        $payoutCurrency = match ($gateway) {
+            'STRIPE' => 'EUR',
+            'PAYSTACK' => CurrencyService::normalizeCurrency($profile->payout_currency ?: 'NGN'),
+            'FLUTTERWAVE' => CurrencyService::normalizeCurrency($profile->payout_currency ?: 'EUR'),
+            default => 'EUR',
+        };
+
+        $payoutAmount = $payoutCurrency === 'NGN'
+            ? CurrencyService::convertFromEur($availableBalanceEur, 'NGN')
+            : $availableBalanceEur;
 
         try {
             $payoutResult = $this->paymentManager->payoutArtisan(
@@ -1229,12 +1250,12 @@ class ArtisanController extends Controller
                     'bank_code' => $profile->payout_bank_code,
                     'bank_name' => $profile->payout_bank_name,
                     'bank_country' => $profile->payout_bank_country,
-                    'payout_currency' => $profile->payout_currency,
+                    'payout_currency' => $payoutCurrency,
                     'beneficiary_name' => $profile->payout_account_name ?: $profile->user?->name,
                     'user_id' => $profile->user_id,
                 ],
-                (float) $availableBalance,
-                $currency
+                (float) $payoutAmount,
+                $payoutCurrency
             );
         } catch (PaymentGatewayException $e) {
             return redirect()->back()->withErrors([
@@ -1247,14 +1268,18 @@ class ArtisanController extends Controller
         Transaction::create([
             'artisan_profile_id' => $profile->id,
             'type' => 'PAYOUT',
-            'amount' => $availableBalance,
-            'currency' => $currency,
+            'amount' => $payoutAmount,
+            'currency' => $payoutCurrency,
+            'base_amount_eur' => $availableBalanceEur,
             'gateway' => $gateway,
             'gateway_reference' => $transferId,
             'stripe_transfer_id' => $gateway === 'STRIPE' ? $transferId : null,
             'status' => 'SUCCEEDED',
         ]);
 
-        return redirect()->back()->with('status', 'Payout of ' . $currency . $availableBalance . ' successfully transferred to your connected bank account.');
+        $symbol = CurrencyService::symbol($payoutCurrency);
+        $formattedAmount = number_format($payoutAmount, 2);
+
+        return redirect()->back()->with('status', "Payout of {$symbol}{$formattedAmount} ({$payoutCurrency}) successfully transferred to your connected bank account.");
     }
 }

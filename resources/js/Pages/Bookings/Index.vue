@@ -3,6 +3,7 @@ import { ref, computed } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { useLocale } from '@/composables/useLocale';
+import { useCurrency } from '@/composables/useCurrency';
 import { 
     Calendar, 
     Clock, 
@@ -16,6 +17,7 @@ import {
 } from 'lucide-vue-next';
 
 const { t, tStatus } = useLocale();
+const { formatExact } = useCurrency();
 
 const props = defineProps({
     bookings: {
@@ -175,7 +177,7 @@ const getStatusBadge = (status) => {
                     <div class="flex flex-wrap items-center justify-between md:justify-end gap-3 sm:gap-4 w-full md:w-auto pt-3 md:pt-0 border-t md:border-t-0 border-white/[0.08]">
                         <div class="text-left md:text-right">
                             <span class="text-[10px] uppercase tracking-wider text-slate-400 block">{{ t('bk_total_amount') }}</span>
-                            <span class="text-base font-extrabold text-white">€{{ b.total_amount }}</span>
+                            <span class="text-base font-extrabold text-white">{{ formatExact(b.total_amount, b.currency) }}</span>
                         </div>
 
                         <button

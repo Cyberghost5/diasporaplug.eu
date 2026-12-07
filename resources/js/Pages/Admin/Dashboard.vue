@@ -2,6 +2,7 @@
 import { Head, Link } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import { useLocale } from '@/composables/useLocale';
+import { useCurrency } from '@/composables/useCurrency';
 import { 
     TrendingUp, 
     ShieldCheck, 
@@ -18,6 +19,7 @@ import {
 } from 'lucide-vue-next';
 
 const { t, tStatus, tCategory } = useLocale();
+const { formatExact } = useCurrency();
 
 const props = defineProps({
     metrics: {
@@ -235,7 +237,7 @@ const props = defineProps({
                             >
                                 <div class="flex items-center justify-between">
                                     <span class="font-mono font-bold text-rose-300">#{{ d.booking_reference }}</span>
-                                    <span class="font-extrabold text-white">€{{ d.amount }}</span>
+                                    <span class="font-extrabold text-white">{{ formatExact(d.amount, d.currency) }}</span>
                                 </div>
                                 <p class="text-slate-300 font-medium">{{ d.reason }}</p>
                                 <div class="text-[10px] text-slate-500 flex items-center justify-between pt-1">
@@ -259,7 +261,7 @@ const props = defineProps({
                                     <span class="font-bold text-white block">{{ tStatus(tx.type) }}</span>
                                     <span class="text-[10px] text-slate-400">{{ tx.created_at }} &bull; {{ tStatus(tx.status) }}</span>
                                 </div>
-                                <span class="font-mono font-extrabold text-emerald-400">€{{ tx.amount }}</span>
+                                <span class="font-mono font-extrabold text-emerald-400">{{ formatExact(tx.amount, tx.currency) }}</span>
                             </div>
                         </div>
                     </div>

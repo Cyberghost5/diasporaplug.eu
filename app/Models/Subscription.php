@@ -60,6 +60,7 @@ class Subscription extends Model
         'user_id',
         'tier',
         'region',
+        'currency',
         'gateway',
         'gateway_customer_id',
         'gateway_payment_method_token',

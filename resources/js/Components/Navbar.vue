@@ -2,6 +2,7 @@
 import { ref, onMounted, onUnmounted } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
+import CurrencySwitcher from '@/Components/CurrencySwitcher.vue';
 import LanguageSwitcher from '@/Components/LanguageSwitcher.vue';
 import { useLocale } from '@/composables/useLocale';
 import { 
@@ -127,6 +128,7 @@ onUnmounted(() => {
 
             <!-- Right: Action CTAs -->
             <div class="hidden lg:flex items-center gap-2.5 shrink-0">
+                <CurrencySwitcher />
                 <LanguageSwitcher />
 
                 <Link
@@ -158,6 +160,7 @@ onUnmounted(() => {
 
             <!-- Mobile Right Controls (Clean, single-row, no cramped CTA button) -->
             <div class="flex lg:hidden items-center gap-2 shrink-0">
+                <CurrencySwitcher />
                 <LanguageSwitcher />
 
                 <Link

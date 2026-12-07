@@ -3,6 +3,7 @@ import { ref, computed } from 'vue';
 import { Head, Link, useForm, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { useLocale } from '@/composables/useLocale';
+import { useCurrency } from '@/composables/useCurrency';
 import { 
     Lock, 
     ShieldCheck, 
@@ -20,6 +21,7 @@ import {
 } from 'lucide-vue-next';
 
 const { t, tStatus } = useLocale();
+const { formatExact } = useCurrency();
 
 const props = defineProps({
     booking: {
@@ -215,7 +217,7 @@ const startChat = () => {
                     <div class="p-4 rounded-2xl bg-white/[0.04] border border-emerald-500/40 text-left">
                         <span class="text-[10px] uppercase font-bold text-emerald-400 block mb-0.5">{{ t('bk_step_1') }}</span>
                         <div class="text-xs font-bold text-white">{{ t('bk_step_1_title') }}</div>
-                        <p class="text-[10px] text-slate-400 mt-0.5">{{ t('bk_step_1_desc', { amount: booking.total_amount }) }}</p>
+                        <p class="text-[10px] text-slate-400 mt-0.5">{{ t('bk_step_1_desc', { amount: formatExact(booking.total_amount, booking.currency) }) }}</p>
                     </div>
 
                     <div 
@@ -327,17 +329,17 @@ const startChat = () => {
                     <div class="p-3.5 rounded-2xl bg-[#111A22] border border-white/10 space-y-1.5 text-xs">
                         <div class="flex justify-between text-slate-400">
                             <span>{{ t('chk_subtotal') }}</span>
-                            <span class="text-white font-semibold">€{{ booking.subtotal_amount }}</span>
+                            <span class="text-white font-semibold">{{ formatExact(booking.subtotal_amount, booking.currency) }}</span>
                         </div>
                         <div class="flex justify-between text-slate-400">
                             <span>{{ t('chk_protection_fee', { percent: booking.subtotal_amount > 0 ? Math.round((booking.platform_fee_amount / booking.subtotal_amount) * 1000) / 10 : 0 }) }}</span>
                             <span :class="Number(booking.platform_fee_amount || 0) === 0 ? 'text-emerald-400 font-bold' : 'text-white font-semibold'">
-                                {{ Number(booking.platform_fee_amount || 0) === 0 ? t('chk_fee_free') : `€${booking.platform_fee_amount}` }}
+                                {{ Number(booking.platform_fee_amount || 0) === 0 ? t('chk_fee_free') : formatExact(booking.platform_fee_amount, booking.currency) }}
                             </span>
                         </div>
                         <div class="flex justify-between text-sm font-extrabold text-white pt-1.5 border-t border-white/[0.08]">
                             <span>{{ t('chk_total_due') }}</span>
-                            <span>€{{ booking.total_amount }}</span>
+                            <span>{{ formatExact(booking.total_amount, booking.currency) }}</span>
                         </div>
                     </div>
                     <div class="space-y-2.5">
@@ -350,7 +352,7 @@ const startChat = () => {
                                 <span class="font-bold text-white block">{{ tx.type }}</span>
                                 <span class="text-[10px] text-slate-400">{{ tx.created_at }} &bull; {{ t('bk_tx_status_label') }} {{ tStatus(tx.status) }}</span>
                             </div>
-                            <span class="font-extrabold text-white">€{{ tx.amount }}</span>
+                            <span class="font-extrabold text-white">{{ formatExact(tx.amount, tx.currency) }}</span>
                         </div>
                     </div>
                 </div>

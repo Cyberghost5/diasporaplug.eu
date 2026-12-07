@@ -32,9 +32,9 @@ class EscrowBookingService
     }
 
     /**
-     * Calculate pricing breakdown using the vendor's listed rate, quantity, and admin-configured escrow/booking fee.
+     * Calculate pricing breakdown using the vendor's listed EUR rate, quantity, admin escrow fee, and checkout currency.
      */
-    public function calculatePricing(User $client, Service $service, int $quantity = 1): array
+    public function calculatePricing(User $client, Service $service, int $quantity = 1, ?string $targetCurrency = null): array
     {
         $qty = max(1, min(50, $quantity));
         $artisan = $service->artisanProfile;
@@ -43,21 +43,34 @@ class EscrowBookingService
             ? PlatformSetting::getPhysicalStoreFeePercent()
             : PlatformSetting::getClientBookingFeePercent();
 
-        $unitPrice = (float) $service->price_amount;
-        $subtotal = round($unitPrice * $qty, 2);
-        $platformFee = round($subtotal * ($clientFeePercent / 100), 2);
+        $baseUnitPriceEur = round((float) $service->price_amount, 2);
+        $baseSubtotalEur = round($baseUnitPriceEur * $qty, 2);
+        $basePlatformFeeEur = round($baseSubtotalEur * ($clientFeePercent / 100), 2);
+        $baseTotalEur = round($baseSubtotalEur + $basePlatformFeeEur, 2);
+
+        $currency = CurrencyService::normalizeCurrency($targetCurrency);
+        $rate = $currency === 'NGN' ? CurrencyService::getEurToNgnRate() : 1.0;
+
+        $unitPrice = CurrencyService::convertFromEur($baseUnitPriceEur, $currency, $rate);
+        $subtotal = CurrencyService::convertFromEur($baseSubtotalEur, $currency, $rate);
+        $platformFee = CurrencyService::convertFromEur($basePlatformFeeEur, $currency, $rate);
         $total = round($subtotal + $platformFee, 2);
 
         return [
             'is_subscriber' => false,
             'is_physical_store' => $isPhysicalStore,
             'quantity' => $qty,
-            'unit_price' => round($unitPrice, 2),
-            'currency' => 'EUR',
+            'unit_price' => $unitPrice,
+            'currency' => $currency,
+            'eur_exchange_rate' => $rate,
             'subtotal' => $subtotal,
             'platform_fee' => $platformFee,
             'platform_fee_percent' => $clientFeePercent,
             'total' => $total,
+            'base_unit_price_eur' => $baseUnitPriceEur,
+            'base_subtotal_eur' => $baseSubtotalEur,
+            'base_platform_fee_eur' => $basePlatformFeeEur,
+            'base_total_eur' => $baseTotalEur,
             'savings' => 0,
         ];
     }
@@ -78,7 +91,8 @@ class EscrowBookingService
             }
 
             $quantity = max(1, min(50, (int) ($data['quantity'] ?? 1)));
-            $pricing = $this->calculatePricing($client, $service, $quantity);
+            $targetCurrency = CurrencyService::normalizeCurrency($data['currency'] ?? null);
+            $pricing = $this->calculatePricing($client, $service, $quantity, $targetCurrency);
 
             $fulfillmentType = strtoupper((string) ($data['fulfillment_type'] ?? ''));
             if (! in_array($fulfillmentType, ['HOME_VISIT', 'PICKUP', 'DELIVERY'], true)) {
@@ -104,9 +118,15 @@ class EscrowBookingService
                 ? Carbon::parse($data['scheduled_end_at']) 
                 : $scheduledStart->copy()->addMinutes($service->duration_minutes ?? 60);
 
-            $chosenGateway = strtoupper($data['gateway'] ?? PlatformSetting::getActiveGateway());
+            $chosenGateway = strtoupper($data['gateway'] ?? PlatformSetting::getActiveGatewayForCurrency($pricing['currency']));
             if (!in_array($chosenGateway, ['STRIPE', 'PAYSTACK', 'FLUTTERWAVE'])) {
-                $chosenGateway = PlatformSetting::getActiveGateway();
+                $chosenGateway = PlatformSetting::getActiveGatewayForCurrency($pricing['currency']);
+            }
+            if (! PlatformSetting::gatewaySupportsCurrency($chosenGateway, $pricing['currency'])) {
+                throw new PaymentGatewayException(__(':gateway does not accept :currency payments at checkout. Please select another payment gateway.', [
+                    'gateway' => $chosenGateway,
+                    'currency' => $pricing['currency'],
+                ]));
             }
 
             $resolvedAddress = trim((string) ($data['service_address'] ?? ''));
@@ -154,9 +174,13 @@ class EscrowBookingService
                 'quantity' => $quantity,
                 'client_notes' => $data['client_notes'] ?? null,
                 'currency' => $pricing['currency'],
+                'eur_exchange_rate' => $pricing['eur_exchange_rate'],
                 'subtotal_amount' => $pricing['subtotal'],
                 'platform_fee_amount' => $pricing['platform_fee'],
                 'total_amount' => $pricing['total'],
+                'base_subtotal_eur' => $pricing['base_subtotal_eur'],
+                'base_platform_fee_eur' => $pricing['base_platform_fee_eur'],
+                'base_total_eur' => $pricing['base_total_eur'],
                 'status' => 'PENDING_PAYMENT',
             ]);
 
@@ -167,6 +191,7 @@ class EscrowBookingService
                 'type' => 'ESCROW_HOLD',
                 'amount' => $pricing['total'],
                 'currency' => $pricing['currency'],
+                'base_amount_eur' => $pricing['base_total_eur'],
                 'gateway' => $chosenGateway,
                 'gateway_reference' => $paymentResult['gateway_reference'] ?? $reference,
                 'stripe_payment_intent_id' => $chosenGateway === 'STRIPE' ? ($paymentResult['gateway_reference'] ?? null) : null,
@@ -314,6 +339,7 @@ class EscrowBookingService
                         'type' => 'REFUND',
                         'amount' => $locked->total_amount,
                         'currency' => $locked->currency,
+                        'base_amount_eur' => $locked->base_total_eur ?? $locked->total_amount,
                         'gateway' => $gateway,
                         'gateway_reference' => 'ref_' . uniqid(),
                         'status' => 'SUCCEEDED',
@@ -385,6 +411,7 @@ class EscrowBookingService
                     'type' => 'ESCROW_RELEASE',
                     'amount' => $locked->subtotal_amount,
                     'currency' => $locked->currency,
+                    'base_amount_eur' => $locked->base_subtotal_eur ?? $locked->subtotal_amount,
                     'gateway' => $gateway,
                     'gateway_reference' => 'rel_' . uniqid(),
                     'status' => 'SUCCEEDED',

@@ -3,6 +3,7 @@ import { ref, computed, watch, onMounted } from 'vue';
 import { Head, Link, useForm, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { useLocale } from '@/composables/useLocale';
+import { useCurrency } from '@/composables/useCurrency';
 import {
     CreditCard,
     Lock,
@@ -13,6 +14,7 @@ import {
 } from 'lucide-vue-next';
 
 const { t, tStatus } = useLocale();
+const { currentCurrency, formatExact, formatFromEur } = useCurrency();
 
 const txTypeLabel = (type) => {
     const map = {
@@ -53,6 +55,10 @@ const props = defineProps({
     currency: {
         type: String,
         default: 'EUR',
+    },
+    eurToNgnRate: {
+        type: Number,
+        default: 1750,
     },
     transactions: {
         type: Array,
@@ -138,6 +144,12 @@ const bankForm = useForm({
 });
 
 const isFlutterwaveEur = computed(() => selectedMethod.value === 'FLUTTERWAVE' && bankCountry.value === 'EU');
+
+const activePayoutCurrency = computed(() => {
+    if (selectedMethod.value === 'STRIPE') return 'EUR';
+    if (selectedMethod.value === 'PAYSTACK') return bankCurrency.value || 'NGN';
+    return countryCurrencyMap[bankCountry.value] || 'EUR';
+});
 
 const isDestinationReady = computed(() => {
     if (selectedMethod.value === 'STRIPE') {
@@ -293,10 +305,16 @@ const requestPayout = () => {
                         <div class="text-4xl font-extrabold text-white font-display">
                             €{{ formatMoney(availableBalance) }}
                         </div>
+                        <div v-if="currentCurrency === 'NGN' || activePayoutCurrency === 'NGN'" class="text-xs font-bold text-emerald-300 mt-1">
+                            ≈ {{ formatFromEur(availableBalance, { currency: 'NGN' }) }}
+                        </div>
                         <p class="text-xs text-slate-400 mt-2">{{ t('earn_available_desc') }}</p>
                     </div>
 
                     <div class="mt-6">
+                        <div v-if="activePayoutCurrency === 'NGN'" class="mb-2.5 p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-[11px] text-emerald-200 text-center">
+                            {{ t('earn_payout_fx_preview', { eur: formatExact(availableBalance, 'EUR'), ngn: formatFromEur(availableBalance, { currency: 'NGN' }), rate: `₦${Number(eurToNgnRate).toLocaleString()}` }) }}
+                        </div>
                         <button
                             type="button"
                             @click="requestPayout"
@@ -317,6 +335,9 @@ const requestPayout = () => {
                         <div class="text-4xl font-extrabold text-brand-orange-400 font-display">
                             €{{ formatMoney(escrowPending) }}
                         </div>
+                        <div v-if="currentCurrency === 'NGN'" class="text-xs font-bold text-amber-300 mt-1">
+                            ≈ {{ formatFromEur(escrowPending, { currency: 'NGN' }) }}
+                        </div>
                         <p class="text-xs text-slate-400 mt-2">{{ t('earn_held_desc') }}</p>
                     </div>
                     <div class="mt-6 p-3 rounded-xl bg-white/[0.03] text-xs text-slate-300 flex items-center gap-2">
@@ -331,6 +352,9 @@ const requestPayout = () => {
                         <span class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-1">{{ t('earn_lifetime_label') }}</span>
                         <div class="text-4xl font-extrabold text-white font-display">
                             €{{ formatMoney(totalEarnings) }}
+                        </div>
+                        <div v-if="currentCurrency === 'NGN'" class="text-xs font-bold text-slate-300 mt-1">
+                            ≈ {{ formatFromEur(totalEarnings, { currency: 'NGN' }) }}
                         </div>
                         <p class="text-xs text-slate-400 mt-2">{{ t('earn_lifetime_desc') }}</p>
                     </div>
@@ -574,9 +598,14 @@ const requestPayout = () => {
                             <span class="font-bold text-white block">{{ txTypeLabel(tx.type) }}</span>
                             <span class="text-[10px] text-slate-400">{{ t('earn_tx_meta', { date: tx.date, status: txStatusLabel(tx.status) }) }}</span>
                         </div>
-                        <span :class="['font-extrabold text-sm', tx.type === 'PAYOUT' ? 'text-amber-400' : 'text-emerald-400']">
-                            {{ tx.type === 'PAYOUT' ? '-' : '+' }}€{{ tx.amount }}
-                        </span>
+                        <div class="text-right">
+                            <span :class="['font-extrabold text-sm block', tx.type === 'PAYOUT' ? 'text-amber-400' : 'text-emerald-400']">
+                                {{ tx.type === 'PAYOUT' ? '-' : '+' }}{{ formatExact(tx.amount, tx.currency) }}
+                            </span>
+                            <span v-if="tx.currency !== 'EUR' && tx.base_amount_eur" class="text-[10px] text-slate-400 block">
+                                ≈ {{ formatExact(tx.base_amount_eur, 'EUR') }}
+                            </span>
+                        </div>
                     </div>
                 </div>
 

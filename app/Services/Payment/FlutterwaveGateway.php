@@ -232,7 +232,7 @@ class FlutterwaveGateway extends AbstractPaymentGateway
         $isTrial = (bool) ($params['is_trial'] ?? false);
         $checkoutParams = $params;
         if ($isTrial) {
-            $checkoutParams['amount'] = 1.00;
+            $checkoutParams['amount'] = (float) ($params['verification_amount'] ?? 1.00);
         }
 
         $secretKey = $this->requireSecretKey('flutterwave_secret_key', config('services.flutterwave.secret_key'), 'Flutterwave');
@@ -293,7 +293,8 @@ class FlutterwaveGateway extends AbstractPaymentGateway
         string $referenceOrSessionId,
         bool $isTrial,
         float $expectedAmount,
-        string $expectedReference
+        string $expectedReference,
+        string $expectedCurrency = 'EUR'
     ): array {
         $verified = $this->verifyPayment($referenceOrSessionId);
         $rawData = $verified['raw']['data'] ?? [];
@@ -303,7 +304,7 @@ class FlutterwaveGateway extends AbstractPaymentGateway
         $token = $card['token'] ?? null;
         $matchesRef = empty($rawData['tx_ref']) || $rawData['tx_ref'] === $expectedReference;
         $amountOk = ($verified['amount'] + 0.001) >= $expectedAmount;
-        $currencyOk = strtoupper($verified['currency'] ?? 'EUR') === 'EUR';
+        $currencyOk = strtoupper($verified['currency'] ?? 'EUR') === strtoupper($expectedCurrency);
 
         $isSuccess = $verified['success']
             && $matchesRef

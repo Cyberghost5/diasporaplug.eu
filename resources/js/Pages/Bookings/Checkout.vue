@@ -1,10 +1,10 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { computed } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import UserAvatar from '@/Components/UserAvatar.vue';
 import { useLocale } from '@/composables/useLocale';
+import { useCurrency } from '@/composables/useCurrency';
 import { 
     Lock, 
     ShieldCheck, 
@@ -21,6 +21,7 @@ import {
 } from 'lucide-vue-next';
 
 const { t, tStatus } = useLocale();
+const { formatExact } = useCurrency();
 
 const props = defineProps({
     service: {
@@ -93,7 +94,21 @@ const form = useForm({
     service_address: props.prefill?.address || '',
     client_notes: '',
     gateway: props.activeGateway || 'STRIPE',
+    currency: props.pricing?.currency || 'EUR',
 });
+
+watch(
+    () => [props.enabledGateways, props.activeGateway, props.pricing?.currency],
+    ([gateways, activeGw, nextCurrency]) => {
+        if (nextCurrency) {
+            form.currency = nextCurrency;
+        }
+        const ids = (gateways || []).map((g) => g.id);
+        if (ids.length > 0 && !ids.includes(form.gateway)) {
+            form.gateway = ids.includes(activeGw) ? activeGw : ids[0];
+        }
+    }
+);
 
 const livePricing = computed(() => {
     const qty = Math.max(1, Math.min(50, Number(form.quantity || 1)));
@@ -371,10 +386,10 @@ const formatAmount = (val) => {
 
                         <button 
                             type="submit" 
-                            :disabled="form.processing || Boolean(scheduleWarning)"
+                            :disabled="form.processing || Boolean(scheduleWarning) || enabledGateways.length === 0"
                             class="w-full py-4 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 via-orange-500 to-amber-500 hover:from-brand-orange-600 transition-all shadow-xl shadow-brand-orange-500/25 flex items-center justify-center gap-2 disabled:opacity-50"
                         >
-                            <span v-if="!form.processing">{{ t('chk_submit_btn', { gateway: form.gateway, amount: formatAmount(livePricing.total) }) }}</span>
+                            <span v-if="!form.processing">{{ t('chk_submit_btn', { gateway: form.gateway, amount: formatExact(livePricing.total, livePricing.currency) }) }}</span>
                             <span v-else>{{ t('chk_submitting') }}</span>
                             <ArrowRight class="w-4 h-4" />
                         </button>
@@ -407,7 +422,7 @@ const formatAmount = (val) => {
                     <div class="space-y-3 text-xs">
                         <div class="flex justify-between text-slate-300">
                             <span>{{ t('chk_subtotal') }}</span>
-                            <span class="font-bold text-white">€{{ formatAmount(livePricing.subtotal) }}</span>
+                            <span class="font-bold text-white">{{ formatExact(livePricing.subtotal, livePricing.currency) }}</span>
                         </div>
 
                         <div class="flex justify-between items-center text-slate-300">
@@ -415,14 +430,17 @@ const formatAmount = (val) => {
                                 <span>{{ t('chk_protection_fee', { percent: livePricing.platform_fee_percent ?? 0 }) }}</span>
                             </div>
                             <span :class="Number(livePricing.platform_fee) === 0 ? 'text-emerald-400 font-bold' : 'text-white font-bold'">
-                                {{ Number(livePricing.platform_fee) === 0 ? t('chk_fee_free') : `€${formatAmount(livePricing.platform_fee)}` }}
+                                {{ Number(livePricing.platform_fee) === 0 ? t('chk_fee_free') : formatExact(livePricing.platform_fee, livePricing.currency) }}
                             </span>
                         </div>
 
                         <div class="pt-3 border-t border-white/[0.08] flex justify-between items-baseline text-sm">
                             <span class="font-bold text-white">{{ t('chk_total_due') }}</span>
                             <div class="text-right">
-                                <span class="text-xl font-extrabold text-white">€{{ formatAmount(livePricing.total) }}</span>
+                                <span class="text-xl font-extrabold text-white">{{ formatExact(livePricing.total, livePricing.currency) }}</span>
+                                <span v-if="livePricing.currency !== 'EUR' && livePricing.base_total_eur" class="block text-[10px] text-slate-400 font-normal">
+                                    ≈ {{ formatExact(livePricing.base_total_eur, 'EUR') }}
+                                </span>
                                 <span class="block text-[10px] text-slate-400 font-normal">{{ t('chk_includes_protection') }}</span>
                             </div>
                         </div>

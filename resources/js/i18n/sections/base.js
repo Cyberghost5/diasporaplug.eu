@@ -40,6 +40,7 @@ export const base = {
         auto_detected_location: 'Auto-detected from location',
         reset_to_location: 'Auto-detect from my location',
         language_label: 'Language',
+        currency_label: 'Currency',
         saved_preference: 'Saved preference',
     },
     fr: {
@@ -83,6 +84,7 @@ export const base = {
         auto_detected_location: 'Détectée selon votre position',
         reset_to_location: 'Détection automatique par position',
         language_label: 'Langue',
+        currency_label: 'Devise',
         saved_preference: 'Préférence enregistrée',
     },
     de: {
@@ -126,6 +128,7 @@ export const base = {
         auto_detected_location: 'Automatisch nach Standort erkannt',
         reset_to_location: 'Automatisch per Standort erkennen',
         language_label: 'Sprache',
+        currency_label: 'Währung',
         saved_preference: 'Gespeicherte Auswahl',
     },
     nl: {
@@ -169,6 +172,7 @@ export const base = {
         auto_detected_location: 'Automatisch herkend via locatie',
         reset_to_location: 'Automatisch bepalen via locatie',
         language_label: 'Taal',
+        currency_label: 'Valuta',
         saved_preference: 'Opgeslagen voorkeur',
     },
     es: {
@@ -212,6 +216,7 @@ export const base = {
         auto_detected_location: 'Detectado por tu ubicación',
         reset_to_location: 'Detectar automáticamente por ubicación',
         language_label: 'Idioma',
+        currency_label: 'Moneda',
         saved_preference: 'Preferencia guardada',
     },
     pt: {
@@ -255,6 +260,7 @@ export const base = {
         auto_detected_location: 'Detetado pela sua localização',
         reset_to_location: 'Detetar automaticamente pela localização',
         language_label: 'Idioma',
+        currency_label: 'Moeda',
         saved_preference: 'Preferência guardada',
     },
     it: {
@@ -298,6 +304,7 @@ export const base = {
         auto_detected_location: 'Rilevata dalla tua posizione',
         reset_to_location: 'Rileva automaticamente dalla posizione',
         language_label: 'Lingua',
+        currency_label: 'Valuta',
         saved_preference: 'Preferenza salvata',
     },
 };

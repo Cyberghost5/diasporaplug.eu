@@ -43,6 +43,10 @@ const props = defineProps({
         type: Number,
         default: 5,
     },
+    eurToNgnRate: {
+        type: Number,
+        default: 1750,
+    },
 });
 
 const showStripeSecret = ref(false);
@@ -63,9 +67,13 @@ const form = useForm({
     active_payment_gateway: props.activeGateway,
     client_booking_fee_percent: props.clientBookingFeePercent ?? 10,
     physical_store_fee_percent: props.physicalStoreFeePercent ?? 5,
+    eur_to_ngn_rate: props.eurToNgnRate ?? 1750,
     stripe_enabled: Boolean(props.gateways.stripe?.enabled),
     paystack_enabled: Boolean(props.gateways.paystack?.enabled),
     flutterwave_enabled: Boolean(props.gateways.flutterwave?.enabled),
+    stripe_currencies: props.gateways.stripe?.currencies?.length ? [...props.gateways.stripe.currencies] : ['EUR', 'NGN'],
+    paystack_currencies: props.gateways.paystack?.currencies?.length ? [...props.gateways.paystack.currencies] : ['EUR', 'NGN'],
+    flutterwave_currencies: props.gateways.flutterwave?.currencies?.length ? [...props.gateways.flutterwave.currencies] : ['EUR', 'NGN'],
     
     // Stripe
     stripe_publishable_key: props.gateways.stripe?.publishable_key || '',
@@ -82,6 +90,18 @@ const form = useForm({
     flutterwave_encryption_key: props.gateways.flutterwave?.encryption_key || '',
     flutterwave_webhook_hash: props.gateways.flutterwave?.webhook_hash || '',
 });
+
+const toggleGatewayCurrency = (field, currencyCode) => {
+    const current = Array.isArray(form[field]) ? [...form[field]] : [];
+    const idx = current.indexOf(currencyCode);
+    if (idx === -1) {
+        current.push(currencyCode);
+        form[field] = current;
+    } else if (current.length > 1) {
+        current.splice(idx, 1);
+        form[field] = current;
+    }
+};
 
 const selectActiveGateway = (gatewayId) => {
     form.active_payment_gateway = gatewayId;
@@ -157,7 +177,7 @@ const submitSettings = () => {
                             </p>
 
                             <div class="mt-4 pt-3 border-t border-white/[0.08] space-y-1.5 text-[11px] text-slate-300">
-                                <div><strong>{{ t('adm_set_field_currency') }}</strong> {{ t('adm_set_eur_value') }}</div>
+                                <div><strong>{{ t('adm_set_field_currency') }}</strong> {{ form.stripe_currencies.join(', ') }}</div>
                                 <div><strong>{{ t('adm_set_field_payouts') }}</strong> {{ t('adm_set_stripe_payouts') }}</div>
                                 <div><strong>{{ t('adm_set_field_protection_hold') }}</strong> {{ t('adm_set_stripe_hold') }}</div>
                             </div>
@@ -202,7 +222,7 @@ const submitSettings = () => {
                             </p>
 
                             <div class="mt-4 pt-3 border-t border-white/[0.08] space-y-1.5 text-[11px] text-slate-300">
-                                <div><strong>{{ t('adm_set_field_currency') }}</strong> {{ t('adm_set_eur_value') }}</div>
+                                <div><strong>{{ t('adm_set_field_currency') }}</strong> {{ form.paystack_currencies.join(', ') }}</div>
                                 <div><strong>{{ t('adm_set_field_payouts') }}</strong> {{ t('adm_set_paystack_payouts') }}</div>
                                 <div><strong>{{ t('adm_set_field_protection_hold') }}</strong> {{ t('adm_set_paystack_hold') }}</div>
                             </div>
@@ -247,7 +267,7 @@ const submitSettings = () => {
                             </p>
 
                             <div class="mt-4 pt-3 border-t border-white/[0.08] space-y-1.5 text-[11px] text-slate-300">
-                                <div><strong>{{ t('adm_set_field_currency') }}</strong> {{ t('adm_set_eur_value') }}</div>
+                                <div><strong>{{ t('adm_set_field_currency') }}</strong> {{ form.flutterwave_currencies.join(', ') }}</div>
                                 <div><strong>{{ t('adm_set_field_payouts') }}</strong> {{ t('adm_set_flutterwave_payouts') }}</div>
                                 <div><strong>{{ t('adm_set_field_protection_hold') }}</strong> {{ t('adm_set_flutterwave_hold') }}</div>
                             </div>
@@ -274,29 +294,127 @@ const submitSettings = () => {
                 </p>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-                    <label class="p-4 rounded-2xl bg-white/[0.02] border border-white/5 flex items-center justify-between cursor-pointer hover:bg-white/[0.04] transition-colors">
-                        <div>
-                            <span class="text-xs font-bold text-white block">{{ t('adm_set_enable_stripe') }}</span>
-                            <span class="text-[10px] text-slate-400">{{ t('adm_set_enable_stripe_desc') }}</span>
+                    <div class="p-4 rounded-2xl bg-white/[0.02] border border-white/5 space-y-3">
+                        <label class="flex items-center justify-between cursor-pointer">
+                            <div>
+                                <span class="text-xs font-bold text-white block">{{ t('adm_set_enable_stripe') }}</span>
+                                <span class="text-[10px] text-slate-400">{{ t('adm_set_enable_stripe_desc') }}</span>
+                            </div>
+                            <input type="checkbox" v-model="form.stripe_enabled" class="rounded accent-emerald-500 w-4 h-4 cursor-pointer" />
+                        </label>
+                        <div class="pt-2 border-t border-white/5 flex items-center justify-between gap-2 text-[11px]">
+                            <span class="text-slate-400">{{ t('adm_set_supported_currencies') }}</span>
+                            <div class="flex items-center gap-1.5">
+                                <button
+                                    v-for="cur in ['EUR', 'NGN']"
+                                    :key="`stripe-${cur}`"
+                                    type="button"
+                                    @click="toggleGatewayCurrency('stripe_currencies', cur)"
+                                    :class="[
+                                        'px-2 py-0.5 rounded-lg font-bold border transition-colors',
+                                        form.stripe_currencies.includes(cur)
+                                            ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300'
+                                            : 'bg-white/[0.03] border-white/10 text-slate-500'
+                                    ]"
+                                >
+                                    {{ cur }}
+                                </button>
+                            </div>
                         </div>
-                        <input type="checkbox" v-model="form.stripe_enabled" class="rounded accent-emerald-500 w-4 h-4 cursor-pointer" />
-                    </label>
+                    </div>
 
-                    <label class="p-4 rounded-2xl bg-white/[0.02] border border-white/5 flex items-center justify-between cursor-pointer hover:bg-white/[0.04] transition-colors">
-                        <div>
-                            <span class="text-xs font-bold text-white block">{{ t('adm_set_enable_paystack') }}</span>
-                            <span class="text-[10px] text-slate-400">{{ t('adm_set_enable_paystack_desc') }}</span>
+                    <div class="p-4 rounded-2xl bg-white/[0.02] border border-white/5 space-y-3">
+                        <label class="flex items-center justify-between cursor-pointer">
+                            <div>
+                                <span class="text-xs font-bold text-white block">{{ t('adm_set_enable_paystack') }}</span>
+                                <span class="text-[10px] text-slate-400">{{ t('adm_set_enable_paystack_desc') }}</span>
+                            </div>
+                            <input type="checkbox" v-model="form.paystack_enabled" class="rounded accent-[#00C3F7] w-4 h-4 cursor-pointer" />
+                        </label>
+                        <div class="pt-2 border-t border-white/5 flex items-center justify-between gap-2 text-[11px]">
+                            <span class="text-slate-400">{{ t('adm_set_supported_currencies') }}</span>
+                            <div class="flex items-center gap-1.5">
+                                <button
+                                    v-for="cur in ['EUR', 'NGN']"
+                                    :key="`paystack-${cur}`"
+                                    type="button"
+                                    @click="toggleGatewayCurrency('paystack_currencies', cur)"
+                                    :class="[
+                                        'px-2 py-0.5 rounded-lg font-bold border transition-colors',
+                                        form.paystack_currencies.includes(cur)
+                                            ? 'bg-[#00C3F7]/20 border-[#00C3F7]/50 text-[#00C3F7]'
+                                            : 'bg-white/[0.03] border-white/10 text-slate-500'
+                                    ]"
+                                >
+                                    {{ cur }}
+                                </button>
+                            </div>
                         </div>
-                        <input type="checkbox" v-model="form.paystack_enabled" class="rounded accent-[#00C3F7] w-4 h-4 cursor-pointer" />
-                    </label>
+                    </div>
 
-                    <label class="p-4 rounded-2xl bg-white/[0.02] border border-white/5 flex items-center justify-between cursor-pointer hover:bg-white/[0.04] transition-colors">
-                        <div>
-                            <span class="text-xs font-bold text-white block">{{ t('adm_set_enable_flutterwave') }}</span>
-                            <span class="text-[10px] text-slate-400">{{ t('adm_set_enable_flutterwave_desc') }}</span>
+                    <div class="p-4 rounded-2xl bg-white/[0.02] border border-white/5 space-y-3">
+                        <label class="flex items-center justify-between cursor-pointer">
+                            <div>
+                                <span class="text-xs font-bold text-white block">{{ t('adm_set_enable_flutterwave') }}</span>
+                                <span class="text-[10px] text-slate-400">{{ t('adm_set_enable_flutterwave_desc') }}</span>
+                            </div>
+                            <input type="checkbox" v-model="form.flutterwave_enabled" class="rounded accent-[#F5A623] w-4 h-4 cursor-pointer" />
+                        </label>
+                        <div class="pt-2 border-t border-white/5 flex items-center justify-between gap-2 text-[11px]">
+                            <span class="text-slate-400">{{ t('adm_set_supported_currencies') }}</span>
+                            <div class="flex items-center gap-1.5">
+                                <button
+                                    v-for="cur in ['EUR', 'NGN']"
+                                    :key="`flutterwave-${cur}`"
+                                    type="button"
+                                    @click="toggleGatewayCurrency('flutterwave_currencies', cur)"
+                                    :class="[
+                                        'px-2 py-0.5 rounded-lg font-bold border transition-colors',
+                                        form.flutterwave_currencies.includes(cur)
+                                            ? 'bg-[#F5A623]/20 border-[#F5A623]/50 text-[#F5A623]'
+                                            : 'bg-white/[0.03] border-white/10 text-slate-500'
+                                    ]"
+                                >
+                                    {{ cur }}
+                                </button>
+                            </div>
                         </div>
-                        <input type="checkbox" v-model="form.flutterwave_enabled" class="rounded accent-[#F5A623] w-4 h-4 cursor-pointer" />
-                    </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Exchange Rate Configuration (EUR Base -> NGN) -->
+            <div class="p-6 rounded-3xl bg-[#070D12] border border-white/10 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-sm font-black text-white uppercase tracking-wider">
+                            {{ t('adm_set_fx_heading') }}
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-0.5">
+                            {{ t('adm_set_fx_desc') }}
+                        </p>
+                    </div>
+                    <span class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-xs font-bold text-emerald-300 w-max">
+                        €1 = ₦{{ Number(form.eur_to_ngn_rate || 0).toLocaleString() }}
+                    </span>
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-center gap-4 pt-1">
+                    <div class="relative w-56">
+                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">1 EUR =</span>
+                        <input
+                            v-model.number="form.eur_to_ngn_rate"
+                            type="number"
+                            min="1"
+                            max="1000000"
+                            step="0.01"
+                            class="w-full p-3 pl-20 pr-12 rounded-xl bg-white/[0.04] border border-white/10 text-white font-bold text-sm focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500"
+                        />
+                        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-emerald-400 font-bold text-xs">NGN</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400">
+                        {{ t('adm_set_fx_preview', { tenEur: `₦${(Number(form.eur_to_ngn_rate || 0) * 10).toLocaleString(undefined, { maximumFractionDigits: 2 })}` }) }}
+                    </p>
                 </div>
             </div>
 

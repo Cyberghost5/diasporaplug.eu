@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import { useLocale } from '@/composables/useLocale';
+import { useCurrency } from '@/composables/useCurrency';
 import { 
     AlertTriangle, 
     Lock, 
@@ -16,6 +17,7 @@ import {
 } from 'lucide-vue-next';
 
 const { t, tStatus, tCategory } = useLocale();
+const { formatExact } = useCurrency();
 
 const props = defineProps({
     disputes: {
@@ -101,7 +103,7 @@ const submitResolution = () => {
                         <div class="flex items-center gap-4">
                             <div class="text-left md:text-right">
                                 <span class="text-[10px] uppercase font-bold text-slate-400 block">{{ t('adm_disp_funds_frozen') }}</span>
-                                <span class="text-lg font-extrabold text-white">€{{ dispute.total_amount }}</span>
+                                <span class="text-lg font-extrabold text-white">{{ formatExact(dispute.total_amount, dispute.currency) }}</span>
                             </div>
 
                             <button

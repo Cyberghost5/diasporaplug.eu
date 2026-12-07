@@ -106,10 +106,11 @@ class PaymentManager
         string $referenceOrSessionId,
         bool $isTrial,
         float $expectedAmount,
-        string $expectedReference
+        string $expectedReference,
+        string $expectedCurrency = 'EUR'
     ): array {
         $gateway = $this->getGateway($gatewayName);
-        return $gateway->verifySubscriptionCheckout($referenceOrSessionId, $isTrial, $expectedAmount, $expectedReference);
+        return $gateway->verifySubscriptionCheckout($referenceOrSessionId, $isTrial, $expectedAmount, $expectedReference, $expectedCurrency);
     }
 
     /**

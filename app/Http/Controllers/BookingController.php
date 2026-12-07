@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\Message;
 use App\Models\PlatformSetting;
 use App\Models\Service;
+use App\Services\CurrencyService;
 use App\Services\EscrowBookingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -101,7 +102,8 @@ class BookingController extends Controller
         }
 
         $qty = max(1, min(50, (int) $request->query('qty', 1)));
-        $pricing = $this->escrowService->calculatePricing(Auth::user(), $service, $qty);
+        $currency = CurrencyService::resolve($request)['currency'];
+        $pricing = $this->escrowService->calculatePricing(Auth::user(), $service, $qty, $currency);
 
         return Inertia::render('Bookings/Checkout', [
             'service' => [
@@ -127,8 +129,9 @@ class BookingController extends Controller
             ],
             'pricing' => $pricing,
             'schedule' => $profile->getScheduleSnapshot(),
-            'activeGateway' => PlatformSetting::getActiveGateway(),
-            'enabledGateways' => PlatformSetting::getEnabledGateways(),
+            'activeGateway' => PlatformSetting::getActiveGatewayForCurrency($currency),
+            'enabledGateways' => PlatformSetting::getEnabledGateways($currency),
+            'allEnabledGateways' => PlatformSetting::getEnabledGateways(),
             'prefill' => [
                 'date' => $request->query('date'),
                 'time' => $request->query('time'),
@@ -158,7 +161,12 @@ class BookingController extends Controller
             ],
             'client_notes' => 'nullable|string|max:1000',
             'gateway' => 'nullable|string|in:STRIPE,PAYSTACK,FLUTTERWAVE',
+            'currency' => 'nullable|string|in:EUR,NGN',
         ]);
+
+        if (empty($validated['currency'])) {
+            $validated['currency'] = CurrencyService::resolve($request)['currency'];
+        }
 
         try {
             $booking = $this->escrowService->createBooking(Auth::user(), $validated);

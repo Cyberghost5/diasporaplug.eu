@@ -16,6 +16,7 @@ class Transaction extends Model
         'type',
         'amount',
         'currency',
+        'base_amount_eur',
         'gateway',
         'gateway_reference',
         'gateway_response',
@@ -26,6 +27,7 @@ class Transaction extends Model
 
     protected $casts = [
         'amount' => 'float',
+        'base_amount_eur' => 'float',
     ];
 
     public function booking(): BelongsTo

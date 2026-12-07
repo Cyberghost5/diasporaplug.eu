@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { useLocale } from '@/composables/useLocale';
+import { useCurrency } from '@/composables/useCurrency';
 import { 
     ShieldCheck, 
     Clock, 
@@ -19,6 +20,7 @@ import {
 } from 'lucide-vue-next';
 
 const { t, tStatus } = useLocale();
+const { currentCurrency, formatFromEur } = useCurrency();
 
 const formatMoney = (val) => {
     const num = Number(val || 0);
@@ -154,6 +156,9 @@ const isKycActive = computed(() => props.profile?.kyc_status === 'APPROVED');
                     <div class="text-3xl font-extrabold text-white font-display">
                         €{{ formatMoney(availableBalance) }}
                     </div>
+                    <span v-if="currentCurrency === 'NGN'" class="text-[11px] text-emerald-300 mt-1 block font-semibold">
+                        ≈ {{ formatFromEur(availableBalance, { currency: 'NGN' }) }}
+                    </span>
                     <span class="text-[11px] text-emerald-400 mt-2 block font-medium">{{ t('art_kpi_stripe_ready') }}</span>
                 </component>
 
@@ -170,6 +175,9 @@ const isKycActive = computed(() => props.profile?.kyc_status === 'APPROVED');
                     <div class="text-3xl font-extrabold text-brand-orange-400 font-display">
                         €{{ formatMoney(escrowPendingAmount) }}
                     </div>
+                    <span v-if="currentCurrency === 'NGN'" class="text-[11px] text-amber-300 mt-1 block font-semibold">
+                        ≈ {{ formatFromEur(escrowPendingAmount, { currency: 'NGN' }) }}
+                    </span>
                     <span class="text-[11px] text-slate-400 mt-2 block">{{ t('art_kpi_held_sub') }}</span>
                 </component>
 

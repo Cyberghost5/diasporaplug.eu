@@ -2,6 +2,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { useLocale } from '@/composables/useLocale';
+import { useCurrency } from '@/composables/useCurrency';
 import {
     Calendar,
     Compass,
@@ -33,12 +34,9 @@ const props = defineProps({
 });
 
 const { t, tStatus, tCategory } = useLocale();
+const { formatExact } = useCurrency();
 
-const formatCurrency = (amount, currency = 'EUR') => {
-    const val = Number(amount || 0).toFixed(2).replace(/\.00$/, '');
-    const symbols = { EUR: '€', GBP: '£', USD: '$', NGN: '₦', GHS: '₵' };
-    return `${symbols[currency] || `${currency} `}${val}`;
-};
+const formatCurrency = (amount, currency = 'EUR') => formatExact(amount, currency);
 
 const statusBadgeClass = (status) => {
     switch (status) {

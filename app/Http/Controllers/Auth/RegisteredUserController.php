@@ -7,6 +7,7 @@ use App\Models\ArtisanProfile;
 use App\Models\User;
 use App\Models\WaitlistEntry;
 use App\Services\AffiliateService;
+use App\Services\CurrencyService;
 use App\Services\LocaleService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
@@ -57,6 +58,7 @@ class RegisteredUserController extends Controller
         $resolvedLocale = $request->filled('preferred_locale')
             ? strtolower($request->preferred_locale)
             : ($location['locale'] ?? LocaleService::resolve($request)['locale']);
+        $currencyPref = CurrencyService::initialUserPreference($request, $request->input('preferred_currency'));
 
         $user = User::create([
             'name' => $request->name,
@@ -64,7 +66,8 @@ class RegisteredUserController extends Controller
             'phone' => $request->phone,
             'password' => Hash::make($request->password),
             'role' => $role,
-            'preferred_currency' => 'EUR',
+            'preferred_currency' => $currencyPref['preferred_currency'],
+            'preferred_currency_auto' => $currencyPref['preferred_currency_auto'],
             'preferred_locale' => $resolvedLocale,
             'avatar_url' => null,
         ]);

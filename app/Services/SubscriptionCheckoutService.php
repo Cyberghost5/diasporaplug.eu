@@ -32,13 +32,15 @@ class SubscriptionCheckoutService
                     ]);
             }
 
-            $priceKey = strtolower($locked->tier) . '_' . strtolower($locked->plan_interval) . '_eur';
+            $checkoutCurrency = CurrencyService::normalizeCurrency($locked->currency ?? 'EUR');
+            $priceKey = strtolower($locked->tier) . '_' . strtolower($locked->plan_interval) . '_' . strtolower($checkoutCurrency);
 
             $subscription = Subscription::updateOrCreate(
                 ['user_id' => $user->id],
                 [
                     'tier' => $locked->tier,
-                    'region' => 'EUR',
+                    'region' => $checkoutCurrency,
+                    'currency' => $checkoutCurrency,
                     'gateway' => $locked->gateway,
                     'gateway_customer_id' => $verification['customer_id'] ?? $locked->gateway_customer_id,
                     'gateway_payment_method_token' => $verification['token'] ?? null,

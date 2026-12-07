@@ -59,9 +59,11 @@ class SubscriptionBillingService
             }
 
             $plan = Subscription::PLANS[$locked->tier] ?? null;
-            $standardAmount = $plan
+            $subCurrency = CurrencyService::normalizeCurrency($locked->currency ?: 'EUR');
+            $standardEurAmount = $plan
                 ? (float) ($locked->plan_interval === 'ANNUAL' ? $plan['eur_annual'] : $plan['eur_monthly'])
                 : 2.99;
+            $standardAmount = CurrencyService::convertFromEur($standardEurAmount, $subCurrency);
 
             $amount = $isTrialEnd
                 ? (float) ($locked->next_charge_amount ?: $standardAmount)
@@ -80,7 +82,7 @@ class SubscriptionBillingService
             try {
                 $result = $this->paymentManager->chargeSavedCard($gateway, [
                     'amount' => $amount,
-                    'currency' => 'EUR',
+                    'currency' => $subCurrency,
                     'token' => $locked->gateway_payment_method_token,
                     'customer_id' => $locked->gateway_customer_id,
                     'email' => $locked->gateway_customer_email ?: $locked->user?->email,

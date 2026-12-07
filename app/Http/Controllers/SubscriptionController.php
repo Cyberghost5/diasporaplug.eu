@@ -8,6 +8,7 @@ use App\Models\Subscription;
 use App\Models\SubscriptionCheckout;
 use App\Models\WaitlistEntry;
 use App\Services\AffiliateService;
+use App\Services\CurrencyService;
 use App\Services\Payment\PaymentManager;
 use App\Services\SubscriptionCheckoutService;
 use Illuminate\Http\RedirectResponse;
@@ -55,11 +56,13 @@ class SubscriptionController extends Controller
             $initialTier = $requestedTier ?? Subscription::TIER_STANDARD_VENDOR;
         }
 
+        $currency = CurrencyService::resolve($request)['currency'];
+
         return Inertia::render('Subscription/Show', [
             'subscription' => $subscription ? [
                 'id' => $subscription->id,
                 'tier' => $subscription->tier ?? Subscription::TIER_STANDARD_VENDOR,
-                'currency' => 'EUR',
+                'currency' => $subscription->currency ?? 'EUR',
                 'gateway' => $subscription->gateway ?? 'STRIPE',
                 'status' => $subscription->status,
                 'plan_interval' => $subscription->plan_interval,
@@ -75,8 +78,10 @@ class SubscriptionController extends Controller
             'initialInterval' => $initialInterval,
             'hasWaitlistDiscount' => false,
             'couponCode' => null,
-            'activeGateway' => PlatformSetting::getActiveGateway(),
-            'enabledGateways' => PlatformSetting::getEnabledGateways(),
+            'activeGateway' => PlatformSetting::getActiveGatewayForCurrency($currency),
+            'enabledGateways' => PlatformSetting::getEnabledGateways($currency),
+            'allEnabledGateways' => PlatformSetting::getEnabledGateways(),
+            'eurToNgnRate' => CurrencyService::getEurToNgnRate(),
         ]);
     }
 
@@ -90,11 +95,22 @@ class SubscriptionController extends Controller
             'tier' => 'nullable|in:FREE_ACCESS,STANDARD_VENDOR,PRO_BUSINESS',
             'plan_interval' => 'required|in:MONTHLY,ANNUAL',
             'gateway' => 'nullable|in:STRIPE,PAYSTACK,FLUTTERWAVE',
+            'currency' => 'nullable|in:EUR,NGN',
         ]);
 
         $user = Auth::user();
         $tier = $validated['tier'] ?? Subscription::TIER_STANDARD_VENDOR;
-        $chosenGateway = strtoupper($validated['gateway'] ?? PlatformSetting::getActiveGateway());
+        $currency = CurrencyService::normalizeCurrency($validated['currency'] ?? CurrencyService::resolve($request)['currency']);
+        $chosenGateway = strtoupper($validated['gateway'] ?? PlatformSetting::getActiveGatewayForCurrency($currency));
+
+        if (! PlatformSetting::gatewaySupportsCurrency($chosenGateway, $currency)) {
+            return redirect()->back()->withErrors([
+                'gateway' => __(':gateway does not accept :currency payments. Please select another payment gateway.', [
+                    'gateway' => $chosenGateway,
+                    'currency' => $currency,
+                ]),
+            ]);
+        }
 
         if ($user->isClient() && $tier !== Subscription::TIER_FREE_ACCESS) {
             return redirect()->back()->withErrors([
@@ -118,8 +134,8 @@ class SubscriptionController extends Controller
         $hasUnusedDiscount = false;
 
         $plan = Subscription::PLANS[$tier];
-        $baseAmount = (float) ($validated['plan_interval'] === 'ANNUAL' ? $plan['eur_annual'] : $plan['eur_monthly']);
-        $chargeAmount = $baseAmount;
+        $baseEurAmount = (float) ($validated['plan_interval'] === 'ANNUAL' ? $plan['eur_annual'] : $plan['eur_monthly']);
+        $chargeAmount = CurrencyService::convertFromEur($baseEurAmount, $currency);
 
         $existing = $user->subscriptions()->first();
         if ($existing && $existing->isActive() && $existing->tier === $tier && $existing->plan_interval === $validated['plan_interval']) {
@@ -130,7 +146,9 @@ class SubscriptionController extends Controller
 
         $isNewMonthlyTrial = ! $existing && $validated['plan_interval'] === 'MONTHLY';
         $trialDays = $isNewMonthlyTrial ? 3 : 0;
-        $verificationAmount = $isNewMonthlyTrial ? ($chosenGateway === 'STRIPE' ? 0.00 : 1.00) : $chargeAmount;
+        $verificationAmount = $isNewMonthlyTrial
+            ? ($chosenGateway === 'STRIPE' ? 0.00 : CurrencyService::convertFromEur(1.00, $currency))
+            : $chargeAmount;
 
         $reference = strtolower($chosenGateway) . '_sub_' . Str::random(16);
 
@@ -142,7 +160,7 @@ class SubscriptionController extends Controller
             'gateway' => $chosenGateway,
             'amount' => $chargeAmount,
             'verification_amount' => $verificationAmount,
-            'currency' => 'EUR',
+            'currency' => $currency,
             'is_trial' => $isNewMonthlyTrial,
             'trial_days' => $trialDays,
             'redeem_waitlist' => $hasUnusedDiscount,
@@ -155,7 +173,8 @@ class SubscriptionController extends Controller
         try {
             $paymentResult = $this->paymentManager->initializeSubscriptionCheckout([
                 'amount' => $chargeAmount,
-                'currency' => 'EUR',
+                'verification_amount' => $verificationAmount,
+                'currency' => $currency,
                 'email' => $user->email,
                 'name' => $user->name,
                 'phone' => $user->phone,
@@ -241,7 +260,8 @@ class SubscriptionController extends Controller
                 $verifyIdentifier,
                 (bool) $checkout->is_trial,
                 (float) $checkout->verification_amount,
-                $checkout->reference
+                $checkout->reference,
+                $checkout->currency ?: 'EUR'
             );
         } catch (PaymentGatewayException $e) {
             $checkout->update(['status' => 'FAILED']);
@@ -251,7 +271,9 @@ class SubscriptionController extends Controller
             ]);
         }
 
-        if (empty($verification['success']) || ($checkout->is_trial && empty($verification['token']))) {
+        $currencyMatch = strtoupper($verification['currency'] ?? $checkout->currency) === strtoupper($checkout->currency);
+
+        if (empty($verification['success']) || ! $currencyMatch || ($checkout->is_trial && empty($verification['token']))) {
             $checkout->update(['status' => 'FAILED']);
 
             return redirect()->route('subscription.show')->withErrors([

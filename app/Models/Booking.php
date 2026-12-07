@@ -29,9 +29,13 @@ class Booking extends Model
         'quantity',
         'client_notes',
         'currency',
+        'eur_exchange_rate',
         'subtotal_amount',
         'platform_fee_amount',
         'total_amount',
+        'base_subtotal_eur',
+        'base_platform_fee_eur',
+        'base_total_eur',
         'status',
         'completed_at',
     ];
@@ -41,9 +45,13 @@ class Booking extends Model
         'scheduled_end_at' => 'datetime',
         'completed_at' => 'datetime',
         'quantity' => 'integer',
+        'eur_exchange_rate' => 'float',
         'subtotal_amount' => 'float',
         'platform_fee_amount' => 'float',
         'total_amount' => 'float',
+        'base_subtotal_eur' => 'float',
+        'base_platform_fee_eur' => 'float',
+        'base_total_eur' => 'float',
     ];
 
     protected static function booted(): void

@@ -38,8 +38,12 @@ class AdminController extends Controller
         $activeSubscribersCount = $activeSubscriptions->count();
         $monthlyRecurringRevenue = round($activeSubscriptions->sum(fn($sub) => $sub->monthlyEquivalentEur()), 2);
 
-        $totalGmv = Booking::whereIn('status', ['COMPLETED', 'CONFIRMED'])->sum('total_amount');
-        $totalEscrowHeld = Booking::where('status', 'CONFIRMED')->sum('total_amount');
+        $totalGmv = Booking::whereIn('status', ['COMPLETED', 'CONFIRMED'])
+            ->selectRaw('COALESCE(SUM(COALESCE(base_total_eur, total_amount)), 0) as total_eur')
+            ->value('total_eur');
+        $totalEscrowHeld = Booking::where('status', 'CONFIRMED')
+            ->selectRaw('COALESCE(SUM(COALESCE(base_total_eur, total_amount)), 0) as total_eur')
+            ->value('total_eur');
 
         $pendingKycCount = ArtisanProfile::where('kyc_status', 'PENDING')->count();
         $openDisputesCount = Dispute::whereIn('status', ['OPEN', 'UNDER_REVIEW'])->count();
@@ -393,12 +397,13 @@ class AdminController extends Controller
                 // Refund 100% back to client
                 Transaction::create([
                     'booking_id' => $booking->id,
-                    'user_id' => $booking->client_id,
+                    'artisan_profile_id' => $booking->artisan_profile_id,
                     'type' => 'REFUND',
                     'amount' => $booking->total_amount,
                     'currency' => $booking->currency,
+                    'base_amount_eur' => $booking->base_total_eur ?? $booking->total_amount,
                     'status' => 'SUCCEEDED',
-                    'gateway_transaction_id' => 'ref_adm_' . uniqid(),
+                    'gateway_reference' => 'ref_adm_' . uniqid(),
                 ]);
 
                 $booking->update(['status' => 'REFUNDED']);
@@ -411,12 +416,13 @@ class AdminController extends Controller
                 // Escrow release 100% to artisan
                 Transaction::create([
                     'booking_id' => $booking->id,
-                    'user_id' => $booking->artisanProfile->user_id,
+                    'artisan_profile_id' => $booking->artisan_profile_id,
                     'type' => 'ESCROW_RELEASE',
                     'amount' => $booking->subtotal_amount,
                     'currency' => $booking->currency,
+                    'base_amount_eur' => $booking->base_subtotal_eur ?? $booking->subtotal_amount,
                     'status' => 'SUCCEEDED',
-                    'gateway_transaction_id' => 'esc_adm_rel_' . uniqid(),
+                    'gateway_reference' => 'esc_adm_rel_' . uniqid(),
                 ]);
 
                 $booking->update([
@@ -433,25 +439,29 @@ class AdminController extends Controller
                 // 50% refund to client, 50% payout to artisan
                 $halfSubtotal = round($booking->subtotal_amount / 2, 2);
                 $halfTotal = round($booking->total_amount / 2, 2);
+                $halfBaseSubtotal = round(($booking->base_subtotal_eur ?? $booking->subtotal_amount) / 2, 2);
+                $halfBaseTotal = round(($booking->base_total_eur ?? $booking->total_amount) / 2, 2);
 
                 Transaction::create([
                     'booking_id' => $booking->id,
-                    'user_id' => $booking->client_id,
+                    'artisan_profile_id' => $booking->artisan_profile_id,
                     'type' => 'REFUND',
                     'amount' => $halfTotal,
                     'currency' => $booking->currency,
+                    'base_amount_eur' => $halfBaseTotal,
                     'status' => 'SUCCEEDED',
-                    'gateway_transaction_id' => 'ref_split_' . uniqid(),
+                    'gateway_reference' => 'ref_split_' . uniqid(),
                 ]);
 
                 Transaction::create([
                     'booking_id' => $booking->id,
-                    'user_id' => $booking->artisanProfile->user_id,
+                    'artisan_profile_id' => $booking->artisan_profile_id,
                     'type' => 'ESCROW_RELEASE',
                     'amount' => $halfSubtotal,
                     'currency' => $booking->currency,
+                    'base_amount_eur' => $halfBaseSubtotal,
                     'status' => 'SUCCEEDED',
-                    'gateway_transaction_id' => 'esc_split_' . uniqid(),
+                    'gateway_reference' => 'esc_split_' . uniqid(),
                 ]);
 
                 $booking->update(['status' => 'REFUNDED']);
@@ -1137,6 +1147,7 @@ class AdminController extends Controller
         $gateways = [
             'stripe' => [
                 'enabled' => (bool) PlatformSetting::get('stripe_enabled', true),
+                'currencies' => PlatformSetting::getGatewayCurrencies('STRIPE'),
                 'publishable_key' => PlatformSetting::get('stripe_publishable_key') ?: config('services.stripe.key'),
                 'secret_key_configured' => !empty($stripeSecret),
                 'secret_key_preview' => $this->maskSecret($stripeSecret),
@@ -1145,6 +1156,7 @@ class AdminController extends Controller
             ],
             'paystack' => [
                 'enabled' => (bool) PlatformSetting::get('paystack_enabled', true),
+                'currencies' => PlatformSetting::getGatewayCurrencies('PAYSTACK'),
                 'public_key' => PlatformSetting::get('paystack_public_key') ?: config('services.paystack.public_key'),
                 'secret_key_configured' => !empty($paystackSecret),
                 'secret_key_preview' => $this->maskSecret($paystackSecret),
@@ -1152,6 +1164,7 @@ class AdminController extends Controller
             ],
             'flutterwave' => [
                 'enabled' => (bool) PlatformSetting::get('flutterwave_enabled', true),
+                'currencies' => PlatformSetting::getGatewayCurrencies('FLUTTERWAVE'),
                 'public_key' => PlatformSetting::get('flutterwave_public_key') ?: config('services.flutterwave.public_key'),
                 'secret_key_configured' => !empty($flutterwaveSecret),
                 'secret_key_preview' => $this->maskSecret($flutterwaveSecret),
@@ -1167,6 +1180,7 @@ class AdminController extends Controller
             'enabledGatewaysList' => PlatformSetting::getEnabledGateways(),
             'clientBookingFeePercent' => PlatformSetting::getClientBookingFeePercent(),
             'physicalStoreFeePercent' => PlatformSetting::getPhysicalStoreFeePercent(),
+            'eurToNgnRate' => PlatformSetting::getEurToNgnRate(),
         ]);
     }
 
@@ -1179,9 +1193,16 @@ class AdminController extends Controller
             'active_payment_gateway' => 'required|in:STRIPE,PAYSTACK,FLUTTERWAVE',
             'client_booking_fee_percent' => 'nullable|numeric|min:0|max:50',
             'physical_store_fee_percent' => 'nullable|numeric|min:0|max:50',
+            'eur_to_ngn_rate' => 'nullable|numeric|min:1|max:1000000',
             'stripe_enabled' => 'nullable|boolean',
             'paystack_enabled' => 'nullable|boolean',
             'flutterwave_enabled' => 'nullable|boolean',
+            'stripe_currencies' => 'nullable|array|min:1',
+            'stripe_currencies.*' => 'in:EUR,NGN',
+            'paystack_currencies' => 'nullable|array|min:1',
+            'paystack_currencies.*' => 'in:EUR,NGN',
+            'flutterwave_currencies' => 'nullable|array|min:1',
+            'flutterwave_currencies.*' => 'in:EUR,NGN',
             'stripe_publishable_key' => 'nullable|string|max:255',
             'stripe_secret_key' => 'nullable|string|max:255',
             'stripe_webhook_secret' => 'nullable|string|max:255',
@@ -1214,10 +1235,35 @@ class AdminController extends Controller
             );
         }
 
+        if (array_key_exists('eur_to_ngn_rate', $validated) && $validated['eur_to_ngn_rate'] !== null) {
+            PlatformSetting::set(
+                'eur_to_ngn_rate',
+                (string) round((float) $validated['eur_to_ngn_rate'], 4),
+                'currency',
+                'Admin-configured exchange rate from 1 EUR to NGN'
+            );
+        }
+
         // Save enabled status
         PlatformSetting::set('stripe_enabled', $request->boolean('stripe_enabled', true));
         PlatformSetting::set('paystack_enabled', $request->boolean('paystack_enabled', true));
         PlatformSetting::set('flutterwave_enabled', $request->boolean('flutterwave_enabled', true));
+
+        // Save allowed checkout currencies per gateway
+        foreach (['stripe', 'paystack', 'flutterwave'] as $gwKey) {
+            $param = "{$gwKey}_currencies";
+            if (! empty($validated[$param]) && is_array($validated[$param])) {
+                $clean = collect($validated[$param])
+                    ->map(fn ($c) => strtoupper((string) $c))
+                    ->filter(fn ($c) => in_array($c, ['EUR', 'NGN'], true))
+                    ->unique()
+                    ->values()
+                    ->implode(',');
+                if ($clean !== '') {
+                    PlatformSetting::set($param, $clean, 'currency', "Supported checkout currencies for {$gwKey}");
+                }
+            }
+        }
 
         // Save credentials only if provided and not masked
         $keysToSave = [

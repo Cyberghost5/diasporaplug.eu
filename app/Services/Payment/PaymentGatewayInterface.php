@@ -64,7 +64,8 @@ interface PaymentGatewayInterface
         string $referenceOrSessionId,
         bool $isTrial,
         float $expectedAmount,
-        string $expectedReference
+        string $expectedReference,
+        string $expectedCurrency = 'EUR'
     ): array;
 
     /**

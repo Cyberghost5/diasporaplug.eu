@@ -85,5 +85,7 @@
     "**From:** :name (:email)": "**Van:** :name (:email)",
     "**Topic:** :topic": "**Onderwerp:** :topic",
     "DiasporaPlug EU Support Desk": "DiasporaPlug EU Supportdesk",
-    "Please enter a valid phone number including your country code (e.g. +33612345678).": "Voer een geldig telefoonnummer in inclusief landcode (bijv. +33612345678)."
+    "Please enter a valid phone number including your country code (e.g. +33612345678).": "Voer een geldig telefoonnummer in inclusief landcode (bijv. +33612345678).",
+    ":gateway does not accept :currency payments at checkout. Please select another payment gateway.": ":gateway accepteert geen betalingen in :currency bij het afrekenen. Kies een andere betaalmethode.",
+    ":gateway does not accept :currency payments. Please select another payment gateway.": ":gateway accepteert geen betalingen in :currency. Kies een andere betaalmethode."
 }

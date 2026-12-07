@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\PlatformSetting;
+use App\Services\CurrencyService;
 use App\Services\LocaleService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -32,6 +33,7 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $localeMeta = $request->attributes->get('locale_meta') ?? LocaleService::resolve($request);
+        $currencyMeta = CurrencyService::resolve($request);
 
         $user = $request->user();
         if ($user && $user->isAdmin()) {
@@ -65,6 +67,15 @@ class HandleInertiaRequests extends Middleware
                 'source' => $localeMeta['source'] ?? 'default',
                 'countryCode' => $localeMeta['country_code'] ?? null,
                 'supported' => array_values(LocaleService::SUPPORTED_LOCALES),
+            ],
+            'currency' => $currencyMeta['currency'],
+            'currencyMeta' => [
+                'isAuto' => (bool) ($currencyMeta['is_auto'] ?? true),
+                'source' => $currencyMeta['source'] ?? 'default',
+                'countryCode' => $currencyMeta['country_code'] ?? null,
+                'rate' => (float) ($currencyMeta['rate'] ?? CurrencyService::getEurToNgnRate()),
+                'baseCurrency' => CurrencyService::BASE_CURRENCY,
+                'supported' => array_values(CurrencyService::SUPPORTED_CURRENCIES),
             ],
             'siteContact' => fn () => PlatformSetting::getContactAndSocialSettings(),
         ];

@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
 import { useLocale } from '@/composables/useLocale';
+import { useCurrency } from '@/composables/useCurrency';
 import { 
     Check, 
     Sparkles, 
@@ -24,6 +25,7 @@ const props = defineProps({
 
 const page = usePage();
 const { t } = useLocale();
+const { currentCurrency, formatExact, formatFromEur } = useCurrency();
 const isAnnual = ref(false);
 
 const getVendorLink = (tierId) => {
@@ -102,7 +104,7 @@ const getVendorLink = (tierId) => {
 
                             <div class="mt-6 mb-7 pb-6 border-b border-white/[0.08]">
                                 <div class="flex items-baseline gap-1.5">
-                                    <span class="text-4xl font-extrabold text-white">€0</span>
+                                    <span class="text-4xl font-extrabold text-white">{{ formatExact(0, currentCurrency) }}</span>
                                     <span class="text-xs text-slate-400 font-semibold">/ {{ t('price_free_forever') }}</span>
                                 </div>
                             </div>
@@ -158,7 +160,7 @@ const getVendorLink = (tierId) => {
                             <div class="mt-6 mb-7 pb-6 border-b border-white/[0.08]">
                                 <div class="flex items-baseline gap-1.5">
                                     <span class="text-4xl font-extrabold text-white">
-                                        {{ isAnnual ? '€26.99' : '€2.99' }}
+                                        {{ formatFromEur(isAnnual ? (plans?.STANDARD_VENDOR?.eur_annual ?? 26.99) : (plans?.STANDARD_VENDOR?.eur_monthly ?? 2.99)) }}
                                     </span>
                                     <span class="text-xs text-slate-400 font-medium">
                                         / {{ isAnnual ? t('price_per_year') : t('price_per_month') }}
@@ -226,7 +228,7 @@ const getVendorLink = (tierId) => {
                             <div class="mt-6 mb-7 pb-6 border-b border-white/[0.08]">
                                 <div class="flex items-baseline gap-1.5">
                                     <span class="text-4xl font-extrabold text-white">
-                                        {{ isAnnual ? '€44.99' : '€4.99' }}
+                                        {{ formatFromEur(isAnnual ? (plans?.PRO_BUSINESS?.eur_annual ?? 44.99) : (plans?.PRO_BUSINESS?.eur_monthly ?? 4.99)) }}
                                     </span>
                                     <span class="text-xs text-slate-400 font-medium">
                                         / {{ isAnnual ? t('price_per_year') : t('price_per_month') }}

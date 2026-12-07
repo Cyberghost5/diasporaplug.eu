@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { Head, Link, useForm, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { useLocale } from '@/composables/useLocale';
+import { useCurrency } from '@/composables/useCurrency';
 import { 
     Calendar, 
     Clock, 
@@ -20,6 +21,7 @@ import {
 } from 'lucide-vue-next';
 
 const { t, tStatus } = useLocale();
+const { formatExact } = useCurrency();
 
 const orderStatusLabel = (status) => {
     const map = {
@@ -175,7 +177,10 @@ const submitReply = (reviewId) => {
                         <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 w-full md:w-auto pt-4 md:pt-0 border-t md:border-t-0 border-white/[0.08]">
                             <div class="text-left md:text-right pr-4">
                                 <span class="text-[10px] uppercase tracking-wider text-slate-400 block">{{ t('ord_payout_value') }}</span>
-                                <span class="text-lg font-extrabold text-white">€{{ order.subtotal_amount }}</span>
+                                <span class="text-lg font-extrabold text-white">{{ formatExact(order.subtotal_amount, order.currency) }}</span>
+                                <span v-if="order.currency !== 'EUR' && order.base_subtotal_eur" class="text-[10px] text-slate-300 block font-semibold">
+                                    ≈ {{ formatExact(order.base_subtotal_eur, 'EUR') }}
+                                </span>
                                 <span class="text-[10px] text-emerald-400 block font-semibold">{{ t('ord_payment_protected') }}</span>
                             </div>
 

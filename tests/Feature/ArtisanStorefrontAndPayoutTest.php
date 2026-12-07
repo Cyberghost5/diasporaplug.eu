@@ -262,7 +262,9 @@ class ArtisanStorefrontAndPayoutTest extends TestCase
             'type' => 'PAYOUT',
             'gateway' => 'PAYSTACK',
             'gateway_reference' => 'TRF_test_001',
-            'amount' => 95,
+            'currency' => 'NGN',
+            'amount' => 166250,
+            'base_amount_eur' => 95,
             'status' => 'SUCCEEDED',
         ]);
     }

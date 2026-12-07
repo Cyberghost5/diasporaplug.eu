@@ -7,6 +7,7 @@ use App\Http\Controllers\AffiliateController;
 use App\Http\Controllers\ArtisanController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\CurrencyController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\PaymentWebhookController;
 use App\Http\Controllers\ProfileController;
@@ -19,6 +20,7 @@ use Inertia\Inertia;
 // Public Showcase & Marketplace Routes
 Route::get('/', [PublicPageController::class, 'home'])->name('home');
 Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update');
+Route::post('/currency', [CurrencyController::class, 'update'])->name('currency.update');
 Route::post('/waitlist', [PublicPageController::class, 'submitWaitlist'])->name('waitlist.submit');
 Route::get('/explore', [PublicPageController::class, 'explore'])->name('explore');
 Route::get('/artisans/{slug}', [PublicPageController::class, 'artisan'])->name('artisan.show');
