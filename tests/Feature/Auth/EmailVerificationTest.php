@@ -2,11 +2,13 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\PlatformSetting;
 use App\Models\User;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\URL;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class EmailVerificationTest extends TestCase
@@ -70,5 +72,23 @@ class EmailVerificationTest extends TestCase
         $this->assertStringContainsString('Verify Email Address', $rendered);
         $this->assertStringContainsString('DiasporaPlug EU Team', $rendered);
         $this->assertStringNotContainsString('Laravel Logo', $rendered);
+    }
+
+    public function test_verify_email_page_includes_user_email_and_whatsapp_support_link(): void
+    {
+        PlatformSetting::set('whatsapp_direct_contact', '+33 6 98 76 54 32', 'contact');
+
+        $user = User::factory()->unverified()->create([
+            'email' => 'verifyme@example.com',
+        ]);
+
+        $this->actingAs($user)
+            ->get('/verify-email')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Auth/VerifyEmail')
+                ->where('auth.user.email', 'verifyme@example.com')
+                ->where('siteContact.whatsapp_direct_url', 'https://wa.me/33698765432')
+            );
     }
 }

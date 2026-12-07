@@ -235,6 +235,9 @@ export const common = {
         verify_email_sent_title: 'Fresh verification link sent!',
         verify_email_sent_desc: 'A new verification link has been delivered to the email address you provided during registration.',
         resend_verification_email: 'Resend Verification Email',
+        verify_email_help_title: 'Trouble verifying your email? Reach our team right away:',
+        verify_email_wa_btn: 'WhatsApp Support (Verify Email)',
+        verify_email_wa_message: 'Hello DiasporaPlug Support, I am trying to verify my email address ({email}) after signing up and need assistance.',
         sending_email: 'Sending Email...',
 
         confirm_password_desc: 'This is a secure area of the application. Please confirm your password before continuing.',
@@ -493,6 +496,9 @@ export const common = {
         verify_email_sent_title: 'Nouveau lien de vérification envoyé !',
         verify_email_sent_desc: "Un nouveau lien de vérification a été envoyé à l'adresse e-mail fournie lors de votre inscription.",
         resend_verification_email: "Renvoyer l'e-mail de vérification",
+        verify_email_help_title: 'Un souci pour vérifier votre e-mail ? Contactez notre équipe :',
+        verify_email_wa_btn: 'Support WhatsApp (Vérification e-mail)',
+        verify_email_wa_message: 'Bonjour le support DiasporaPlug, j’essaie de vérifier mon adresse e-mail ({email}) après mon inscription et j’ai besoin d’aide.',
         sending_email: 'Envoi en cours...',
 
         confirm_password_desc: "Il s'agit d'une zone sécurisée de l'application. Veuillez confirmer votre mot de passe avant de continuer.",
@@ -751,6 +757,9 @@ export const common = {
         verify_email_sent_title: 'Neuer Bestätigungslink gesendet!',
         verify_email_sent_desc: 'Ein neuer Bestätigungslink wurde an die bei der Registrierung angegebene E-Mail-Adresse gesendet.',
         resend_verification_email: 'Bestätigungs-E-Mail erneut senden',
+        verify_email_help_title: 'Probleme bei der E-Mail-Bestätigung? Kontaktieren Sie uns direkt:',
+        verify_email_wa_btn: 'WhatsApp-Support (E-Mail bestätigen)',
+        verify_email_wa_message: 'Hallo DiasporaPlug Support, ich versuche nach der Registrierung meine E-Mail-Adresse ({email}) zu bestätigen und benötige Hilfe.',
         sending_email: 'E-Mail wird gesendet...',
 
         confirm_password_desc: 'Dies ist ein geschützter Bereich der Anwendung. Bitte bestätigen Sie Ihr Passwort, bevor Sie fortfahren.',
@@ -1009,6 +1018,9 @@ export const common = {
         verify_email_sent_title: 'Nieuwe verificatielink verzonden!',
         verify_email_sent_desc: 'Er is een nieuwe verificatielink gestuurd naar het e-mailadres dat je bij registratie hebt opgegeven.',
         resend_verification_email: 'Verificatie-e-mail opnieuw sturen',
+        verify_email_help_title: 'Lukt het niet om je e-mailadres te verifiëren? Neem direct contact op:',
+        verify_email_wa_btn: 'WhatsApp-support (E-mail verifiëren)',
+        verify_email_wa_message: 'Hallo DiasporaPlug Support, ik probeer mijn e-mailadres ({email}) te verifiëren na mijn registratie en heb hulp nodig.',
         sending_email: 'E-mail verzenden...',
 
         confirm_password_desc: 'Dit is een beveiligd gedeelte van de applicatie. Bevestig je wachtwoord voordat je doorgaat.',
@@ -1267,6 +1279,9 @@ export const common = {
         verify_email_sent_title: '¡Nuevo enlace de verificación enviado!',
         verify_email_sent_desc: 'Se ha enviado un nuevo enlace de verificación al correo electrónico que proporcionaste al registrarte.',
         resend_verification_email: 'Reenviar correo de verificación',
+        verify_email_help_title: '¿Problemas para verificar tu correo? Contacta con nuestro equipo:',
+        verify_email_wa_btn: 'Soporte por WhatsApp (Verificar correo)',
+        verify_email_wa_message: 'Hola soporte de DiasporaPlug, estoy intentando verificar mi correo electrónico ({email}) tras registrarme y necesito ayuda.',
         sending_email: 'Enviando correo...',
 
         confirm_password_desc: 'Esta es un área segura de la aplicación. Por favor, confirma tu contraseña antes de continuar.',
@@ -1525,6 +1540,9 @@ export const common = {
         verify_email_sent_title: 'Novo link de verificação enviado!',
         verify_email_sent_desc: 'Foi enviado um novo link de verificação para o endereço de e-mail que forneceu durante o registo.',
         resend_verification_email: 'Reenviar e-mail de verificação',
+        verify_email_help_title: 'Com dificuldades em verificar o seu e-mail? Fale connosco:',
+        verify_email_wa_btn: 'Suporte WhatsApp (Verificar e-mail)',
+        verify_email_wa_message: 'Olá suporte DiasporaPlug, estou a tentar verificar o meu endereço de e-mail ({email}) após o registo e preciso de ajuda.',
         sending_email: 'A enviar e-mail...',
 
         confirm_password_desc: 'Esta é uma área segura da aplicação. Confirme a sua palavra-passe antes de continuar.',
@@ -1783,6 +1801,9 @@ export const common = {
         verify_email_sent_title: 'Nuovo link di verifica inviato!',
         verify_email_sent_desc: 'Un nuovo link di verifica è stato inviato all’indirizzo e-mail fornito durante la registrazione.',
         resend_verification_email: 'Invia nuovamente e-mail di verifica',
+        verify_email_help_title: 'Problemi con la verifica dell’email? Contatta subito il supporto:',
+        verify_email_wa_btn: 'Supporto WhatsApp (Verifica email)',
+        verify_email_wa_message: 'Ciao supporto DiasporaPlug, sto cercando di verificare il mio indirizzo email ({email}) dopo la registrazione e ho bisogno di assistenza.',
         sending_email: 'Invio in corso...',
 
         confirm_password_desc: 'Questa è un’area sicura dell’applicazione. Conferma la tua password prima di continuare.',
