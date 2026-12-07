@@ -209,17 +209,17 @@ const dashboardHref = computed(() => {
                     </div>
 
                     <!-- Mobile Menu Hamburger -->
-                    <div class="flex items-center gap-2 md:hidden shrink-0">
+                    <div class="flex items-center gap-1.5 sm:gap-2 md:hidden shrink-0">
                         <CurrencySwitcher />
                         <LanguageSwitcher />
                         <button
                             type="button"
                             @click="showingNavigationDropdown = !showingNavigationDropdown"
                             :aria-label="t('toggle_nav_menu')"
-                            class="p-2 rounded-xl text-slate-400 hover:text-white bg-white/[0.05] shrink-0"
+                            class="p-1.5 sm:p-2 rounded-xl text-slate-400 hover:text-white bg-white/[0.05] shrink-0"
                         >
-                            <Menu v-if="!showingNavigationDropdown" class="w-6 h-6" />
-                            <X v-else class="w-6 h-6" />
+                            <Menu v-if="!showingNavigationDropdown" class="w-5 h-5 sm:w-6 sm:h-6" />
+                            <X v-else class="w-5 h-5 sm:w-6 sm:h-6" />
                         </button>
                     </div>
                 </div>

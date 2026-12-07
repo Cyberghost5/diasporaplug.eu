@@ -12,11 +12,11 @@ defineProps({
 </script>
 
 <template>
-    <div class="inline-flex items-center gap-3 select-none group cursor-pointer">
+    <div class="inline-flex items-center gap-2 sm:gap-3 select-none group cursor-pointer shrink-0">
         <!-- SVG Emblem (Direct Inline Vector - Zero Network Requests, 100% Reliable Everywhere) -->
         <div 
             :class="[
-                size === 'sm' ? 'w-8 h-8' : size === 'lg' ? 'w-12 h-12' : 'w-10 h-10',
+                size === 'sm' ? 'w-7 h-7 sm:w-8 sm:h-8' : size === 'lg' ? 'w-11 h-11 sm:w-12 sm:h-12' : 'w-8 h-8 sm:w-10 sm:h-10',
                 'relative flex-shrink-0 transition-transform duration-300 group-hover:scale-105'
             ]"
         >
@@ -65,10 +65,10 @@ defineProps({
 
         <!-- Brand Wordmark -->
         <div v-if="!iconOnly" class="flex items-center tracking-tight font-black text-white">
-            <span :class="size === 'sm' ? 'text-base sm:text-lg' : size === 'lg' ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-xl'" class="font-display">DIASPORA</span>
-            <span :class="size === 'sm' ? 'text-base sm:text-lg' : size === 'lg' ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-xl'" class="font-display text-[#F15A24]">PLUG</span>
+            <span :class="size === 'sm' ? 'text-[14px] sm:text-lg' : size === 'lg' ? 'text-xl sm:text-3xl' : 'text-[15px] sm:text-xl'" class="font-display">DIASPORA</span>
+            <span :class="size === 'sm' ? 'text-[14px] sm:text-lg' : size === 'lg' ? 'text-xl sm:text-3xl' : 'text-[15px] sm:text-xl'" class="font-display text-[#F15A24]">PLUG</span>
             <span 
-                :class="size === 'sm' ? 'text-[9px] px-1.5 py-0.5 ml-1.5' : 'text-[10px] px-2 py-0.5 ml-1.5'"
+                :class="size === 'sm' ? 'text-[8px] sm:text-[9px] px-1 sm:px-1.5 py-0.5 ml-1 sm:ml-1.5' : 'text-[8px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 ml-1 sm:ml-1.5'"
                 class="font-black uppercase tracking-widest rounded-md bg-[#0E6E85]/25 text-[#22D3EE] border border-[#0E6E85]/50 shadow-[0_0_12px_rgba(14,110,133,0.35)]"
             >
                 EU

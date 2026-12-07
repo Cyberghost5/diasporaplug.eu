@@ -33,16 +33,16 @@ onUnmounted(() => {
             type="button"
             @click="isOpen = !isOpen"
             :title="t('preferred_language')"
-            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-semibold text-slate-200 transition-colors"
+            class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-[11px] sm:text-xs font-semibold text-slate-200 transition-colors whitespace-nowrap"
         >
-            <Globe class="w-3.5 h-3.5 text-brand-teal-400" />
+            <Globe class="hidden sm:block w-3.5 h-3.5 text-brand-teal-400 shrink-0" />
             <span class="uppercase">{{ activeLanguage.code }}</span>
-            <ChevronDown class="w-3 h-3 text-slate-400" />
+            <ChevronDown class="w-3 h-3 text-slate-400 shrink-0" />
         </button>
 
         <div
             v-if="isOpen"
-            class="absolute right-0 mt-2 w-56 rounded-2xl bg-[#0B1117] border border-white/10 shadow-2xl p-2 z-50"
+            class="absolute right-0 mt-2 w-52 max-w-[calc(100vw-2rem)] rounded-2xl bg-[#0B1117] border border-white/10 shadow-2xl p-2 z-50"
         >
             <div class="px-2.5 py-1.5 mb-1 border-b border-white/[0.08] flex items-center justify-between text-[10px] text-slate-400">
                 <span class="uppercase font-bold tracking-wider">{{ t('language_label') }}</span>

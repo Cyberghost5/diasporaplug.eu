@@ -49,11 +49,11 @@ onUnmounted(() => {
 <template>
     <header 
         :class="[
-            'fixed top-0 left-0 right-0 z-50 transition-all duration-300 px-4 sm:px-6 lg:px-8',
-            isScrolled ? 'py-3 bg-[#04080C]/90 backdrop-blur-xl border-b border-white/[0.08] shadow-2xl shadow-black/50' : 'py-5 bg-transparent'
+            'fixed top-0 left-0 right-0 z-50 transition-all duration-300 px-3 sm:px-6 lg:px-8',
+            isScrolled ? 'py-3 bg-[#04080C]/90 backdrop-blur-xl border-b border-white/[0.08] shadow-2xl shadow-black/50' : 'py-4 sm:py-5 bg-transparent'
         ]"
     >
-        <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-3">
             <!-- Left: Brand Logo -->
             <Link :href="route('home')" class="flex items-center gap-3 group shrink-0">
                 <ApplicationLogo size="md" />
@@ -158,15 +158,15 @@ onUnmounted(() => {
                 </template>
             </div>
 
-            <!-- Mobile Right Controls (Clean, single-row, no cramped CTA button) -->
-            <div class="flex lg:hidden items-center gap-2 shrink-0">
+            <!-- Mobile Right Controls (Fits comfortably on 360px phones in all 7 languages) -->
+            <div class="flex lg:hidden items-center gap-1.5 sm:gap-2 shrink-0">
                 <CurrencySwitcher />
                 <LanguageSwitcher />
 
                 <Link
                     v-if="$page.props.auth?.user"
                     :href="route('dashboard')"
-                    class="px-3 py-1.5 text-xs font-bold rounded-xl bg-white/[0.08] hover:bg-white/[0.12] text-white border border-white/10 whitespace-nowrap"
+                    class="hidden sm:inline-flex px-3 py-1.5 text-xs font-bold rounded-xl bg-white/[0.08] hover:bg-white/[0.12] text-white border border-white/10 whitespace-nowrap"
                 >
                     {{ t('dashboard') }}
                 </Link>
@@ -174,7 +174,7 @@ onUnmounted(() => {
                 <Link
                     v-else-if="canLogin"
                     :href="route('login')"
-                    class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-white/[0.06] hover:bg-white/[0.1] text-slate-200 border border-white/10 whitespace-nowrap"
+                    class="hidden sm:inline-flex px-3 py-1.5 text-xs font-semibold rounded-xl bg-white/[0.06] hover:bg-white/[0.1] text-slate-200 border border-white/10 whitespace-nowrap"
                 >
                     {{ t('sign_in') }}
                 </Link>
@@ -183,7 +183,7 @@ onUnmounted(() => {
                     type="button"
                     @click="mobileMenuOpen = !mobileMenuOpen"
                     :aria-label="t('toggle_nav_menu')"
-                    class="p-2 rounded-xl bg-white/[0.06] border border-white/10 text-slate-200 hover:text-white transition-colors"
+                    class="p-1.5 sm:p-2 rounded-xl bg-white/[0.06] border border-white/10 text-slate-200 hover:text-white transition-colors shrink-0"
                 >
                     <Menu v-if="!mobileMenuOpen" class="w-5 h-5" />
                     <X v-else class="w-5 h-5" />
