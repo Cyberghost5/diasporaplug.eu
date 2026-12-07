@@ -84,5 +84,6 @@
     "New Support Inquiry Received": "Nouvelle demande de support reçue",
     "**From:** :name (:email)": "**De :** :name (:email)",
     "**Topic:** :topic": "**Sujet :** :topic",
-    "DiasporaPlug EU Support Desk": "Service Support DiasporaPlug EU"
+    "DiasporaPlug EU Support Desk": "Service Support DiasporaPlug EU",
+    "Please enter a valid phone number including your country code (e.g. +33612345678).": "Veuillez saisir un numéro de téléphone valide incluant l'indicatif du pays (ex. +33612345678)."
 }

@@ -141,9 +141,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
-// Return from Admin User Impersonation (accessible as any authenticated user, verified or not)
-Route::middleware('auth')->post('/impersonation/stop', [AdminController::class, 'stopImpersonation'])
-    ->name('impersonation.stop');
+// Return from Admin User Impersonation & Quick Phone Number Update (accessible to any authenticated user)
+Route::middleware('auth')->group(function () {
+    Route::post('/impersonation/stop', [AdminController::class, 'stopImpersonation'])
+        ->name('impersonation.stop');
+    Route::patch('/profile/phone', [ProfileController::class, 'updatePhone'])
+        ->name('profile.phone.update');
+});
 
 // Admin Console (Restricted by role & granular permissions)
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {

@@ -20,6 +20,45 @@ class User extends Authenticatable implements MustVerifyEmail, HasLocalePreferen
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    public const PHONE_REGEX = '/^\+[1-9]\d{6,14}$/';
+
+    public static function normalizePhone(?string $phone): ?string
+    {
+        if ($phone === null) {
+            return null;
+        }
+
+        $trimmed = trim($phone);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        $hasPlus = str_starts_with($trimmed, '+');
+        $digits = preg_replace('/\D+/', '', $trimmed);
+
+        if ($digits === null || $digits === '') {
+            return null;
+        }
+
+        return $hasPlus ? ('+' . $digits) : $digits;
+    }
+
+    public function hasValidPhoneWithCountryCode(): bool
+    {
+        $normalized = self::normalizePhone($this->phone);
+
+        return $normalized !== null && preg_match(self::PHONE_REGEX, $normalized) === 1;
+    }
+
+    public function needsPhoneUpdate(): bool
+    {
+        if ($this->isAdmin()) {
+            return false;
+        }
+
+        return ! $this->hasValidPhoneWithCountryCode();
+    }
+
     public function preferredLocale(): ?string
     {
         return $this->preferred_locale;

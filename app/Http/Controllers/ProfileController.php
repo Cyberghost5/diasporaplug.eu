@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\User;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,6 +39,10 @@ class ProfileController extends Controller
             'email' => $validated['email'],
         ];
 
+        if (array_key_exists('phone', $validated)) {
+            $fillData['phone'] = $validated['phone'];
+        }
+
         if (array_key_exists('preferred_locale', $validated)) {
             $fillData['preferred_locale'] = $validated['preferred_locale'];
         }
@@ -67,6 +72,29 @@ class ProfileController extends Controller
         }
 
         return Redirect::route('profile.edit');
+    }
+
+    /**
+     * Save or update the authenticated user's phone number with country code.
+     */
+    public function updatePhone(Request $request): RedirectResponse
+    {
+        $normalizedPhone = User::normalizePhone($request->input('phone'));
+        if ($normalizedPhone !== null) {
+            $request->merge(['phone' => $normalizedPhone]);
+        }
+
+        $validated = $request->validate([
+            'phone' => ['required', 'string', 'max:30', 'regex:' . User::PHONE_REGEX],
+        ], [
+            'phone.regex' => __('Please enter a valid phone number including your country code (e.g. +33612345678).'),
+        ]);
+
+        $request->user()->forceFill([
+            'phone' => $validated['phone'],
+        ])->save();
+
+        return back()->with('status', 'phone-updated');
     }
 
     /**

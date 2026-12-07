@@ -2,9 +2,11 @@
 import { computed, ref } from 'vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
+import PhoneInput from '@/Components/PhoneInput.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import UserAvatar from '@/Components/UserAvatar.vue';
+import { DEFAULT_COUNTRY_ISO_BY_LOCALE } from '@/data/phoneCountryCodes';
 import { useLocale } from '@/composables/useLocale';
 import { Link, useForm, usePage } from '@inertiajs/vue3';
 
@@ -19,7 +21,12 @@ defineProps({
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
-const { localeMeta, t } = useLocale();
+const needsPhoneUpdate = computed(() => Boolean(page.props.auth?.needs_phone_update));
+const { currentLocale, localeMeta, t } = useLocale();
+
+const defaultPhoneCountryIso = computed(
+    () => localeMeta.value?.countryCode || DEFAULT_COUNTRY_ISO_BY_LOCALE[currentLocale.value] || 'FR'
+);
 
 const avatarPreview = ref(null);
 const avatarInput = ref(null);
@@ -28,6 +35,7 @@ const form = useForm({
     _method: 'patch',
     name: user.value.name,
     email: user.value.email,
+    phone: user.value.phone ?? '',
     preferred_locale: user.value.preferred_locale ?? '',
     avatar: null,
     remove_avatar: false,
@@ -154,6 +162,32 @@ const submitProfile = () => {
                 />
 
                 <InputError class="mt-2" :message="form.errors.email" />
+            </div>
+
+            <div>
+                <InputLabel for="phone" :value="t('phone_number_label')" />
+
+                <div
+                    v-if="needsPhoneUpdate"
+                    class="mt-1.5 mb-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200"
+                >
+                    {{ t('phone_prompt_desc') }}
+                </div>
+
+                <div class="mt-1">
+                    <PhoneInput
+                        id="phone"
+                        v-model="form.phone"
+                        :default-country-iso="defaultPhoneCountryIso"
+                        :required="false"
+                        variant="profile"
+                        :placeholder="t('phone_number_placeholder')"
+                    />
+                </div>
+                <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                    {{ t('phone_country_code_hint') }}
+                </p>
+                <InputError class="mt-2" :message="form.errors.phone" />
             </div>
 
             <div>

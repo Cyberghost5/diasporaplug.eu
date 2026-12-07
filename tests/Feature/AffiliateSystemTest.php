@@ -27,6 +27,7 @@ class AffiliateSystemTest extends TestCase
         $this->post('/register', [
             'name' => 'Self Promoter',
             'email' => 'selfpromo@example.com',
+            'phone' => '+33612345678',
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
             'role' => 'AFFILIATE',
@@ -79,6 +80,7 @@ class AffiliateSystemTest extends TestCase
             ->post('/register', [
                 'name' => 'Invited Client',
                 'email' => 'invited.client@example.com',
+                'phone' => '+33612345679',
                 'password' => 'Password123!',
                 'password_confirmation' => 'Password123!',
                 'role' => 'CLIENT',
@@ -113,6 +115,7 @@ class AffiliateSystemTest extends TestCase
             ->post('/register', [
                 'name' => 'Invited Chef',
                 'email' => 'invited.chef@example.com',
+                'phone' => '+33612345680',
                 'password' => 'Password123!',
                 'password_confirmation' => 'Password123!',
                 'role' => 'ARTISAN',

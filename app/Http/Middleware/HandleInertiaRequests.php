@@ -45,6 +45,7 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'auth' => [
                 'user' => $user,
+                'needs_phone_update' => $user ? $user->needsPhoneUpdate() : false,
                 'is_affiliate' => $user ? $user->isAffiliate() : false,
                 'permissions' => $user && $user->isAdmin() ? $user->getPermissionsList() : [],
                 'is_super_admin' => $user ? $user->isSuperAdmin() : false,

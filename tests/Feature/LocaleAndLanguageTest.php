@@ -133,6 +133,7 @@ class LocaleAndLanguageTest extends TestCase
         $this->post('/register', [
             'name' => 'Marie Dupont',
             'email' => 'marie@example.com',
+            'phone' => '+33612345678',
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
             'role' => 'CLIENT',
@@ -153,6 +154,7 @@ class LocaleAndLanguageTest extends TestCase
         $this->post('/register', [
             'name' => 'Hans Weber',
             'email' => 'hans@example.com',
+            'phone' => '+4915123456789',
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
             'role' => 'ARTISAN',

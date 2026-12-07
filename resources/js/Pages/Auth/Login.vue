@@ -24,7 +24,15 @@ const form = useForm({
     remember: false,
 });
 
+const clearDismissedPhonePrompt = () => {
+    if (typeof window === 'undefined') return;
+    Object.keys(sessionStorage)
+        .filter((k) => k.startsWith('dp_phone_prompt_dismissed'))
+        .forEach((k) => sessionStorage.removeItem(k));
+};
+
 const submit = () => {
+    clearDismissedPhonePrompt();
     form.post(route('login'), {
         onFinish: () => form.reset('password'),
     });

@@ -33,15 +33,23 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $normalizedPhone = User::normalizePhone($request->input('phone'));
+        if ($normalizedPhone !== null) {
+            $request->merge(['phone' => $normalizedPhone]);
+        }
+
         $request->validate([
             'role' => 'nullable|in:CLIENT,ARTISAN',
             'name' => 'required|string|max:150',
             'email' => 'required|string|lowercase|email|max:191|unique:'.User::class,
+            'phone' => ['required', 'string', 'max:30', 'regex:' . User::PHONE_REGEX],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
             'preferred_locale' => 'nullable|in:' . implode(',', array_keys(LocaleService::SUPPORTED_LOCALES)),
             'business_name' => 'nullable|string|max:150',
             'country' => 'nullable|string|max:100',
             'city' => 'nullable|string|max:100',
+        ], [
+            'phone.regex' => __('Please enter a valid phone number including your country code (e.g. +33612345678).'),
         ]);
 
         $role = $request->role === 'ARTISAN' ? 'ARTISAN' : 'CLIENT';
@@ -53,6 +61,7 @@ class RegisteredUserController extends Controller
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
+            'phone' => $request->phone,
             'password' => Hash::make($request->password),
             'role' => $role,
             'preferred_currency' => 'EUR',

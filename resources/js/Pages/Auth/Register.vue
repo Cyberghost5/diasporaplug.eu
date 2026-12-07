@@ -1,7 +1,12 @@
 <script setup>
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import InputError from '@/Components/InputError.vue';
+import PhoneInput from '@/Components/PhoneInput.vue';
+import {
+    DEFAULT_COUNTRY_ISO_BY_LOCALE,
+    findPhoneCountryByName,
+} from '@/data/phoneCountryCodes';
 import { useLocale } from '@/composables/useLocale';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { 
@@ -54,6 +59,7 @@ const form = useForm({
     role: (urlParams?.get('role') === 'ARTISAN' ? 'ARTISAN' : 'CLIENT'),
     name: '',
     email: urlParams?.get('email') || '',
+    phone: '',
     password: '',
     password_confirmation: '',
     preferred_currency: 'EUR',
@@ -61,6 +67,14 @@ const form = useForm({
     business_name: '',
     country: '',
     terms: false,
+});
+
+const defaultPhoneCountryIso = computed(() => {
+    if (form.role === 'ARTISAN' && form.country) {
+        const matched = findPhoneCountryByName(form.country);
+        if (matched) return matched.iso;
+    }
+    return localeMeta.value?.countryCode || DEFAULT_COUNTRY_ISO_BY_LOCALE[currentLocale.value] || 'FR';
 });
 
 watch(
@@ -249,6 +263,24 @@ const googleSignupUrl = () => {
                     />
                 </div>
                 <InputError class="mt-1 text-xs text-rose-400" :message="form.errors.email" />
+            </div>
+
+            <!-- Phone Number (with Country Code) -->
+            <div>
+                <label for="phone" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+                    {{ t('phone_number_label') }}
+                </label>
+                <PhoneInput
+                    id="phone"
+                    v-model="form.phone"
+                    :default-country-iso="defaultPhoneCountryIso"
+                    :accent="form.role === 'ARTISAN' ? 'teal' : 'orange'"
+                    :placeholder="t('phone_number_placeholder')"
+                />
+                <p class="mt-1 text-[11px] text-slate-400">
+                    {{ t('phone_country_code_hint') }}
+                </p>
+                <InputError class="mt-1 text-xs text-rose-400" :message="form.errors.phone" />
             </div>
 
             <!-- Preferred Language -->

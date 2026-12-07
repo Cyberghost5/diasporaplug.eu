@@ -6,6 +6,7 @@ import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
 import LanguageSwitcher from '@/Components/LanguageSwitcher.vue';
 import ImpersonationBanner from '@/Components/ImpersonationBanner.vue';
+import PhonePromptModal from '@/Components/PhonePromptModal.vue';
 import UserAvatar from '@/Components/UserAvatar.vue';
 import { useLocale } from '@/composables/useLocale';
 import {
@@ -312,5 +313,6 @@ const dashboardHref = computed(() => {
                 </div>
             </div>
         </nav>
+        <PhonePromptModal />
     </div>
 </template>

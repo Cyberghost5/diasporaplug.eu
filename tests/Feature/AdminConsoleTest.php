@@ -310,6 +310,7 @@ class AdminConsoleTest extends TestCase
             'role' => 'ARTISAN',
             'name' => 'Default Hidden Artisan',
             'email' => 'hidden.default@example.com',
+            'phone' => '+393201234567',
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
             'business_name' => 'Hidden By Default Studio',

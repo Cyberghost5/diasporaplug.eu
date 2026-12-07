@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class ProfileTest extends TestCase
@@ -135,5 +136,75 @@ class ProfileTest extends TestCase
         $removeResponse->assertSessionHasNoErrors()->assertRedirect('/profile');
         $this->assertNull($user->fresh()->avatar_url);
         Storage::disk('public')->assertMissing($storedPath);
+    }
+
+    public function test_existing_customer_without_phone_is_flagged_for_prompt_until_saved_with_country_code(): void
+    {
+        $customer = User::factory()->create([
+            'role' => 'CLIENT',
+            'phone' => null,
+        ]);
+
+        // After logging in, Inertia shares auth.needs_phone_update = true
+        $this->actingAs($customer)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('auth.needs_phone_update', true)
+            );
+
+        // Phone without a + country code is rejected
+        $this->actingAs($customer)
+            ->from('/dashboard')
+            ->patch('/profile/phone', [
+                'phone' => '0612345678',
+            ])
+            ->assertRedirect('/dashboard')
+            ->assertSessionHasErrors('phone');
+
+        // Phone with country code is normalized and clears the prompt
+        $this->actingAs($customer)
+            ->from('/dashboard')
+            ->patch('/profile/phone', [
+                'phone' => '+44 7700 900077',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/dashboard');
+
+        $customer->refresh();
+        $this->assertSame('+447700900077', $customer->phone);
+
+        $this->actingAs($customer)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('auth.needs_phone_update', false)
+            );
+    }
+
+    public function test_profile_update_validates_and_saves_phone_with_country_code(): void
+    {
+        $user = User::factory()->create(['phone' => null]);
+
+        $this->actingAs($user)
+            ->from('/profile')
+            ->patch('/profile', [
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => '08012345678',
+            ])
+            ->assertRedirect('/profile')
+            ->assertSessionHasErrors('phone');
+
+        $this->actingAs($user)
+            ->patch('/profile', [
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => '+234 801-234-5678',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $this->assertSame('+2348012345678', $user->fresh()->phone);
     }
 }
