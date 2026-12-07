@@ -19,7 +19,8 @@ import {
     ExternalLink,
     Download,
     Maximize2,
-    AlertTriangle
+    AlertTriangle,
+    Camera
 } from 'lucide-vue-next';
 
 const { t, tStatus, tCategory } = useLocale();
@@ -71,10 +72,10 @@ const inspectorDocuments = computed(() => {
             doc: inspectorArtisan.value.kyc_id_document,
         },
         {
-            key: 'address',
+            key: 'selfie',
             title: t('adm_kyc_doc_addr_title'),
             verifiedLabel: t('adm_kyc_doc_addr_verified'),
-            icon: Building,
+            icon: Camera,
             iconClass: 'text-brand-teal-400',
             doc: inspectorArtisan.value.kyc_address_document,
         },

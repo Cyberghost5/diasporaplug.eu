@@ -150,10 +150,10 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::middleware('admin:manage_kyc')->group(function () {
         Route::get('/kyc', [AdminController::class, 'kyc'])->name('kyc');
         Route::get('/kyc/{artisan}/documents/{type}/view', [AdminController::class, 'viewKycDocument'])
-            ->whereIn('type', ['id', 'address'])
+            ->whereIn('type', ['id', 'selfie', 'address'])
             ->name('kyc.document.view');
         Route::get('/kyc/{artisan}/documents/{type}/download', [AdminController::class, 'downloadKycDocument'])
-            ->whereIn('type', ['id', 'address'])
+            ->whereIn('type', ['id', 'selfie', 'address'])
             ->name('kyc.document.download');
         Route::post('/kyc/{artisan}/approve', [AdminController::class, 'approveKyc'])->name('kyc.approve');
         Route::post('/kyc/{artisan}/reject', [AdminController::class, 'rejectKyc'])->name('kyc.reject');

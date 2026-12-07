@@ -33,7 +33,7 @@ class ArtisanKycRejectedNotification extends Notification
         }
 
         return $mail
-            ->line(__('Please review the feedback above and upload updated, legible Government ID or Proof of European Address documents in your Onboarding Portal.'))
+            ->line(__('Please review the feedback above and upload an updated, legible Government ID and Selfie photo in your Onboarding Portal.'))
             ->action(__('Update & Resubmit KYC Documents'), route('artisan.onboarding'))
             ->line(__('If you have questions about acceptable documents, reply or contact us at support@diasporaplug.eu.'))
             ->salutation(__("Warm regards,\nThe DiasporaPlug EU Compliance Team"));

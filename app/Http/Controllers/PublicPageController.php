@@ -243,6 +243,7 @@ class PublicPageController extends Controller
                 'kyc_rejection_reason' => $profile->kyc_rejection_reason,
                 'has_id_doc' => ! empty($profile->kyc_id_doc_path),
                 'has_address_doc' => ! empty($profile->kyc_address_doc_path),
+                'has_selfie_doc' => ! empty($profile->kyc_address_doc_path),
             ];
         }
 

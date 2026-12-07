@@ -90,7 +90,7 @@ class PhysicalStoreModeTest extends TestCase
             'hourly_rate' => 14,
             'bio' => 'Authentic smoky Nigerian Jollof rice and suya in central Milan.',
             'id_doc' => UploadedFile::fake()->create('id.pdf', 200, 'application/pdf'),
-            'address_doc' => UploadedFile::fake()->image('proof.png'),
+            'selfie_doc' => UploadedFile::fake()->image('selfie.png'),
         ]);
 
         $failResponse->assertSessionHasErrors(['address_line']);
@@ -107,7 +107,7 @@ class PhysicalStoreModeTest extends TestCase
             'hourly_rate' => 14,
             'bio' => 'Authentic smoky Nigerian Jollof rice and suya in central Milan.',
             'id_doc' => UploadedFile::fake()->create('id.pdf', 200, 'application/pdf'),
-            'address_doc' => UploadedFile::fake()->image('proof.png'),
+            'selfie_doc' => UploadedFile::fake()->image('selfie.png'),
         ]);
 
         $okResponse->assertRedirect(route('artisan.dashboard', absolute: false));

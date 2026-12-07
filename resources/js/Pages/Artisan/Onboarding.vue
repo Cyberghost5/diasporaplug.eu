@@ -17,7 +17,8 @@ import {
     Sparkles, 
     Lock,
     Store,
-    Truck
+    Truck,
+    Camera
 } from 'lucide-vue-next';
 
 const { t, tStatus, tCategory } = useLocale();
@@ -65,7 +66,7 @@ const form = useForm({
     avatar: null,
     remove_avatar: false,
     id_doc: null,
-    address_doc: null,
+    selfie_doc: null,
 });
 
 const isPhysicalStoreMode = computed(() => ['PHYSICAL_STORE', 'HYBRID'].includes(form.business_type));
@@ -95,11 +96,12 @@ const clearBusinessAvatar = () => {
 
 const hasValidationErrors = computed(() => Object.keys(form.errors).length > 0);
 const hasIdDocument = computed(() => Boolean(form.id_doc || props.profile?.kyc_id_doc_path));
-const hasAddressDocument = computed(() => Boolean(form.address_doc || props.profile?.kyc_address_doc_path));
-const canSubmitKyc = computed(() => hasIdDocument.value && hasAddressDocument.value);
+const hasSelfieDocument = computed(() => Boolean(form.selfie_doc || props.profile?.kyc_address_doc_path));
+const canSubmitKyc = computed(() => hasIdDocument.value && hasSelfieDocument.value);
 
 const idFileName = ref('');
-const addressFileName = ref('');
+const selfieFileName = ref('');
+const selfiePreviewUrl = ref(null);
 const stepError = ref('');
 
 const goToKycStep = () => {
@@ -125,12 +127,13 @@ const handleIdFile = (e) => {
     }
 };
 
-const handleAddressFile = (e) => {
+const handleSelfieFile = (e) => {
     const file = e.target.files[0];
     if (file) {
-        form.address_doc = file;
-        addressFileName.value = file.name;
-        form.clearErrors('address_doc');
+        form.selfie_doc = file;
+        selfieFileName.value = file.name;
+        selfiePreviewUrl.value = URL.createObjectURL(file);
+        form.clearErrors('selfie_doc');
         stepError.value = '';
     }
 };
@@ -481,40 +484,47 @@ const submitKyc = () => {
                             <p v-if="form.errors.id_doc" class="text-xs text-rose-400 mt-2 font-semibold">{{ form.errors.id_doc }}</p>
                         </div>
 
-                        <!-- Proof of Address Upload -->
+                        <!-- Selfie Verification Upload -->
                         <div
                             :class="[
                                 'p-6 rounded-2xl border border-dashed text-center transition-colors',
-                                hasAddressDocument
+                                hasSelfieDocument
                                     ? 'bg-emerald-500/5 border-emerald-500/40'
                                     : 'bg-white/[0.03] border-white/20'
                             ]"
                         >
-                            <FileText class="w-8 h-8 mx-auto text-brand-orange-400 mb-2" />
+                            <img
+                                v-if="selfiePreviewUrl"
+                                :src="selfiePreviewUrl"
+                                alt="Selfie preview"
+                                class="w-16 h-16 rounded-full object-cover mx-auto mb-2.5 border-2 border-emerald-500/50 shadow-lg"
+                            />
+                            <Camera v-else class="w-8 h-8 mx-auto text-brand-orange-400 mb-2" />
                             <div class="flex items-center justify-center gap-2 flex-wrap">
                                 <h4 class="text-sm font-bold text-white">{{ t('onb_addr_title') }}</h4>
                                 <span
-                                    :class="hasAddressDocument ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-amber-500/15 text-amber-300 border-amber-500/30'"
+                                    :class="hasSelfieDocument ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-amber-500/15 text-amber-300 border-amber-500/30'"
                                     class="px-2 py-0.5 rounded-full text-[10px] font-bold border uppercase"
                                 >
-                                    {{ addressFileName ? t('onb_badge_selected') : (profile.kyc_address_doc_path ? t('onb_badge_on_file') : t('onb_badge_required')) }}
+                                    {{ selfieFileName ? t('onb_badge_selected') : (profile.kyc_address_doc_path ? t('onb_badge_on_file') : t('onb_badge_required')) }}
                                 </span>
                             </div>
                             <p class="text-xs text-slate-400 mt-1 mb-3">{{ t('onb_addr_desc') }}</p>
                             <input 
                                 type="file" 
-                                id="address_doc_file" 
-                                @change="handleAddressFile" 
-                                accept=".pdf,.jpg,.jpeg,.png"
+                                id="selfie_doc_file" 
+                                @change="handleSelfieFile" 
+                                accept="image/*,.jpg,.jpeg,.png,.webp"
+                                capture="user"
                                 class="hidden" 
                             />
                             <label 
-                                for="address_doc_file" 
+                                for="selfie_doc_file" 
                                 class="inline-block px-4 py-2 rounded-xl text-xs font-bold text-white bg-white/10 hover:bg-white/20 cursor-pointer transition-colors"
                             >
-                                {{ addressFileName ? t('onb_change_file', { filename: addressFileName }) : (profile.kyc_address_doc_path ? t('onb_addr_replace') : t('onb_addr_browse')) }}
+                                {{ selfieFileName ? t('onb_change_file', { filename: selfieFileName }) : (profile.kyc_address_doc_path ? t('onb_addr_replace') : t('onb_addr_browse')) }}
                             </label>
-                            <p v-if="form.errors.address_doc" class="text-xs text-rose-400 mt-2 font-semibold">{{ form.errors.address_doc }}</p>
+                            <p v-if="form.errors.selfie_doc" class="text-xs text-rose-400 mt-2 font-semibold">{{ form.errors.selfie_doc }}</p>
                         </div>
                     </div>
 

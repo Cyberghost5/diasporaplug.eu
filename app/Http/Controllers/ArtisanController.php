@@ -132,16 +132,22 @@ class ArtisanController extends Controller
                 'mimes:jpg,jpeg,png,pdf',
                 'max:10240',
             ],
-            'address_doc' => [
-                Rule::requiredIf(empty($profile->kyc_address_doc_path)),
+            'selfie_doc' => [
+                Rule::requiredIf(empty($profile->kyc_address_doc_path) && ! $request->hasFile('address_doc')),
                 'nullable',
-                'file',
-                'mimes:jpg,jpeg,png,pdf',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:10240',
+            ],
+            'address_doc' => [
+                'nullable',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
                 'max:10240',
             ],
         ], [
             'id_doc.required' => __('Please upload your Government-Issued Photo ID before submitting for compliance review.'),
-            'address_doc.required' => __('Please upload your Proof of European Residential Address before submitting for compliance review.'),
+            'selfie_doc.required' => __('Please upload a clear selfie photo before submitting for compliance review.'),
         ]);
 
         $idPath = $profile->kyc_id_doc_path;
@@ -149,9 +155,10 @@ class ArtisanController extends Controller
             $idPath = $request->file('id_doc')->store('kyc_private/id_docs', 'local');
         }
 
-        $addressPath = $profile->kyc_address_doc_path;
-        if ($request->hasFile('address_doc')) {
-            $addressPath = $request->file('address_doc')->store('kyc_private/address_docs', 'local');
+        $selfiePath = $profile->kyc_address_doc_path;
+        $uploadedSelfie = $request->file('selfie_doc') ?: $request->file('address_doc');
+        if ($uploadedSelfie) {
+            $selfiePath = $uploadedSelfie->store('kyc_private/selfies', 'local');
         }
 
         $businessType = $request->input('business_type', $profile->business_type ?: 'MOBILE_ARTISAN');
@@ -168,7 +175,7 @@ class ArtisanController extends Controller
             'hourly_rate' => (int) $request->hourly_rate,
             'member_discount_rate' => (int) $request->hourly_rate,
             'kyc_id_doc_path' => $idPath,
-            'kyc_address_doc_path' => $addressPath,
+            'kyc_address_doc_path' => $selfiePath,
             'kyc_status' => 'PENDING',
         ]);
 

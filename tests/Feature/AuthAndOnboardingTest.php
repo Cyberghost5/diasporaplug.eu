@@ -163,7 +163,7 @@ class AuthAndOnboardingTest extends TestCase
             'bio' => 'Expert chef providing West African gourmet catering in Paris.',
             'hourly_rate' => 50,
             'id_doc' => $idFile,
-            'address_doc' => $addressFile,
+            'selfie_doc' => $addressFile,
         ]);
 
         $response->assertRedirect(route('artisan.dashboard', absolute: false));
@@ -174,6 +174,7 @@ class AuthAndOnboardingTest extends TestCase
         $this->assertEquals(50, $profile->hourly_rate);
         $this->assertNotNull($profile->kyc_id_doc_path);
         $this->assertNotNull($profile->kyc_address_doc_path);
+        $this->assertStringStartsWith('kyc_private/selfies/', $profile->kyc_address_doc_path);
 
         Storage::disk('local')->assertExists($profile->kyc_id_doc_path);
         Storage::disk('local')->assertExists($profile->kyc_address_doc_path);
@@ -207,7 +208,7 @@ class AuthAndOnboardingTest extends TestCase
 
         $avatarFile = UploadedFile::fake()->image('logo.jpg', 250, 250);
         $idFile = UploadedFile::fake()->create('id.pdf', 300, 'application/pdf');
-        $addressFile = UploadedFile::fake()->image('address.png');
+        $selfieFile = UploadedFile::fake()->image('selfie.png');
 
         $onboardResponse = $this->actingAs($artisanUser)->post('/artisan/kyc', [
             'business_name' => 'Kemi Styles Paris',
@@ -217,7 +218,7 @@ class AuthAndOnboardingTest extends TestCase
             'hourly_rate' => 45,
             'avatar' => $avatarFile,
             'id_doc' => $idFile,
-            'address_doc' => $addressFile,
+            'selfie_doc' => $selfieFile,
         ]);
 
         $onboardResponse->assertRedirect(route('artisan.dashboard', absolute: false));
@@ -260,7 +261,7 @@ class AuthAndOnboardingTest extends TestCase
             'hourly_rate' => 50,
         ]);
 
-        $response->assertSessionHasErrors(['id_doc', 'address_doc']);
+        $response->assertSessionHasErrors(['id_doc', 'selfie_doc']);
         $this->assertEquals('NOT_SUBMITTED', $profile->fresh()->kyc_status);
     }
 

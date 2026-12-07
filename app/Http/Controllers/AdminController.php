@@ -155,7 +155,7 @@ class AdminController extends Controller
             'kyc_document_path' => $a->kyc_id_doc_path,
             'proof_of_address_path' => $a->kyc_address_doc_path,
             'kyc_id_document' => $this->formatKycDocumentMeta($a, $a->kyc_id_doc_path, 'id'),
-            'kyc_address_document' => $this->formatKycDocumentMeta($a, $a->kyc_address_doc_path, 'address'),
+            'kyc_address_document' => $this->formatKycDocumentMeta($a, $a->kyc_address_doc_path, 'selfie'),
             'kyc_verified_at' => $a->kyc_status === 'APPROVED' ? $a->updated_at->format('M j, Y') : null,
             'categories' => $a->categories->pluck('name'),
             'average_rating' => $a->average_rating,
@@ -230,7 +230,7 @@ class AdminController extends Controller
     {
         $path = match ($type) {
             'id' => $artisan->kyc_id_doc_path,
-            'address' => $artisan->kyc_address_doc_path,
+            'selfie', 'address' => $artisan->kyc_address_doc_path,
             default => abort(404),
         };
 
@@ -255,7 +255,7 @@ class AdminController extends Controller
         $mime = $mimeMap[$ext] ?? (mime_content_type($fullPath) ?: 'application/octet-stream');
 
         $slug = Str::slug($artisan->business_name ?: 'artisan');
-        $docLabel = $type === 'id' ? 'government-id' : 'proof-of-address';
+        $docLabel = $type === 'id' ? 'government-id' : 'selfie-verification';
         $downloadName = $ext ? "{$slug}-{$docLabel}.{$ext}" : "{$slug}-{$docLabel}";
 
         return [
@@ -694,7 +694,7 @@ class AdminController extends Controller
                     'average_rating' => $artisanProfile->average_rating,
                     'categories' => $artisanProfile->categories->pluck('name')->values(),
                     'kyc_id_document' => $this->formatKycDocumentMeta($artisanProfile, $artisanProfile->kyc_id_doc_path, 'id'),
-                    'kyc_address_document' => $this->formatKycDocumentMeta($artisanProfile, $artisanProfile->kyc_address_doc_path, 'address'),
+                    'kyc_address_document' => $this->formatKycDocumentMeta($artisanProfile, $artisanProfile->kyc_address_doc_path, 'selfie'),
                 ] : null,
             ],
             'activeSubscription' => $activeSubFormatted,
