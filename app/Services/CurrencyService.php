@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\PlatformSetting;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 
 class CurrencyService
 {
@@ -158,6 +159,59 @@ class CurrencyService
             'is_auto' => true,
             'country_code' => $resolvedCountry,
             'rate' => $resolvedRate,
+        ];
+    }
+
+    /**
+     * Fetch the live EUR <-> NGN market rate from free, keyless public FX APIs.
+     */
+    public static function fetchLiveEurToNgnRate(): array
+    {
+        // Primary: ExchangeRate-API Open Access (free, no key required)
+        try {
+            $res = Http::timeout(6)
+                ->acceptJson()
+                ->get('https://open.er-api.com/v6/latest/EUR');
+
+            if ($res->successful() && $res->json('result') === 'success') {
+                $ngnRate = (float) ($res->json('rates.NGN') ?? 0);
+                if ($ngnRate > 1.0) {
+                    return self::formatLiveFxResponse($ngnRate, 'open.er-api.com', (string) ($res->json('time_last_update_utc') ?? ''));
+                }
+            }
+        } catch (\Throwable) {
+            // Fall through to secondary free endpoint
+        }
+
+        // Secondary fallback: Fawaz Ahmed Currency API on jsDelivr CDN (free, no key required)
+        try {
+            $res = Http::timeout(6)
+                ->acceptJson()
+                ->get('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/eur.json');
+
+            if ($res->successful()) {
+                $ngnRate = (float) ($res->json('eur.ngn') ?? 0);
+                if ($ngnRate > 1.0) {
+                    return self::formatLiveFxResponse($ngnRate, 'fawazahmed0 currency-api', (string) ($res->json('date') ?? ''));
+                }
+            }
+        } catch (\Throwable) {
+            // Handled below
+        }
+
+        throw new \RuntimeException('Unable to reach live EUR/NGN exchange rate APIs right now.');
+    }
+
+    protected static function formatLiveFxResponse(float $eurToNgn, string $source, string $updatedAt = ''): array
+    {
+        $roundedRate = round($eurToNgn, 2);
+
+        return [
+            'eur_to_ngn' => $roundedRate,
+            'ngn_to_eur' => round(1 / $eurToNgn, 6),
+            'eur_for_1000_ngn' => round(1000 / $eurToNgn, 2),
+            'source' => $source,
+            'updated_at' => $updatedAt,
         ];
     }
 

@@ -14,7 +14,9 @@ use App\Models\User;
 use App\Notifications\ArtisanKycApprovedNotification;
 use App\Notifications\ArtisanKycRejectedNotification;
 use App\Services\AffiliateService;
+use App\Services\CurrencyService;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -1182,6 +1184,26 @@ class AdminController extends Controller
             'physicalStoreFeePercent' => PlatformSetting::getPhysicalStoreFeePercent(),
             'eurToNgnRate' => PlatformSetting::getEurToNgnRate(),
         ]);
+    }
+
+    /**
+     * Check current live market EUR <-> NGN rate via free public FX APIs.
+     */
+    public function fetchLiveEurNgnRate(): JsonResponse
+    {
+        try {
+            $live = CurrencyService::fetchLiveEurToNgnRate();
+
+            return response()->json([
+                'success' => true,
+                ...$live,
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => __('Unable to fetch the live EUR/NGN exchange rate right now. Please try again shortly.'),
+            ], 502);
+        }
     }
 
     /**

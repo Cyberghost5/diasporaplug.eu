@@ -211,6 +211,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 
     Route::middleware('admin:manage_settings')->group(function () {
         Route::get('/settings', [AdminController::class, 'settings'])->name('settings');
+        Route::get('/settings/live-fx-rate', [AdminController::class, 'fetchLiveEurNgnRate'])->name('settings.live-fx-rate');
         Route::post('/settings/gateways', [AdminController::class, 'updateGatewaySettings'])->name('settings.gateways');
     });
 

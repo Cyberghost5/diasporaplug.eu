@@ -17,7 +17,8 @@ import {
     Sparkles,
     AlertCircle,
     Copy,
-    Check
+    Check,
+    RefreshCw
 } from 'lucide-vue-next';
 
 const { t } = useLocale();
@@ -53,6 +54,34 @@ const showStripeSecret = ref(false);
 const showPaystackSecret = ref(false);
 const showFlutterwaveSecret = ref(false);
 const copiedWebhook = ref(null);
+const liveFxLoading = ref(false);
+const liveFxResult = ref(null);
+const liveFxError = ref('');
+
+const checkLiveFxRate = async () => {
+    liveFxLoading.value = true;
+    liveFxError.value = '';
+    try {
+        const res = await fetch(route('admin.settings.live-fx-rate'), {
+            headers: { Accept: 'application/json' },
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+            liveFxError.value = data.message || t('adm_set_fx_check_error');
+            return;
+        }
+        liveFxResult.value = data;
+    } catch {
+        liveFxError.value = t('adm_set_fx_check_error');
+    } finally {
+        liveFxLoading.value = false;
+    }
+};
+
+const applyLiveFxRate = () => {
+    if (!liveFxResult.value?.eur_to_ngn) return;
+    form.eur_to_ngn_rate = liveFxResult.value.eur_to_ngn;
+};
 
 const copyWebhookUrl = async (gatewayId, url) => {
     if (!url || !navigator?.clipboard) return;
@@ -412,9 +441,46 @@ const submitSettings = () => {
                         />
                         <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-emerald-400 font-bold text-xs">NGN</span>
                     </div>
+
+                    <button
+                        type="button"
+                        @click="checkLiveFxRate"
+                        :disabled="liveFxLoading"
+                        class="px-4 py-3 rounded-xl bg-brand-teal-600/20 hover:bg-brand-teal-600/30 border border-brand-teal-500/40 text-brand-teal-200 font-bold text-xs inline-flex items-center gap-2 transition-colors disabled:opacity-50 w-max"
+                    >
+                        <RefreshCw :class="['w-3.5 h-3.5', liveFxLoading ? 'animate-spin' : '']" />
+                        <span>{{ liveFxLoading ? t('adm_set_fx_checking') : t('adm_set_fx_check_btn') }}</span>
+                    </button>
+
                     <p class="text-[11px] text-slate-400">
                         {{ t('adm_set_fx_preview', { tenEur: `₦${(Number(form.eur_to_ngn_rate || 0) * 10).toLocaleString(undefined, { maximumFractionDigits: 2 })}` }) }}
                     </p>
+                </div>
+
+                <div v-if="liveFxError" class="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs text-rose-300">
+                    {{ liveFxError }}
+                </div>
+
+                <div
+                    v-if="liveFxResult"
+                    class="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                >
+                    <div class="space-y-1">
+                        <div class="font-bold text-emerald-300">
+                            {{ t('adm_set_fx_live_label', { eurToNgn: `₦${Number(liveFxResult.eur_to_ngn).toLocaleString(undefined, { maximumFractionDigits: 2 })}`, ngnToEur: `€${Number(liveFxResult.eur_for_1000_ngn).toFixed(2)}` }) }}
+                        </div>
+                        <div class="text-[11px] text-slate-400">
+                            {{ t('adm_set_fx_live_source', { source: liveFxResult.source, updated: liveFxResult.updated_at || 'Live' }) }}
+                        </div>
+                    </div>
+
+                    <button
+                        type="button"
+                        @click="applyLiveFxRate"
+                        class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#04080C] font-black text-xs transition-colors w-max shrink-0"
+                    >
+                        {{ t('adm_set_fx_apply_btn') }}
+                    </button>
                 </div>
             </div>
 

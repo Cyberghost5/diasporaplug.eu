@@ -362,4 +362,33 @@ class MultiCurrencySupportTest extends TestCase
         $this->assertSame('NGN', $sub->currency);
         $this->assertEquals(47232.5, (float) $sub->next_charge_amount);
     }
+
+    public function test_admin_can_fetch_live_eur_ngn_rate_from_free_public_api(): void
+    {
+        Http::fake([
+            'https://open.er-api.com/v6/latest/EUR' => Http::response([
+                'result' => 'success',
+                'time_last_update_utc' => 'Mon, 07 Dec 2026 00:02:01 +0000',
+                'rates' => [
+                    'NGN' => 1785.42,
+                ],
+            ], 200),
+        ]);
+
+        $client = User::factory()->create(['role' => 'CLIENT']);
+        $this->actingAs($client)
+            ->getJson(route('admin.settings.live-fx-rate'))
+            ->assertForbidden();
+
+        $admin = User::factory()->create(['role' => 'ADMIN']);
+        $this->actingAs($admin)
+            ->getJson(route('admin.settings.live-fx-rate'))
+            ->assertOk()
+            ->assertJson([
+                'success' => true,
+                'eur_to_ngn' => 1785.42,
+                'eur_for_1000_ngn' => 0.56,
+                'source' => 'open.er-api.com',
+            ]);
+    }
 }
