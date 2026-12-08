@@ -10,6 +10,7 @@ use App\Models\Subscription;
 use App\Models\User;
 use App\Models\WaitlistEntry;
 use App\Notifications\SupportContactMessageNotification;
+use App\Support\LocationCoordinates;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -96,6 +97,9 @@ class PublicPageController extends Controller
         $selectedCategory = $request->query('category', 'all');
         $queryCity = $request->query('city', '');
         $minRating = (float) $request->query('min_rating', 0);
+        $selectedCountry = (string) $request->query('country', 'all');
+        $selectedFulfillment = (string) $request->query('fulfillment', 'all');
+        $selectedTier = (string) $request->query('tier', 'all');
 
         $query = ArtisanProfile::with(['user.subscriptions', 'services.category'])
             ->publiclyVisible()
@@ -120,6 +124,38 @@ class PublicPageController extends Controller
             $query->where('average_rating', '>=', $minRating);
         }
 
+        if ($selectedCountry !== '' && $selectedCountry !== 'all') {
+            $query->where(function ($q) use ($selectedCountry) {
+                $q->where('country_code', strtoupper($selectedCountry))
+                    ->orWhere('country', $selectedCountry);
+            });
+        }
+
+        if ($selectedFulfillment === 'physical') {
+            $query->whereIn('business_type', ['PHYSICAL_STORE', 'HYBRID']);
+        } elseif ($selectedFulfillment === 'mobile') {
+            $query->whereIn('business_type', ['MOBILE_ARTISAN', 'HYBRID']);
+        } elseif ($selectedFulfillment === 'pickup') {
+            $query->where('offers_pickup', true);
+        } elseif ($selectedFulfillment === 'delivery') {
+            $query->where('offers_delivery', true);
+        }
+
+        if (in_array($selectedTier, ['pro', 'standard'], true)) {
+            $tierConst = $selectedTier === 'pro'
+                ? Subscription::TIER_PRO_BUSINESS
+                : Subscription::TIER_STANDARD_VENDOR;
+
+            $query->whereHas('user.subscriptions', function ($q) use ($tierConst) {
+                $q->where('status', 'ACTIVE')
+                    ->where('tier', $tierConst)
+                    ->where(function ($sq) {
+                        $sq->whereNull('current_period_end')
+                            ->orWhere('current_period_end', '>=', now());
+                    });
+            });
+        }
+
         // Pro Business featured placement at top of category searches
         $artisans = $query->orderByDesc('is_featured')
             ->orderByDesc('average_rating')
@@ -137,6 +173,9 @@ class PublicPageController extends Controller
                 'category' => $selectedCategory,
                 'city' => $queryCity,
                 'min_rating' => $minRating,
+                'country' => $selectedCountry ?: 'all',
+                'fulfillment' => $selectedFulfillment ?: 'all',
+                'tier' => $selectedTier ?: 'all',
             ],
         ]);
     }
@@ -323,6 +362,15 @@ class PublicPageController extends Controller
         $categoryName = $firstService?->category?->name ?? 'Specialist';
         $categorySlug = $firstService?->category?->slug ?? 'all';
 
+        $coords = LocationCoordinates::resolve(
+            $p->latitude !== null ? (float) $p->latitude : null,
+            $p->longitude !== null ? (float) $p->longitude : null,
+            $p->city,
+            $p->country,
+            $p->country_code,
+            (int) $p->id
+        );
+
         $data = [
             'id' => $p->id,
             'user_id' => $p->user_id,
@@ -340,8 +388,9 @@ class PublicPageController extends Controller
             'address_line' => $p->isPhysicalStore() ? $p->address_line : null,
             'offers_pickup' => (bool) $p->offers_pickup,
             'offers_delivery' => (bool) $p->offers_delivery,
-            'latitude' => $p->latitude !== null ? (float) $p->latitude : null,
-            'longitude' => $p->longitude !== null ? (float) $p->longitude : null,
+            'latitude' => $coords['latitude'],
+            'longitude' => $coords['longitude'],
+            'coordinates_approximate' => $coords['coordinates_approximate'],
             'rating' => (float) $p->average_rating,
             'total_reviews' => $p->total_reviews,
             'kyc_verified' => $p->isApproved(),

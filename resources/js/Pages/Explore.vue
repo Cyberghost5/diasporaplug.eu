@@ -3,6 +3,7 @@ import { ref, computed } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
 import UserAvatar from '@/Components/UserAvatar.vue';
+import ExploreMap from '@/Components/ExploreMap.vue';
 import { useLocale } from '@/composables/useLocale';
 import { useCurrency } from '@/composables/useCurrency';
 import { 
@@ -51,7 +52,7 @@ const props = defineProps({
     },
     currentFilter: {
         type: Object,
-        default: () => ({ category: 'all', city: '', min_rating: 0 }),
+        default: () => ({ category: 'all', city: '', min_rating: 0, country: 'all', fulfillment: 'all', tier: 'all' }),
     },
 });
 
@@ -61,9 +62,35 @@ const { formatFromEur } = useCurrency();
 const searchQuery = ref(props.currentFilter.city || '');
 const selectedCategory = ref(props.currentFilter.category || 'all');
 const minRating = ref(props.currentFilter.min_rating || 0);
+const selectedCountry = ref(props.currentFilter.country || 'all');
+const selectedFulfillment = ref(props.currentFilter.fulfillment || 'all');
+const selectedTier = ref(props.currentFilter.tier || 'all');
 const sortBy = ref('rating_desc');
 const viewMode = ref('grid'); // 'grid' or 'map'
 const activeMapPin = ref(null);
+
+const availableCountries = computed(() => {
+    const map = new Map();
+    for (const artisan of props.artisans) {
+        const name = (artisan.country || '').trim();
+        if (!name) continue;
+        if (!map.has(name)) {
+            map.set(name, { name, count: 0 });
+        }
+        map.get(name).count += 1;
+    }
+
+    return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
+});
+
+const hasActiveFilters = computed(() =>
+    selectedCategory.value !== 'all' ||
+    searchQuery.value.trim() !== '' ||
+    minRating.value > 0 ||
+    selectedCountry.value !== 'all' ||
+    selectedFulfillment.value !== 'all' ||
+    selectedTier.value !== 'all'
+);
 
 const categoryIcons = {
     'cooks': Utensils,
@@ -106,13 +133,39 @@ const filteredArtisans = computed(() => {
         list = list.filter(a => a.category_slug === selectedCategory.value);
     }
 
+    if (selectedCountry.value !== 'all') {
+        const wanted = selectedCountry.value.toLowerCase();
+        list = list.filter(a =>
+            (a.country || '').toLowerCase() === wanted ||
+            (a.country_code || '').toLowerCase() === wanted
+        );
+    }
+
+    if (selectedFulfillment.value === 'physical') {
+        list = list.filter(a => a.is_physical_store);
+    } else if (selectedFulfillment.value === 'mobile') {
+        list = list.filter(a => a.business_type === 'MOBILE_ARTISAN' || a.business_type === 'HYBRID');
+    } else if (selectedFulfillment.value === 'pickup') {
+        list = list.filter(a => Boolean(a.offers_pickup));
+    } else if (selectedFulfillment.value === 'delivery') {
+        list = list.filter(a => Boolean(a.offers_delivery));
+    }
+
+    if (selectedTier.value === 'pro') {
+        list = list.filter(a => Boolean(a.is_pro));
+    } else if (selectedTier.value === 'standard') {
+        list = list.filter(a => Boolean(a.is_standard));
+    }
+
     if (searchQuery.value.trim() !== '') {
         const q = searchQuery.value.toLowerCase();
         list = list.filter(a => 
             a.business_name.toLowerCase().includes(q) ||
             a.city.toLowerCase().includes(q) ||
             a.country.toLowerCase().includes(q) ||
-            a.bio.toLowerCase().includes(q)
+            a.bio.toLowerCase().includes(q) ||
+            (a.category_name || '').toLowerCase().includes(q) ||
+            (a.address_line || '').toLowerCase().includes(q)
         );
     }
 
@@ -142,76 +195,11 @@ const resetFilters = () => {
     searchQuery.value = '';
     selectedCategory.value = 'all';
     minRating.value = 0;
+    selectedCountry.value = 'all';
+    selectedFulfillment.value = 'all';
+    selectedTier.value = 'all';
     sortBy.value = 'rating_desc';
     activeMapPin.value = null;
-};
-
-const cityMapPins = computed(() => {
-    const groups = new Map();
-    for (const artisan of filteredArtisans.value) {
-        const key = artisan.city || artisan.country || 'Location';
-        if (!groups.has(key)) {
-            groups.set(key, {
-                city: key,
-                artisans: [],
-                lats: [],
-                lngs: [],
-            });
-        }
-        const entry = groups.get(key);
-        entry.artisans.push(artisan);
-        if (artisan.latitude !== null && artisan.longitude !== null) {
-            entry.lats.push(Number(artisan.latitude));
-            entry.lngs.push(Number(artisan.longitude));
-        }
-    }
-
-    const items = Array.from(groups.values());
-    const coords = items.filter((g) => g.lats.length > 0 && g.lngs.length > 0);
-    const minLat = coords.length ? Math.min(...coords.map((c) => c.lats[0])) : 40;
-    const maxLat = coords.length ? Math.max(...coords.map((c) => c.lats[0])) : 56;
-    const minLng = coords.length ? Math.min(...coords.map((c) => c.lngs[0])) : -4;
-    const maxLng = coords.length ? Math.max(...coords.map((c) => c.lngs[0])) : 18;
-    const latSpan = Math.max(2, maxLat - minLat);
-    const lngSpan = Math.max(4, maxLng - minLng);
-
-    return items.map((g, idx) => {
-        let topPct;
-        let leftPct;
-        if (g.lats.length > 0 && g.lngs.length > 0) {
-            const avgLat = g.lats.reduce((a, b) => a + b, 0) / g.lats.length;
-            const avgLng = g.lngs.reduce((a, b) => a + b, 0) / g.lngs.length;
-            leftPct = Math.min(82, Math.max(18, 18 + ((avgLng - minLng) / lngSpan) * 64));
-            topPct = Math.min(78, Math.max(20, 78 - ((avgLat - minLat) / latSpan) * 58));
-        } else {
-            const cols = Math.min(4, Math.max(2, Math.ceil(Math.sqrt(items.length))));
-            const row = Math.floor(idx / cols);
-            const col = idx % cols;
-            leftPct = 22 + (col * (56 / Math.max(1, cols - 1)));
-            topPct = 28 + (row * 22);
-        }
-
-        return {
-            city: g.city,
-            count: g.artisans.length,
-            artisans: g.artisans,
-            primary: g.artisans[0],
-            style: {
-                top: `${topPct.toFixed(1)}%`,
-                left: `${leftPct.toFixed(1)}%`,
-            },
-        };
-    });
-});
-
-const selectCityPin = (pin) => {
-    if (!pin.artisans.length) return;
-    if (activeMapPin.value && pin.artisans.some((a) => a.id === activeMapPin.value.id)) {
-        const currentIndex = pin.artisans.findIndex((a) => a.id === activeMapPin.value.id);
-        activeMapPin.value = pin.artisans[(currentIndex + 1) % pin.artisans.length];
-    } else {
-        activeMapPin.value = pin.primary;
-    }
 };
 </script>
 
@@ -237,9 +225,9 @@ const selectCityPin = (pin) => {
 
                 <!-- Search & Filters Strip -->
                 <div class="p-4 rounded-3xl glass-panel mb-8 space-y-4">
-                    <div class="flex flex-col md:flex-row gap-3 items-center justify-between">
+                    <div class="flex flex-col xl:flex-row gap-3 items-stretch xl:items-center justify-between">
                         <!-- Search input -->
-                        <div class="relative w-full md:w-96">
+                        <div class="relative w-full xl:w-80 shrink-0">
                             <Search class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                             <input 
                                 v-model="searchQuery"
@@ -256,8 +244,44 @@ const selectCityPin = (pin) => {
                             </button>
                         </div>
 
-                        <!-- Secondary Filters (Rating, Sort, View toggle) -->
-                        <div class="flex flex-wrap items-center gap-3 w-full md:w-auto justify-between md:justify-end">
+                        <!-- Secondary Filters (Country, Fulfillment, Tier, Rating, Sort, View toggle) -->
+                        <div class="flex flex-wrap items-center gap-2.5 w-full xl:w-auto justify-between xl:justify-end">
+                            <!-- Country filter -->
+                            <select
+                                v-model="selectedCountry"
+                                @change="activeMapPin = null"
+                                class="py-2.5 px-3 rounded-xl bg-[#111A22] border border-white/10 text-white text-xs focus:ring-1 focus:ring-brand-orange-500"
+                            >
+                                <option value="all">{{ t('explore_all_countries') }}</option>
+                                <option v-for="country in availableCountries" :key="country.name" :value="country.name">
+                                    {{ country.name }} ({{ country.count }})
+                                </option>
+                            </select>
+
+                            <!-- Service Mode / Fulfillment filter -->
+                            <select
+                                v-model="selectedFulfillment"
+                                @change="activeMapPin = null"
+                                class="py-2.5 px-3 rounded-xl bg-[#111A22] border border-white/10 text-white text-xs focus:ring-1 focus:ring-brand-orange-500"
+                            >
+                                <option value="all">{{ t('explore_all_fulfillment') }}</option>
+                                <option value="physical">{{ t('explore_mode_physical') }}</option>
+                                <option value="mobile">{{ t('explore_mode_mobile') }}</option>
+                                <option value="pickup">{{ t('explore_mode_pickup') }}</option>
+                                <option value="delivery">{{ t('explore_mode_delivery') }}</option>
+                            </select>
+
+                            <!-- Business Tier filter -->
+                            <select
+                                v-model="selectedTier"
+                                @change="activeMapPin = null"
+                                class="py-2.5 px-3 rounded-xl bg-[#111A22] border border-white/10 text-white text-xs focus:ring-1 focus:ring-brand-orange-500"
+                            >
+                                <option value="all">{{ t('explore_all_tiers') }}</option>
+                                <option value="pro">{{ t('explore_tier_pro') }}</option>
+                                <option value="standard">{{ t('explore_tier_standard') }}</option>
+                            </select>
+
                             <!-- Rating filter -->
                             <select 
                                 v-model="minRating"
@@ -345,7 +369,7 @@ const selectCityPin = (pin) => {
                         {{ t('explore_showing_prefix') }} <strong class="text-white">{{ filteredArtisans.length }}</strong> {{ t('explore_showing_suffix') }}
                     </div>
                     <button 
-                        v-if="selectedCategory !== 'all' || searchQuery || minRating > 0" 
+                        v-if="hasActiveFilters" 
                         @click="resetFilters" 
                         class="text-brand-orange-400 hover:underline"
                     >
@@ -515,9 +539,9 @@ const selectCityPin = (pin) => {
                 <!-- ========================================== -->
                 <!-- VIEW 2: INTERACTIVE MAP VIEW -->
                 <!-- ========================================== -->
-                <div v-else class="grid grid-cols-1 lg:grid-cols-12 gap-6 h-[650px]">
+                <div v-else class="flex flex-col lg:grid lg:grid-cols-12 gap-6 lg:h-[650px]">
                     <!-- Left list preview (Col 5) -->
-                    <div class="lg:col-span-5 overflow-y-auto space-y-4 pr-1">
+                    <div class="lg:col-span-5 max-h-[340px] lg:max-h-full overflow-y-auto space-y-4 pr-1">
                         <div 
                             v-for="artisan in filteredArtisans" 
                             :key="artisan.id"
@@ -574,54 +598,20 @@ const selectCityPin = (pin) => {
                         </div>
                     </div>
 
-                    <!-- Right Map Area (Col 7) -->
-                    <div class="lg:col-span-7 rounded-3xl glass-panel relative overflow-hidden flex items-center justify-center p-6 border border-white/10 bg-[#060B10]">
-                        <!-- European Map Background Graphic -->
-                        <div class="absolute inset-0 opacity-20 pointer-events-none bg-[radial-gradient(#0E6E85_1px,transparent_1px)] [background-size:16px_16px]"></div>
-
-                        <!-- Europe Map Silhouette Label -->
-                        <div class="absolute top-4 left-4 text-xs font-semibold text-slate-400 flex items-center gap-2">
-                            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                            <span>{{ t('explore_map_label') }}</span>
-                        </div>
-
-                        <!-- Dynamic City Pins from Filtered Artisans -->
-                        <div v-if="cityMapPins.length > 0" class="relative w-full h-full">
-                            <div
-                                v-for="pin in cityMapPins"
-                                :key="pin.city"
-                                @click="selectCityPin(pin)"
-                                :style="pin.style"
-                                class="absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer group"
-                            >
-                                <div class="relative flex flex-col items-center">
-                                    <span
-                                        :class="[
-                                            'px-2.5 py-0.5 rounded-md border text-[10px] font-bold mb-1 shadow-md group-hover:scale-110 transition-transform whitespace-nowrap',
-                                            activeMapPin && pin.artisans.some(a => a.id === activeMapPin.id)
-                                                ? 'bg-brand-orange-500 border-white text-white'
-                                                : 'bg-[#0B1117] border-white/20 text-white'
-                                        ]"
-                                    >
-                                        {{ pin.city }} ({{ pin.count }})
-                                    </span>
-                                    <div class="w-6 h-6 rounded-full bg-brand-orange-500 border-2 border-white shadow-lg flex items-center justify-center">
-                                        <MapPin class="w-3 h-3 text-white" />
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div v-else class="text-center text-xs text-slate-400">
-                            {{ t('explore_empty_title') }}
-                        </div>
+                    <!-- Right Interactive Map Area (Col 7) -->
+                    <div class="lg:col-span-7 h-[430px] lg:h-full rounded-3xl glass-panel relative overflow-hidden border border-white/10 bg-[#060B10]">
+                        <ExploreMap
+                            :artisans="filteredArtisans"
+                            :active-artisan-id="activeMapPin?.id ?? null"
+                            @select="activeMapPin = $event"
+                        />
 
                         <!-- Active Pin Detail Popover -->
                         <div 
                             v-if="activeMapPin" 
-                            class="absolute bottom-6 left-6 right-6 p-4 rounded-2xl bg-[#0B1117]/95 border border-brand-orange-500/50 shadow-2xl backdrop-blur-xl flex items-center justify-between animate-in slide-in-from-bottom-4 duration-300"
+                            class="absolute bottom-4 left-4 right-4 z-[450] p-4 rounded-2xl bg-[#0B1117]/95 border border-brand-orange-500/50 shadow-2xl backdrop-blur-xl flex flex-wrap items-center justify-between gap-3 animate-in slide-in-from-bottom-4 duration-300"
                         >
-                            <div class="flex items-center gap-3">
+                            <div class="flex items-center gap-3 min-w-0">
                                 <div class="w-12 h-12 rounded-xl overflow-hidden shrink-0 bg-[#0B1117]">
                                     <UserAvatar
                                         :src="activeMapPin.avatar"
@@ -629,17 +619,27 @@ const selectCityPin = (pin) => {
                                         text-class="text-xs"
                                     />
                                 </div>
-                                <div>
-                                    <h4 class="text-sm font-bold text-white">{{ activeMapPin.business_name }}</h4>
-                                    <div class="text-xs text-slate-300">{{ activeMapPin.city }}, {{ activeMapPin.country }} • ★ {{ activeMapPin.rating }}</div>
+                                <div class="min-w-0">
+                                    <h4 class="text-sm font-bold text-white truncate">{{ activeMapPin.business_name }}</h4>
+                                    <div class="text-xs text-slate-300 truncate">{{ activeMapPin.city }}, {{ activeMapPin.country }} • ★ {{ activeMapPin.rating }}</div>
                                 </div>
                             </div>
-                            <Link 
-                                :href="route('artisan.show', activeMapPin.slug)" 
-                                class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-brand-orange-500 hover:bg-brand-orange-600 transition-colors"
-                            >
-                                {{ t('explore_view_profile') }}
-                            </Link>
+                            <div class="flex items-center gap-2 ml-auto">
+                                <Link 
+                                    :href="route('artisan.show', activeMapPin.slug)" 
+                                    class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-brand-orange-500 hover:bg-brand-orange-600 transition-colors"
+                                >
+                                    {{ t('explore_view_profile') }}
+                                </Link>
+                                <button
+                                    type="button"
+                                    @click="activeMapPin = null"
+                                    class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+                                    aria-label="Close"
+                                >
+                                    <X class="w-4 h-4" />
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>

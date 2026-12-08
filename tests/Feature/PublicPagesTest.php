@@ -330,4 +330,141 @@ class PublicPagesTest extends TestCase
                 ->where('isBookingFeeWaived', false)
             );
     }
+
+    public function test_explore_filters_by_country_fulfillment_and_tier_params(): void
+    {
+        $italyUser = \App\Models\User::factory()->create(['role' => 'ARTISAN', 'email_verified_at' => now()]);
+        $franceUser = \App\Models\User::factory()->create(['role' => 'ARTISAN', 'email_verified_at' => now()]);
+
+        \App\Models\Subscription::create([
+            'user_id' => $italyUser->id,
+            'tier' => \App\Models\Subscription::TIER_STANDARD_VENDOR,
+            'region' => 'EUR',
+            'currency' => 'EUR',
+            'gateway' => 'STRIPE',
+            'stripe_subscription_id' => 'sub_std_explore_001',
+            'plan_interval' => 'MONTHLY',
+            'status' => 'ACTIVE',
+            'current_period_start' => now()->subDay(),
+            'current_period_end' => now()->addMonth(),
+        ]);
+
+        \App\Models\Subscription::create([
+            'user_id' => $franceUser->id,
+            'tier' => \App\Models\Subscription::TIER_PRO_BUSINESS,
+            'region' => 'EUR',
+            'currency' => 'EUR',
+            'gateway' => 'STRIPE',
+            'stripe_subscription_id' => 'sub_pro_explore_001',
+            'plan_interval' => 'MONTHLY',
+            'status' => 'ACTIVE',
+            'current_period_start' => now()->subDay(),
+            'current_period_end' => now()->addMonth(),
+        ]);
+
+        \App\Models\ArtisanProfile::create([
+            'user_id' => $italyUser->id,
+            'business_name' => 'Genova Spice Store',
+            'slug' => 'genova-spice-store',
+            'business_type' => 'PHYSICAL_STORE',
+            'address_line' => 'Via Roma 10',
+            'offers_pickup' => true,
+            'offers_delivery' => false,
+            'city' => 'Genova',
+            'country' => 'Italy',
+            'country_code' => 'IT',
+            'kyc_status' => 'APPROVED',
+            'is_active' => true,
+        ]);
+
+        \App\Models\ArtisanProfile::create([
+            'user_id' => $franceUser->id,
+            'business_name' => 'Paris Mobile Chef',
+            'slug' => 'paris-mobile-chef',
+            'business_type' => 'MOBILE_ARTISAN',
+            'offers_pickup' => false,
+            'offers_delivery' => true,
+            'city' => 'Paris',
+            'country' => 'France',
+            'country_code' => 'FR',
+            'kyc_status' => 'APPROVED',
+            'is_active' => true,
+        ]);
+
+        $this->get('/explore?country=Italy&fulfillment=pickup&tier=standard')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Explore')
+                ->where('currentFilter.country', 'Italy')
+                ->where('currentFilter.fulfillment', 'pickup')
+                ->where('currentFilter.tier', 'standard')
+                ->where('artisans', fn ($artisans) =>
+                    collect($artisans)->pluck('slug')->contains('genova-spice-store')
+                    && ! collect($artisans)->pluck('slug')->contains('paris-mobile-chef')
+                )
+            );
+
+        $this->get('/explore?fulfillment=delivery&tier=pro')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Explore')
+                ->where('currentFilter.fulfillment', 'delivery')
+                ->where('currentFilter.tier', 'pro')
+                ->where('artisans', fn ($artisans) =>
+                    collect($artisans)->pluck('slug')->contains('paris-mobile-chef')
+                    && ! collect($artisans)->pluck('slug')->contains('genova-spice-store')
+                )
+            );
+    }
+
+    public function test_explore_resolves_map_coordinates_when_latitude_and_longitude_are_null(): void
+    {
+        $fallbackUser = \App\Models\User::factory()->create(['role' => 'ARTISAN', 'email_verified_at' => now()]);
+        $exactUser = \App\Models\User::factory()->create(['role' => 'ARTISAN', 'email_verified_at' => now()]);
+
+        \App\Models\ArtisanProfile::create([
+            'user_id' => $fallbackUser->id,
+            'business_name' => 'Genova Fallback Craft',
+            'slug' => 'genova-fallback-craft',
+            'city' => 'Genova',
+            'country' => 'Italy',
+            'country_code' => 'IT',
+            'latitude' => null,
+            'longitude' => null,
+            'kyc_status' => 'APPROVED',
+            'is_active' => true,
+        ]);
+
+        \App\Models\ArtisanProfile::create([
+            'user_id' => $exactUser->id,
+            'business_name' => 'Abuja Exact Store',
+            'slug' => 'abuja-exact-store',
+            'city' => 'Abuja',
+            'country' => 'Nigeria',
+            'country_code' => 'NG',
+            'latitude' => 9.0765,
+            'longitude' => 7.3986,
+            'kyc_status' => 'APPROVED',
+            'is_active' => true,
+        ]);
+
+        $this->get('/explore')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Explore')
+                ->where('artisans', function ($artisans) {
+                    $fallback = collect($artisans)->firstWhere('slug', 'genova-fallback-craft');
+                    $exact = collect($artisans)->firstWhere('slug', 'abuja-exact-store');
+
+                    return $fallback !== null
+                        && abs((float) $fallback['latitude'] - 44.4056) < 0.05
+                        && abs((float) $fallback['longitude'] - 8.9463) < 0.05
+                        && $fallback['coordinates_approximate'] === true
+                        && $exact !== null
+                        && abs((float) $exact['latitude'] - 9.0765) < 0.001
+                        && abs((float) $exact['longitude'] - 7.3986) < 0.001
+                        && $exact['coordinates_approximate'] === false;
+                })
+            );
+    }
 }
