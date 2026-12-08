@@ -28,7 +28,16 @@ import {
     Music,
     Car,
     Home,
-    Store
+    Store,
+    Zap,
+    Globe,
+    Wrench,
+    Laptop,
+    Camera,
+    GraduationCap,
+    Dumbbell,
+    Briefcase,
+    Scale
 } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -70,6 +79,23 @@ const categoryIcons = {
     'restaurants': Utensils,
     'grocery': Store,
     'bakeries': Sparkles,
+    'plumbers-hvac': Wrench,
+    'electricians': Zap,
+    'auto-mechanics': Wrench,
+    'painters-decorators': Sparkles,
+    'it-software': Laptop,
+    'graphic-branding': Sparkles,
+    'photography-video': Camera,
+    'tutors-language': GraduationCap,
+    'childcare-nannies': Heart,
+    'eldercare-nursing': Heart,
+    'fitness-wellness': Dumbbell,
+    'accounting-tax': Briefcase,
+    'legal-immigration': Scale,
+    'translation-admin': Globe,
+    'event-planners': Music,
+    'gardening-landscaping': Home,
+    'security-stewards': ShieldCheck,
 };
 
 // Filtered and sorted artisans list

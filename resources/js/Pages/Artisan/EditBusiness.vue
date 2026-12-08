@@ -24,9 +24,13 @@ const props = defineProps({
         type: Object,
         required: true,
     },
+    categories: {
+        type: Array,
+        default: () => [],
+    },
 });
 
-const { t } = useLocale();
+const { t, tCategory } = useLocale();
 
 const countryOptions = [
     { name: 'France', code: 'FR' },
@@ -58,6 +62,7 @@ const selectedCountryOption = ref(initialCountryMatch ? initialCountryMatch.name
 const form = useForm({
     business_name: props.profile.business_name || '',
     business_type: props.profile.business_type || 'MOBILE_ARTISAN',
+    category_id: props.profile.category_id || (props.categories?.[0]?.id ?? ''),
     bio: props.profile.bio || '',
     city: props.profile.city || '',
     country: props.profile.country || 'France',
@@ -390,6 +395,21 @@ const submitBusiness = () => {
                                 class="w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white text-sm focus:border-brand-teal-500 focus:ring-1 focus:ring-brand-teal-500"
                             />
                             <p v-if="form.errors.business_name" class="text-[11px] text-rose-400 mt-1">{{ form.errors.business_name }}</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">{{ t('ebiz_category_label') }}</label>
+                            <select
+                                v-model="form.category_id"
+                                required
+                                class="w-full px-4 py-3 rounded-xl bg-[#111A22] border border-white/10 text-white text-sm focus:border-brand-teal-500 focus:ring-1 focus:ring-brand-teal-500"
+                            >
+                                <option value="" disabled>{{ t('ebiz_category_placeholder') }}</option>
+                                <option v-for="cat in categories" :key="cat.id" :value="cat.id">
+                                    {{ tCategory(cat.slug, cat.name) }}
+                                </option>
+                            </select>
+                            <p v-if="form.errors.category_id" class="text-[11px] text-rose-400 mt-1">{{ form.errors.category_id }}</p>
                         </div>
 
                         <div>

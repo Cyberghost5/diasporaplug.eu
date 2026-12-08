@@ -3,7 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\ArtisanProfile;
+use App\Models\Category;
+use App\Models\Service;
 use App\Models\User;
+use Database\Seeders\CategorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -207,5 +210,104 @@ class ArtisanEditBusinessTest extends TestCase
                 'hourly_rate' => 35,
             ])
             ->assertSessionHasErrors('address_line');
+    }
+
+    public function test_category_seeder_seeds_all_30_workforce_categories_idempotently(): void
+    {
+        $this->seed(CategorySeeder::class);
+        $this->seed(CategorySeeder::class);
+
+        $this->assertSame(30, Category::count());
+        $this->assertDatabaseHas('categories', ['slug' => 'cooks']);
+        $this->assertDatabaseHas('categories', ['slug' => 'plumbers-hvac']);
+        $this->assertDatabaseHas('categories', ['slug' => 'it-software']);
+        $this->assertDatabaseHas('categories', ['slug' => 'legal-immigration']);
+        $this->assertDatabaseHas('categories', ['slug' => 'security-stewards']);
+    }
+
+    public function test_artisan_can_view_and_update_business_category_with_and_without_services(): void
+    {
+        $this->seed(CategorySeeder::class);
+
+        $firstCategory = Category::where('slug', 'plumbers-hvac')->firstOrFail();
+        $secondCategory = Category::where('slug', 'electricians')->firstOrFail();
+
+        $artisanUser = User::factory()->create([
+            'role' => 'ARTISAN',
+            'email_verified_at' => now(),
+        ]);
+
+        $profile = ArtisanProfile::create([
+            'user_id' => $artisanUser->id,
+            'business_name' => 'Tunde Home Trades',
+            'slug' => 'tunde-home-trades',
+            'business_type' => 'MOBILE_ARTISAN',
+            'bio' => 'Reliable plumbing and electrical work.',
+            'city' => 'Paris',
+            'country' => 'France',
+            'country_code' => 'FR',
+            'service_radius_km' => 25,
+            'hourly_rate' => 55,
+            'member_discount_rate' => 45,
+            'currency' => 'EUR',
+            'kyc_status' => 'APPROVED',
+        ]);
+
+        // 0 services initially: falls back to first category ordered by sort_order, and returns full category list
+        $this->actingAs($artisanUser)
+            ->get(route('artisan.business.edit'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Artisan/EditBusiness')
+                ->has('categories', 30)
+                ->where('profile.category_id', Category::orderBy('sort_order')->value('id'))
+            );
+
+        // Updating category with 0 services creates a service linked to the chosen category
+        $this->actingAs($artisanUser)
+            ->post(route('artisan.business.update'), [
+                'business_name' => 'Tunde Home Trades',
+                'business_type' => 'MOBILE_ARTISAN',
+                'category_id' => $firstCategory->id,
+                'bio' => 'Reliable plumbing and electrical work.',
+                'country' => 'France',
+                'country_code' => 'FR',
+                'city' => 'Paris',
+                'service_radius_km' => 25,
+                'hourly_rate' => 55,
+            ])
+            ->assertRedirect(route('artisan.business.edit'));
+
+        $this->assertDatabaseHas('services', [
+            'artisan_profile_id' => $profile->id,
+            'category_id' => $firstCategory->id,
+        ]);
+
+        // Updating category when services already exist updates primary category services to the new category
+        $this->actingAs($artisanUser)
+            ->post(route('artisan.business.update'), [
+                'business_name' => 'Tunde Home Trades',
+                'business_type' => 'MOBILE_ARTISAN',
+                'category_id' => $secondCategory->id,
+                'bio' => 'Reliable plumbing and electrical work.',
+                'country' => 'France',
+                'country_code' => 'FR',
+                'city' => 'Paris',
+                'service_radius_km' => 25,
+                'hourly_rate' => 55,
+            ])
+            ->assertRedirect(route('artisan.business.edit'));
+
+        $this->assertSame(
+            $secondCategory->id,
+            Service::where('artisan_profile_id', $profile->id)->oldest('id')->value('category_id')
+        );
+
+        $this->actingAs($artisanUser)
+            ->get(route('artisan.business.edit'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('profile.category_id', $secondCategory->id)
+            );
     }
 }

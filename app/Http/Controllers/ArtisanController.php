@@ -222,12 +222,21 @@ class ArtisanController extends Controller
             return redirect()->route('artisan.onboarding');
         }
 
+        $categories = Category::where('is_active', true)
+            ->orderBy('sort_order')
+            ->get(['id', 'name', 'slug']);
+
+        $primaryCategoryId = $profile->services()->oldest('id')->value('category_id')
+            ?? $categories->first()?->id;
+
         return Inertia::render('Artisan/EditBusiness', [
+            'categories' => $categories,
             'profile' => [
                 'id' => $profile->id,
                 'slug' => $profile->slug,
                 'business_name' => $profile->business_name,
                 'business_type' => $profile->business_type ?? 'MOBILE_ARTISAN',
+                'category_id' => $primaryCategoryId,
                 'bio' => $profile->bio ?? '',
                 'city' => $profile->city ?? '',
                 'country' => $profile->country ?? 'France',
@@ -265,6 +274,7 @@ class ArtisanController extends Controller
         $validated = $request->validate([
             'business_name' => 'required|string|max:150',
             'business_type' => 'required|in:MOBILE_ARTISAN,PHYSICAL_STORE,HYBRID',
+            'category_id' => 'nullable|exists:categories,id',
             'bio' => 'required|string|max:1500',
             'city' => 'required|string|max:100',
             'country' => 'required|string|max:100',
@@ -335,6 +345,39 @@ class ArtisanController extends Controller
             $user->removeAvatar();
         } elseif ($request->hasFile('avatar')) {
             $user->updateAvatarFromUpload($request->file('avatar'));
+        }
+
+        if (! empty($validated['category_id'])) {
+            $newCategoryId = (int) $validated['category_id'];
+            $previousPrimaryCategoryId = $profile->services()->oldest('id')->value('category_id');
+
+            if ($profile->services()->count() === 0) {
+                Service::create([
+                    'artisan_profile_id' => $profile->id,
+                    'category_id' => $newCategoryId,
+                    'title' => $businessType === 'PHYSICAL_STORE'
+                        ? 'Signature Store Item / Meal'
+                        : 'Standard Service Consultation & Delivery',
+                    'description' => trim($validated['bio']),
+                    'pricing_type' => $businessType === 'PHYSICAL_STORE' ? 'FIXED' : 'HOURLY',
+                    'price_amount' => (int) $validated['hourly_rate'],
+                    'currency' => $profile->currency ?? 'EUR',
+                    'duration' => $businessType === 'PHYSICAL_STORE' ? 'Ready in 30 mins' : '60 mins',
+                    'duration_minutes' => $businessType === 'PHYSICAL_STORE' ? 30 : 60,
+                    'is_active' => true,
+                ]);
+            } elseif ((int) $previousPrimaryCategoryId !== $newCategoryId) {
+                if ($previousPrimaryCategoryId !== null) {
+                    $profile->services()
+                        ->where('category_id', $previousPrimaryCategoryId)
+                        ->update(['category_id' => $newCategoryId]);
+                } else {
+                    $firstService = $profile->services()->oldest('id')->first();
+                    if ($firstService) {
+                        $firstService->update(['category_id' => $newCategoryId]);
+                    }
+                }
+            }
         }
 
         return redirect()->route('artisan.business.edit')->with('status', __('Business page details updated!'));
