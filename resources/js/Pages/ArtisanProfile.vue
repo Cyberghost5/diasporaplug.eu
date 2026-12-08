@@ -19,7 +19,9 @@ import {
     Share2, 
     ArrowRight,
     ArrowLeft,
-    Check
+    Check,
+    Crown,
+    Store
 } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -246,18 +248,22 @@ const isOwnStorefront = computed(() => Boolean(page.props.auth?.user?.id && page
                             <span>{{ t('ap_kyc_verified') }}</span>
                         </span>
                         <span v-if="artisan.is_pro" class="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-xs font-black tracking-wide text-slate-950 flex items-center gap-1.5 shadow-lg shadow-amber-500/30 ring-1 ring-amber-200/70">
-                            <Sparkles class="w-3.5 h-3.5 text-slate-950" />
+                            <Crown class="w-3.5 h-3.5 text-slate-950" />
                             <span>{{ t('ap_pro_business') }}</span>
+                        </span>
+                        <span v-else-if="artisan.is_standard" class="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-blue-500 via-sky-400 to-blue-600 text-xs font-black tracking-wide text-white flex items-center gap-1.5 shadow-lg shadow-blue-500/30 ring-1 ring-blue-200/70">
+                            <Store class="w-3.5 h-3.5 text-white" />
+                            <span>{{ t('ap_standard_business') }}</span>
                         </span>
                     </div>
                 </div>
 
                 <!-- Profile Info Header Bar (Overlapping banner) -->
                 <div class="relative -mt-20 sm:-mt-24 px-4 sm:px-8 pb-6">
-                    <div class="p-6 sm:p-8 rounded-3xl glass-panel shadow-2xl border border-white/10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+                    <div :class="['p-6 sm:p-8 rounded-3xl glass-panel shadow-2xl border flex flex-col md:flex-row items-start md:items-center justify-between gap-6', artisan.is_pro ? 'border-amber-400/40' : artisan.is_standard ? 'border-blue-400/40' : 'border-white/10']">
                         <!-- Left: Avatar & Details -->
                         <div class="flex flex-col sm:flex-row items-start sm:items-center gap-5">
-                            <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl overflow-hidden ring-4 ring-[#0B1117] shadow-2xl flex-shrink-0 bg-[#0B1117]">
+                            <div :class="['w-24 h-24 sm:w-28 sm:h-28 rounded-3xl overflow-hidden ring-4 shadow-2xl flex-shrink-0 bg-[#0B1117]', artisan.is_pro ? 'ring-amber-400/80' : artisan.is_standard ? 'ring-blue-400/80' : 'ring-[#0B1117]']">
                                 <UserAvatar
                                     :src="artisan.avatar"
                                     :name="artisan.business_name || artisan.owner_name"

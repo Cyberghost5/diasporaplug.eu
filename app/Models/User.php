@@ -127,6 +127,12 @@ class User extends Authenticatable implements MustVerifyEmail, HasLocalePreferen
         return $sub && $sub->tier === Subscription::TIER_PRO_BUSINESS;
     }
 
+    public function hasStandardSubscription(): bool
+    {
+        $sub = $this->activeSubscription();
+        return $sub && $sub->tier === Subscription::TIER_STANDARD_VENDOR;
+    }
+
     protected static function booted(): void
     {
         static::creating(function (User $user) {

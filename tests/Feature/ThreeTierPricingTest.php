@@ -535,9 +535,11 @@ class ThreeTierPricingTest extends TestCase
 
                     return $pro !== null
                         && $pro['is_pro'] === true
+                        && $pro['is_standard'] === false
                         && $pro['subscription_tier'] === Subscription::TIER_PRO_BUSINESS
                         && $standard !== null
                         && $standard['is_pro'] === false
+                        && $standard['is_standard'] === true
                         && $standard['subscription_tier'] === Subscription::TIER_STANDARD_VENDOR;
                 })
             );

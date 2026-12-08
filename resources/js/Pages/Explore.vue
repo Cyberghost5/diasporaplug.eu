@@ -365,7 +365,9 @@ const selectCityPin = (pin) => {
                                 'rounded-3xl glass-panel overflow-hidden flex flex-col group transition-all duration-300 shadow-xl',
                                 artisan.is_pro
                                     ? 'border-amber-400/50 ring-1 ring-amber-400/25 shadow-amber-500/10 hover:border-amber-300/70'
-                                    : 'hover:border-white/25'
+                                    : artisan.is_standard
+                                        ? 'border-blue-400/50 ring-1 ring-blue-400/25 shadow-blue-500/10 hover:border-blue-300/70'
+                                        : 'hover:border-white/25'
                             ]"
                         >
                             <!-- Cover & Badges -->
@@ -392,6 +394,14 @@ const selectCityPin = (pin) => {
                                             <Crown class="w-3 h-3 text-slate-950 fill-amber-600/30" />
                                             <span>{{ t('explore_pro_business') }}</span>
                                         </span>
+                                        <span
+                                            v-else-if="artisan.is_standard"
+                                            class="px-2.5 py-1 rounded-full bg-gradient-to-r from-blue-500 via-sky-400 to-blue-600 text-[10px] font-black tracking-wide text-white shadow-lg shadow-blue-500/30 ring-1 ring-blue-200/70 inline-flex items-center gap-1"
+                                            :title="t('explore_standard_subscriber_verified')"
+                                        >
+                                            <Store class="w-3 h-3 text-white" />
+                                            <span>{{ t('explore_standard_business') }}</span>
+                                        </span>
                                     </div>
 
                                     <div class="absolute top-3 right-3 px-2 py-1 rounded-lg bg-black/60 backdrop-blur-md text-xs font-bold text-amber-300 flex items-center gap-1">
@@ -401,7 +411,7 @@ const selectCityPin = (pin) => {
                                 </div>
 
                                 <!-- Avatar -->
-                                <div :class="['absolute -bottom-5 left-5 z-10 w-14 h-14 rounded-2xl overflow-hidden shadow-xl bg-[#0B1117]', artisan.is_pro ? 'ring-2 ring-amber-400' : 'ring-2 ring-[#0B1117]']">
+                                <div :class="['absolute -bottom-5 left-5 z-10 w-14 h-14 rounded-2xl overflow-hidden shadow-xl bg-[#0B1117]', artisan.is_pro ? 'ring-2 ring-amber-400' : artisan.is_standard ? 'ring-2 ring-blue-400' : 'ring-2 ring-[#0B1117]']">
                                     <UserAvatar
                                         :src="artisan.avatar"
                                         :name="artisan.business_name || artisan.owner_name"
@@ -426,6 +436,14 @@ const selectCityPin = (pin) => {
                                         >
                                             <Crown class="w-2.5 h-2.5" />
                                             <span>{{ t('explore_pro_short') }}</span>
+                                        </span>
+                                        <span
+                                            v-else-if="artisan.is_standard"
+                                            class="px-1.5 py-0.5 rounded-md bg-blue-400/15 border border-blue-400/40 text-blue-300 text-[9px] font-black uppercase tracking-wider inline-flex items-center gap-0.5 flex-shrink-0"
+                                            :title="t('explore_standard_subscriber')"
+                                        >
+                                            <Store class="w-2.5 h-2.5" />
+                                            <span>{{ t('explore_standard_short') }}</span>
                                         </span>
                                     </div>
 
@@ -530,6 +548,13 @@ const selectCityPin = (pin) => {
                                             >
                                                 <Crown class="w-2.5 h-2.5" />
                                                 <span>{{ t('explore_pro_short') }}</span>
+                                            </span>
+                                            <span
+                                                v-else-if="artisan.is_standard"
+                                                class="px-1.5 py-0.5 rounded-md bg-gradient-to-r from-blue-500 to-sky-500 text-white text-[9px] font-black uppercase tracking-wider inline-flex items-center gap-0.5 flex-shrink-0"
+                                            >
+                                                <Store class="w-2.5 h-2.5" />
+                                                <span>{{ t('explore_standard_short') }}</span>
                                             </span>
                                         </div>
                                         <span class="text-xs font-bold text-amber-300 flex-shrink-0">★ {{ artisan.rating }}</span>

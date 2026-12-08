@@ -38,7 +38,8 @@ import {
     GraduationCap,
     Dumbbell,
     Briefcase,
-    Scale
+    Scale,
+    Crown
 } from 'lucide-vue-next';
 
 const { t, tCategory } = useLocale();
@@ -571,7 +572,14 @@ const categoryIcons = {
                     <div 
                         v-for="artisan in featuredArtisans" 
                         :key="artisan.id"
-                        class="rounded-3xl glass-panel overflow-hidden flex flex-col group hover:border-white/20 transition-all duration-300"
+                        :class="[
+                            'rounded-3xl glass-panel overflow-hidden flex flex-col group transition-all duration-300',
+                            artisan.is_pro
+                                ? 'border-amber-400/50 ring-1 ring-amber-400/25 shadow-lg shadow-amber-500/10 hover:border-amber-300/70'
+                                : artisan.is_standard
+                                    ? 'border-blue-400/50 ring-1 ring-blue-400/25 shadow-lg shadow-blue-500/10 hover:border-blue-300/70'
+                                    : 'hover:border-white/20'
+                        ]"
                     >
                         <!-- Cover Image -->
                         <div class="relative">
@@ -584,7 +592,7 @@ const categoryIcons = {
                                 />
                                 <div class="absolute inset-0 bg-gradient-to-t from-[#0B1117] via-transparent to-transparent"></div>
                                 
-                                <!-- Category & Pro Pill -->
+                                <!-- Category & Tier Pill -->
                                 <div class="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
                                     <span class="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-[11px] font-semibold text-white">
                                         {{ tCategory(artisan.category_slug || artisan.category_name, artisan.category_name) }}
@@ -593,8 +601,15 @@ const categoryIcons = {
                                         v-if="artisan.is_pro"
                                         class="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-[9px] font-black tracking-wide text-slate-950 shadow-md ring-1 ring-amber-200/70 inline-flex items-center gap-1"
                                     >
-                                        <Sparkles class="w-2.5 h-2.5" />
+                                        <Crown class="w-2.5 h-2.5" />
                                         <span>{{ t('welcome_pro_business') }}</span>
+                                    </span>
+                                    <span
+                                        v-else-if="artisan.is_standard"
+                                        class="px-2 py-0.5 rounded-full bg-gradient-to-r from-blue-500 via-sky-400 to-blue-600 text-[9px] font-black tracking-wide text-white shadow-md ring-1 ring-blue-200/70 inline-flex items-center gap-1"
+                                    >
+                                        <Store class="w-2.5 h-2.5" />
+                                        <span>{{ t('welcome_standard_business') }}</span>
                                     </span>
                                 </div>
 
@@ -606,7 +621,7 @@ const categoryIcons = {
                             </div>
 
                             <!-- Avatar -->
-                            <div class="absolute -bottom-5 left-4 z-10 w-12 h-12 rounded-2xl overflow-hidden ring-2 ring-[#0B1117] shadow-lg bg-[#0B1117]">
+                            <div :class="['absolute -bottom-5 left-4 z-10 w-12 h-12 rounded-2xl overflow-hidden shadow-lg bg-[#0B1117]', artisan.is_pro ? 'ring-2 ring-amber-400' : artisan.is_standard ? 'ring-2 ring-blue-400' : 'ring-2 ring-[#0B1117]']">
                                 <UserAvatar
                                     :src="artisan.avatar"
                                     :name="artisan.business_name || artisan.owner_name"
@@ -624,6 +639,20 @@ const categoryIcons = {
                                         {{ artisan.business_name }}
                                     </h3>
                                     <ShieldCheck class="w-4 h-4 text-emerald-400 flex-shrink-0" :title="t('welcome_kyc_verified')" />
+                                    <span
+                                        v-if="artisan.is_pro"
+                                        class="px-1.5 py-0.5 rounded-md bg-amber-400/15 border border-amber-400/40 text-amber-300 text-[9px] font-black uppercase tracking-wider inline-flex items-center gap-0.5 flex-shrink-0"
+                                    >
+                                        <Crown class="w-2.5 h-2.5" />
+                                        <span>{{ t('explore_pro_short') }}</span>
+                                    </span>
+                                    <span
+                                        v-else-if="artisan.is_standard"
+                                        class="px-1.5 py-0.5 rounded-md bg-blue-400/15 border border-blue-400/40 text-blue-300 text-[9px] font-black uppercase tracking-wider inline-flex items-center gap-0.5 flex-shrink-0"
+                                    >
+                                        <Store class="w-2.5 h-2.5" />
+                                        <span>{{ t('explore_standard_short') }}</span>
+                                    </span>
                                 </div>
                                 <p class="text-xs text-slate-400 flex items-center gap-1 mb-3">
                                     <MapPin class="w-3 h-3 text-brand-orange-400" />

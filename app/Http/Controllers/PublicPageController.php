@@ -357,6 +357,7 @@ class PublicPageController extends Controller
             'languages' => $p->languages ?? ['English'],
             'featured' => $p->is_featured,
             'is_pro' => (bool) $p->user?->hasProSubscription(),
+            'is_standard' => (bool) $p->user?->hasStandardSubscription(),
             'subscription_tier' => $p->user?->subscription_tier ?? Subscription::TIER_FREE_ACCESS,
         ];
 
