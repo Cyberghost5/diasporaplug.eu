@@ -545,6 +545,98 @@ class ThreeTierPricingTest extends TestCase
             );
     }
 
+    public function test_explore_orders_artisans_by_pro_then_standard_then_normal_tier(): void
+    {
+        $normalUser = User::factory()->create(['role' => 'ARTISAN', 'email_verified_at' => now()]);
+        $standardUser = User::factory()->create(['role' => 'ARTISAN', 'email_verified_at' => now()]);
+        $proUser = User::factory()->create(['role' => 'ARTISAN', 'email_verified_at' => now()]);
+
+        Subscription::create([
+            'user_id' => $standardUser->id,
+            'tier' => Subscription::TIER_STANDARD_VENDOR,
+            'region' => 'EUR',
+            'gateway' => 'STRIPE',
+            'stripe_subscription_id' => 'sub_std_order_001',
+            'plan_interval' => 'MONTHLY',
+            'status' => 'ACTIVE',
+            'current_period_start' => now(),
+            'current_period_end' => now()->addMonth(),
+        ]);
+
+        Subscription::create([
+            'user_id' => $proUser->id,
+            'tier' => Subscription::TIER_PRO_BUSINESS,
+            'region' => 'EUR',
+            'gateway' => 'STRIPE',
+            'stripe_subscription_id' => 'sub_pro_order_001',
+            'plan_interval' => 'MONTHLY',
+            'status' => 'ACTIVE',
+            'current_period_start' => now(),
+            'current_period_end' => now()->addMonth(),
+        ]);
+
+        // Deliberately give the Normal (unsubscribed) artisan the highest rating and is_featured = true
+        ArtisanProfile::create([
+            'user_id' => $normalUser->id,
+            'business_name' => 'Zulu Normal Shop',
+            'slug' => 'zulu-normal-shop',
+            'city' => 'OrderCity',
+            'country' => 'France',
+            'country_code' => 'FR',
+            'currency' => 'EUR',
+            'average_rating' => 5.0,
+            'total_reviews' => 50,
+            'kyc_status' => 'APPROVED',
+            'is_featured' => true,
+            'is_active' => true,
+        ]);
+
+        ArtisanProfile::create([
+            'user_id' => $standardUser->id,
+            'business_name' => 'Alpha Standard Shop',
+            'slug' => 'alpha-standard-shop',
+            'city' => 'OrderCity',
+            'country' => 'France',
+            'country_code' => 'FR',
+            'currency' => 'EUR',
+            'average_rating' => 3.5,
+            'total_reviews' => 2,
+            'kyc_status' => 'APPROVED',
+            'is_featured' => false,
+            'is_active' => true,
+        ]);
+
+        ArtisanProfile::create([
+            'user_id' => $proUser->id,
+            'business_name' => 'Beta Pro Shop',
+            'slug' => 'beta-pro-shop',
+            'city' => 'OrderCity',
+            'country' => 'France',
+            'country_code' => 'FR',
+            'currency' => 'EUR',
+            'average_rating' => 4.0,
+            'total_reviews' => 5,
+            'kyc_status' => 'APPROVED',
+            'is_featured' => true,
+            'is_active' => true,
+        ]);
+
+        $this->get('/explore?city=OrderCity')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Explore')
+                ->where('artisans', function ($artisans) {
+                    $slugs = collect($artisans)->pluck('slug')->values()->all();
+
+                    return $slugs === [
+                        'beta-pro-shop',
+                        'alpha-standard-shop',
+                        'zulu-normal-shop',
+                    ];
+                })
+            );
+    }
+
     public function test_paid_subscription_fails_when_gateway_api_keys_are_missing(): void
     {
         PlatformSetting::set('stripe_secret_key', '');

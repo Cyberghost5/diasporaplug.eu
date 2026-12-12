@@ -156,11 +156,27 @@ class PublicPageController extends Controller
             });
         }
 
-        // Pro Business featured placement at top of category searches
-        $artisans = $query->orderByDesc('is_featured')
-            ->orderByDesc('average_rating')
+        // Tier priority: Pro Business (2) -> Standard Business (1) -> Normal/Free (0), then rating
+        $artisans = $query->orderByDesc('average_rating')
+            ->orderByDesc('total_reviews')
             ->get()
-            ->map(fn($p) => $this->formatArtisanProfile($p));
+            ->map(fn($p) => $this->formatArtisanProfile($p))
+            ->sort(function (array $a, array $b): int {
+                $rankA = $a['is_pro'] ? 2 : ($a['is_standard'] ? 1 : 0);
+                $rankB = $b['is_pro'] ? 2 : ($b['is_standard'] ? 1 : 0);
+
+                if ($rankA !== $rankB) {
+                    return $rankB <=> $rankA;
+                }
+
+                $ratingCmp = ((float) $b['rating']) <=> ((float) $a['rating']);
+                if ($ratingCmp !== 0) {
+                    return $ratingCmp;
+                }
+
+                return ((int) $b['total_reviews']) <=> ((int) $a['total_reviews']);
+            })
+            ->values();
 
         $categories = Category::where('is_active', true)
             ->orderBy('sort_order')

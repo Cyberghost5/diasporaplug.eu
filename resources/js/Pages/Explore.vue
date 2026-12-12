@@ -125,6 +125,8 @@ const categoryIcons = {
     'security-stewards': ShieldCheck,
 };
 
+const tierRank = (artisan) => (artisan.is_pro ? 2 : (artisan.is_standard ? 1 : 0));
+
 // Filtered and sorted artisans list
 const filteredArtisans = computed(() => {
     let list = [...props.artisans];
@@ -174,7 +176,11 @@ const filteredArtisans = computed(() => {
     }
 
     if (sortBy.value === 'rating_desc') {
-        list.sort((a, b) => (Number(b.is_pro || 0) - Number(a.is_pro || 0)) || (b.rating - a.rating));
+        list.sort((a, b) =>
+            (tierRank(b) - tierRank(a)) ||
+            (Number(b.rating || 0) - Number(a.rating || 0)) ||
+            (Number(b.total_reviews || 0) - Number(a.total_reviews || 0))
+        );
     } else if (sortBy.value === 'reviews_desc') {
         list.sort((a, b) => b.total_reviews - a.total_reviews);
     } else if (sortBy.value === 'price_asc') {
