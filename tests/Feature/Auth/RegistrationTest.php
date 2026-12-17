@@ -54,4 +54,19 @@ class RegistrationTest extends TestCase
 
         $this->assertDatabaseMissing('users', ['email' => 'nocode@example.com']);
     }
+
+    public function test_client_registration_redirects_to_intended_url_when_set(): void
+    {
+        $response = $this->withSession(['url.intended' => '/bookings/checkout/1'])
+            ->post('/register', [
+                'name' => 'Returning Guest',
+                'email' => 'intended@example.com',
+                'phone' => '+33 6 12 34 56 79',
+                'password' => 'password',
+                'password_confirmation' => 'password',
+            ]);
+
+        $this->assertAuthenticated();
+        $response->assertRedirect('/bookings/checkout/1');
+    }
 }

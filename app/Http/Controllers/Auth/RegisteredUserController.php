@@ -105,6 +105,6 @@ class RegisteredUserController extends Controller
             return redirect(route('artisan.onboarding'));
         }
 
-        return redirect(route('dashboard'));
+        return redirect()->intended(route('dashboard', absolute: false));
     }
 }

@@ -91,4 +91,37 @@ class EmailVerificationTest extends TestCase
                 ->where('siteContact.whatsapp_direct_url', 'https://wa.me/33698765432')
             );
     }
+
+    public function test_unverified_users_can_view_dashboard_and_onboarding_while_transactions_require_verification(): void
+    {
+        $client = User::factory()->unverified()->create([
+            'role' => 'CLIENT',
+            'email' => 'unverified.client@example.com',
+        ]);
+
+        $this->actingAs($client)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Dashboard')
+                ->where('auth.user.email_verified_at', null)
+            );
+
+        $this->actingAs($client)
+            ->get('/bookings')
+            ->assertRedirect(route('verification.notice'));
+
+        $this->actingAs($client)
+            ->get('/messages')
+            ->assertRedirect(route('verification.notice'));
+
+        $artisan = User::factory()->unverified()->create([
+            'role' => 'ARTISAN',
+            'email' => 'unverified.artisan@example.com',
+        ]);
+
+        $this->actingAs($artisan)
+            ->get('/artisan/onboarding')
+            ->assertOk();
+    }
 }

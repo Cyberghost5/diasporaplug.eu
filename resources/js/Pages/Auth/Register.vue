@@ -20,12 +20,15 @@ import {
     ArrowRight,
     Users,
     Briefcase,
-    ShieldCheck
+    ShieldCheck,
+    Eye,
+    EyeOff
 } from 'lucide-vue-next';
 
 const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
 const { currentLocale, localeMeta, t } = useLocale();
-const manuallyPickedLocale = ref(false);
+const showPassword = ref(false);
+const showConfirmPassword = ref(false);
 
 const COUNTRY_TO_LOCALE = {
     france: 'fr',
@@ -81,7 +84,7 @@ watch(
     () => form.country,
     (newCountry) => {
         const matched = COUNTRY_TO_LOCALE[String(newCountry || '').trim().toLowerCase()];
-        if (!manuallyPickedLocale.value && form.role === 'ARTISAN' && matched) {
+        if (form.role === 'ARTISAN' && matched) {
             form.preferred_locale = matched;
         }
     }
@@ -120,48 +123,51 @@ const googleSignupUrl = () => {
         </div>
 
         <!-- Role Toggle Selector -->
-        <div class="mb-6 p-1 rounded-2xl bg-white/[0.04] border border-white/10 grid grid-cols-2 gap-1.5">
+        <div class="mb-5 p-1.5 rounded-2xl bg-white/[0.04] border border-white/10 grid grid-cols-2 gap-1.5">
             <button
                 type="button"
                 @click="form.role = 'CLIENT'"
                 :class="[
-                    'py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2',
+                    'py-2.5 px-3 rounded-xl text-left transition-all flex items-center gap-2.5',
                     form.role === 'CLIENT' 
                         ? 'bg-gradient-to-r from-brand-orange-500 to-amber-500 text-white shadow-md' 
                         : 'text-slate-400 hover:text-white'
                 ]"
             >
-                <Users class="w-4 h-4" />
-                <span>{{ t('role_client') }}</span>
+                <Users class="w-4 h-4 shrink-0" />
+                <div class="min-w-0">
+                    <span class="block text-xs font-bold leading-tight truncate">{{ t('role_client') }}</span>
+                    <span :class="['block text-[10px] leading-tight truncate mt-0.5', form.role === 'CLIENT' ? 'text-white/85' : 'text-slate-500']">{{ t('role_client_hint') }}</span>
+                </div>
             </button>
             <button
                 type="button"
                 @click="form.role = 'ARTISAN'"
                 :class="[
-                    'py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2',
+                    'py-2.5 px-3 rounded-xl text-left transition-all flex items-center gap-2.5',
                     form.role === 'ARTISAN' 
                         ? 'bg-brand-teal-600 text-white shadow-md' 
                         : 'text-slate-400 hover:text-white'
                 ]"
             >
-                <Briefcase class="w-4 h-4" />
-                <span>{{ t('role_service_artisan') }}</span>
+                <Briefcase class="w-4 h-4 shrink-0" />
+                <div class="min-w-0">
+                    <span class="block text-xs font-bold leading-tight truncate">{{ t('role_service_artisan') }}</span>
+                    <span :class="['block text-[10px] leading-tight truncate mt-0.5', form.role === 'ARTISAN' ? 'text-white/85' : 'text-slate-500']">{{ t('role_artisan_hint') }}</span>
+                </div>
             </button>
         </div>
 
-        <div
+        <p
             v-if="form.role === 'ARTISAN'"
-            class="mb-5 p-3.5 rounded-2xl bg-brand-teal-900/25 border border-brand-teal-500/30 flex items-start gap-2.5 text-xs text-slate-300"
+            class="mb-4 px-3.5 py-2.5 rounded-xl bg-brand-teal-900/20 border border-brand-teal-500/25 flex items-center gap-2 text-[11px] text-slate-300"
         >
-            <ShieldCheck class="w-4 h-4 text-brand-teal-300 flex-shrink-0 mt-0.5" />
-            <div>
-                <span class="font-bold text-white block">{{ t('register_kyc_title') }}</span>
-                <span class="text-[11px] text-slate-300">
-                    {{ t('register_kyc_desc') }}
-                    <Link :href="route('artisan.apply')" class="text-brand-teal-300 hover:text-white underline font-semibold ml-1">{{ t('view_full_guide') }}</Link>
-                </span>
-            </div>
-        </div>
+            <ShieldCheck class="w-4 h-4 text-brand-teal-300 flex-shrink-0" />
+            <span>
+                {{ t('register_kyc_desc') }}
+                <Link :href="route('artisan.apply')" class="text-brand-teal-300 hover:text-white underline font-semibold ml-1">{{ t('view_full_guide') }}</Link>
+            </span>
+        </p>
 
         <!-- Google Sign Up -->
         <a
@@ -283,33 +289,6 @@ const googleSignupUrl = () => {
                 <InputError class="mt-1 text-xs text-rose-400" :message="form.errors.phone" />
             </div>
 
-            <!-- Preferred Language -->
-            <div>
-                <div class="flex items-center justify-between mb-1.5">
-                    <label for="preferred_locale" class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
-                        {{ t('preferred_language') }}
-                    </label>
-                </div>
-                <div class="relative">
-                    <Globe class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <select
-                        id="preferred_locale"
-                        v-model="form.preferred_locale"
-                        @change="manuallyPickedLocale = true"
-                        class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#111A22] border border-white/10 text-white text-sm focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500"
-                    >
-                        <option
-                            v-for="lang in localeMeta.supported"
-                            :key="lang.code"
-                            :value="lang.code"
-                        >
-                            {{ lang.native }} {{ lang.name }}
-                        </option>
-                    </select>
-                </div>
-                <InputError class="mt-1 text-xs text-rose-400" :message="form.errors.preferred_locale" />
-            </div>
-
             <!-- Password -->
             <div>
                 <label for="password" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
@@ -319,13 +298,22 @@ const googleSignupUrl = () => {
                     <Lock class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                     <input
                         id="password"
-                        type="password"
+                        :type="showPassword ? 'text' : 'password'"
                         v-model="form.password"
                         required
                         autocomplete="new-password"
                         placeholder="••••••••"
-                        class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-slate-400 text-sm focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500"
+                        class="w-full pl-10 pr-10 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-slate-400 text-sm focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500"
                     />
+                    <button
+                        type="button"
+                        @click="showPassword = !showPassword"
+                        :aria-label="showPassword ? t('hide_password') : t('show_password')"
+                        class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors"
+                    >
+                        <EyeOff v-if="showPassword" class="w-4 h-4" />
+                        <Eye v-else class="w-4 h-4" />
+                    </button>
                 </div>
                 <InputError class="mt-1 text-xs text-rose-400" :message="form.errors.password" />
             </div>
@@ -339,13 +327,22 @@ const googleSignupUrl = () => {
                     <Lock class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                     <input
                         id="password_confirmation"
-                        type="password"
+                        :type="showConfirmPassword ? 'text' : 'password'"
                         v-model="form.password_confirmation"
                         required
                         autocomplete="new-password"
                         placeholder="••••••••"
-                        class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-slate-400 text-sm focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500"
+                        class="w-full pl-10 pr-10 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-slate-400 text-sm focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500"
                     />
+                    <button
+                        type="button"
+                        @click="showConfirmPassword = !showConfirmPassword"
+                        :aria-label="showConfirmPassword ? t('hide_password') : t('show_password')"
+                        class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors"
+                    >
+                        <EyeOff v-if="showConfirmPassword" class="w-4 h-4" />
+                        <Eye v-else class="w-4 h-4" />
+                    </button>
                 </div>
                 <InputError class="mt-1 text-xs text-rose-400" :message="form.errors.password_confirmation" />
             </div>

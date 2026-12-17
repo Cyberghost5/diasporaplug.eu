@@ -107,7 +107,7 @@ export const publicSection = {
 
         // Explore.vue
         explore_head_title: 'Explore Vetted Diaspora Artisans | Directory',
-        explore_badge: 'KYC Verified Directory',
+        explore_badge: 'ID-Verified Directory',
         explore_title: 'Explore Diaspora Artisans & Specialists',
         explore_subtitle: 'Discover vetted cooks, master barbers, bespoke tailors, logistics, and skilled craftsmen across Paris, London, Berlin, Amsterdam, and beyond.',
         explore_search_placeholder: 'Search by name, city or specialty...',
@@ -137,7 +137,7 @@ export const publicSection = {
         explore_pro_business: 'PRO BUSINESS',
         explore_standard_subscriber_verified: 'Verified Standard Business Subscriber',
         explore_standard_business: 'STANDARD BUSINESS',
-        explore_kyc_doc_verified: 'KYC Document Verified',
+        explore_kyc_doc_verified: 'ID Verified Business',
         explore_pro_subscriber: 'Pro Business Subscriber',
         explore_pro_short: 'PRO',
         explore_standard_subscriber: 'Standard Business Subscriber',
@@ -156,7 +156,7 @@ export const publicSection = {
         // ArtisanProfile.vue
         ap_head_title: '{name} - {category} in {city}',
         ap_back_to_explore: 'Back to Explore Directory',
-        ap_kyc_verified: 'KYC Document Verified',
+        ap_kyc_verified: 'ID Verified Business',
         ap_pro_business: 'PRO BUSINESS',
         ap_standard_business: 'STANDARD BUSINESS',
         ap_by_owner: 'By {owner}',
@@ -517,7 +517,7 @@ export const publicSection = {
         welcome_faq_5_a: 'Les artisans peuvent choisir entre Vendeur Standard (2,99 €/mois ou 26,99 €/an) et Pro Business (4,99 €/mois ou 44,99 €/an) pour apparaître en tête de catégorie avec le badge Pro vérifié. Les formules mensuelles incluent 3 jours d’essai gratuit !',
 
         explore_head_title: 'Explorer les artisans vérifiés de la diaspora | Annuaire',
-        explore_badge: 'Annuaire vérifié KYC',
+        explore_badge: 'Annuaire vérifié par identité',
         explore_title: 'Explorer les artisans & spécialistes de la diaspora',
         explore_subtitle: 'Découvrez des cuisiniers, barbiers, tailleurs sur mesure, logisticiens et artisans qualifiés vérifiés à Paris, Londres, Berlin, Amsterdam et au-delà.',
         explore_search_placeholder: 'Rechercher par nom, ville ou spécialité...',
@@ -547,7 +547,7 @@ export const publicSection = {
         explore_pro_business: 'PRO BUSINESS',
         explore_standard_subscriber_verified: 'Abonné Standard Business vérifié',
         explore_standard_business: 'STANDARD BUSINESS',
-        explore_kyc_doc_verified: 'Documents KYC vérifiés',
+        explore_kyc_doc_verified: 'Entreprise vérifiée par identité',
         explore_pro_subscriber: 'Abonné Pro Business',
         explore_pro_short: 'PRO',
         explore_standard_subscriber: 'Abonné Standard Business',
@@ -565,7 +565,7 @@ export const publicSection = {
 
         ap_head_title: '{name} - {category} à {city}',
         ap_back_to_explore: 'Retour à l’annuaire',
-        ap_kyc_verified: 'Documents KYC vérifiés',
+        ap_kyc_verified: 'Entreprise vérifiée par identité',
         ap_pro_business: 'PRO BUSINESS',
         ap_standard_business: 'STANDARD BUSINESS',
         ap_by_owner: 'Par {owner}',
@@ -921,7 +921,7 @@ export const publicSection = {
         welcome_faq_5_a: 'Anbieter wählen zwischen Standard Vendor (2,99 €/Monat oder 26,99 €/Jahr) und Pro Business (4,99 €/Monat oder 44,99 €/Jahr) für Top-Platzierungen und das Verified-Pro-Siegel. Monatstarife bieten 3 Tage kostenlosen Test!',
 
         explore_head_title: 'Geprüfte Diaspora-Profis entdecken | Verzeichnis',
-        explore_badge: 'KYC-geprüftes Verzeichnis',
+        explore_badge: 'Identitätsgeprüftes Verzeichnis',
         explore_title: 'Diaspora-Anbieter & Spezialisten entdecken',
         explore_subtitle: 'Entdecken Sie geprüfte Köche, Meister-Barbiere, Maßschneider, Logistiker und Handwerker in Paris, London, Berlin, Amsterdam und darüber hinaus.',
         explore_search_placeholder: 'Nach Name, Stadt oder Fachgebiet suchen...',
@@ -951,7 +951,7 @@ export const publicSection = {
         explore_pro_business: 'PRO BUSINESS',
         explore_standard_subscriber_verified: 'Geprüfter Standard-Business-Abonnent',
         explore_standard_business: 'STANDARD BUSINESS',
-        explore_kyc_doc_verified: 'KYC-Dokumente geprüft',
+        explore_kyc_doc_verified: 'Ausweisgeprüftes Unternehmen',
         explore_pro_subscriber: 'Pro-Business-Abonnent',
         explore_pro_short: 'PRO',
         explore_standard_subscriber: 'Standard-Business-Abonnent',
@@ -969,7 +969,7 @@ export const publicSection = {
 
         ap_head_title: '{name} - {category} in {city}',
         ap_back_to_explore: 'Zurück zum Verzeichnis',
-        ap_kyc_verified: 'KYC-Dokumente geprüft',
+        ap_kyc_verified: 'Ausweisgeprüftes Unternehmen',
         ap_pro_business: 'PRO BUSINESS',
         ap_standard_business: 'STANDARD BUSINESS',
         ap_by_owner: 'Von {owner}',
@@ -1325,7 +1325,7 @@ export const publicSection = {
         welcome_faq_5_a: 'Vakmensen kiezen tussen Standard Vendor (€ 2,99/mnd of € 26,99/jaar) en Pro Business (€ 4,99/mnd of € 44,99/jaar) voor topposities en het Verified Pro-label. Maandplannen hebben een gratis proefperiode van 3 dagen!',
 
         explore_head_title: 'Ontdek gecontroleerde diaspora-vakmensen | Gids',
-        explore_badge: 'KYC-geverifieerde gids',
+        explore_badge: 'ID-geverifieerde gids',
         explore_title: 'Ontdek diaspora-vakmensen & specialisten',
         explore_subtitle: 'Ontdek gecontroleerde koks, kappers, kleermakers, vervoerders en vakmensen in Parijs, Londen, Berlijn, Amsterdam en daarbuiten.',
         explore_search_placeholder: 'Zoek op naam, stad of specialisme...',
@@ -1355,7 +1355,7 @@ export const publicSection = {
         explore_pro_business: 'PRO BUSINESS',
         explore_standard_subscriber_verified: 'Geverifieerde Standard Business-abonnee',
         explore_standard_business: 'STANDARD BUSINESS',
-        explore_kyc_doc_verified: 'KYC-documenten geverifieerd',
+        explore_kyc_doc_verified: 'Bedrijf geverifieerd met ID',
         explore_pro_subscriber: 'Pro Business-abonnee',
         explore_pro_short: 'PRO',
         explore_standard_subscriber: 'Standard Business-abonnee',
@@ -1373,7 +1373,7 @@ export const publicSection = {
 
         ap_head_title: '{name} - {category} in {city}',
         ap_back_to_explore: 'Terug naar de gids',
-        ap_kyc_verified: 'KYC-documenten geverifieerd',
+        ap_kyc_verified: 'Bedrijf geverifieerd met ID',
         ap_pro_business: 'PRO BUSINESS',
         ap_standard_business: 'STANDARD BUSINESS',
         ap_by_owner: 'Door {owner}',
@@ -1729,7 +1729,7 @@ export const publicSection = {
         welcome_faq_5_a: 'Los profesionales eligen entre Vendedor Estándar (2,99 €/mes o 26,99 €/año) y Pro Business (4,99 €/mes o 44,99 €/año) para posicionamiento destacado e insignia Pro Verificado. ¡Los planes mensuales incluyen 3 días de prueba gratis!',
 
         explore_head_title: 'Explorar profesionales verificados de la diáspora | Directorio',
-        explore_badge: 'Directorio verificado KYC',
+        explore_badge: 'Directorio verificado por ID',
         explore_title: 'Explora profesionales y especialistas de la diáspora',
         explore_subtitle: 'Descubre cocineros, barberos, sastres a medida, logística y especialistas verificados en París, Londres, Berlín, Ámsterdam y más allá.',
         explore_search_placeholder: 'Buscar por nombre, ciudad o especialidad...',
@@ -1759,7 +1759,7 @@ export const publicSection = {
         explore_pro_business: 'PRO BUSINESS',
         explore_standard_subscriber_verified: 'Suscriptor Standard Business verificado',
         explore_standard_business: 'STANDARD BUSINESS',
-        explore_kyc_doc_verified: 'Documentos KYC verificados',
+        explore_kyc_doc_verified: 'Negocio con identidad verificada',
         explore_pro_subscriber: 'Suscriptor Pro Business',
         explore_pro_short: 'PRO',
         explore_standard_subscriber: 'Suscriptor Standard Business',
@@ -1777,7 +1777,7 @@ export const publicSection = {
 
         ap_head_title: '{name} - {category} en {city}',
         ap_back_to_explore: 'Volver al directorio',
-        ap_kyc_verified: 'Documentos KYC verificados',
+        ap_kyc_verified: 'Negocio con identidad verificada',
         ap_pro_business: 'PRO BUSINESS',
         ap_standard_business: 'STANDARD BUSINESS',
         ap_by_owner: 'Por {owner}',
@@ -2133,7 +2133,7 @@ export const publicSection = {
         welcome_faq_5_a: 'Os prestadores podem escolher entre Vendedor Standard (2,99 €/mês ou 26,99 €/ano) e Pro Business (4,99 €/mês ou 44,99 €/ano) para destaque no topo e selo Pro Verificado. Os planos mensais incluem 3 dias de teste gratuito!',
 
         explore_head_title: 'Explorar prestadores verificados da diáspora | Diretório',
-        explore_badge: 'Diretório verificado KYC',
+        explore_badge: 'Diretório verificado por ID',
         explore_title: 'Explorar prestadores e especialistas da diáspora',
         explore_subtitle: 'Descubra cozinheiros, barbeiros, alfaiates, logística e profissionais verificados em Paris, Londres, Berlim, Amesterdão e mais além.',
         explore_search_placeholder: 'Pesquisar por nome, cidade ou especialidade...',
@@ -2163,7 +2163,7 @@ export const publicSection = {
         explore_pro_business: 'PRO BUSINESS',
         explore_standard_subscriber_verified: 'Subscritor Standard Business verificado',
         explore_standard_business: 'STANDARD BUSINESS',
-        explore_kyc_doc_verified: 'Documentos KYC verificados',
+        explore_kyc_doc_verified: 'Negócio com identidade verificada',
         explore_pro_subscriber: 'Subscritor Pro Business',
         explore_pro_short: 'PRO',
         explore_standard_subscriber: 'Subscritor Standard Business',
@@ -2181,7 +2181,7 @@ export const publicSection = {
 
         ap_head_title: '{name} - {category} em {city}',
         ap_back_to_explore: 'Voltar ao diretório',
-        ap_kyc_verified: 'Documentos KYC verificados',
+        ap_kyc_verified: 'Negócio com identidade verificada',
         ap_pro_business: 'PRO BUSINESS',
         ap_standard_business: 'STANDARD BUSINESS',
         ap_by_owner: 'Por {owner}',
@@ -2541,7 +2541,7 @@ export const publicSection = {
 
         // Explore.vue
         explore_head_title: 'Esplora Artigiani Verificati della Diaspora | Elenco',
-        explore_badge: 'Elenco Verificato KYC',
+        explore_badge: 'Elenco con identità verificata',
         explore_title: 'Esplora Artigiani e Specialisti della Diaspora',
         explore_subtitle: 'Scopri cuochi, maestri barbieri, sarti su misura, logistica e artigiani qualificati verificati a Parigi, Londra, Berlino, Amsterdam e oltre.',
         explore_search_placeholder: 'Cerca per nome, città o specialità...',
@@ -2571,7 +2571,7 @@ export const publicSection = {
         explore_pro_business: 'PRO BUSINESS',
         explore_standard_subscriber_verified: 'Abbonato Standard Business verificato',
         explore_standard_business: 'STANDARD BUSINESS',
-        explore_kyc_doc_verified: 'Documenti KYC verificati',
+        explore_kyc_doc_verified: 'Attività verificata con documento',
         explore_pro_subscriber: 'Abbonato Pro Business',
         explore_pro_short: 'PRO',
         explore_standard_subscriber: 'Abbonato Standard Business',
@@ -2590,7 +2590,7 @@ export const publicSection = {
         // ArtisanProfile.vue
         ap_head_title: '{name} - {category} a {city}',
         ap_back_to_explore: 'Torna all’elenco',
-        ap_kyc_verified: 'Documenti KYC verificati',
+        ap_kyc_verified: 'Attività verificata con documento',
         ap_pro_business: 'PRO BUSINESS',
         ap_standard_business: 'STANDARD BUSINESS',
         ap_by_owner: 'Di {owner}',

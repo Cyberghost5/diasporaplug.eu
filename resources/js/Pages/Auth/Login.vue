@@ -1,11 +1,13 @@
 <script setup>
+import { ref } from 'vue';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import InputError from '@/Components/InputError.vue';
 import { useLocale } from '@/composables/useLocale';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { Mail, Lock, ArrowRight, Sparkles } from 'lucide-vue-next';
+import { Mail, Lock, ArrowRight, Sparkles, Eye, EyeOff } from 'lucide-vue-next';
 
 const { t } = useLocale();
+const showPassword = ref(false);
 
 defineProps({
     canResetPassword: {
@@ -114,13 +116,22 @@ const submit = () => {
                     <Lock class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                     <input
                         id="password"
-                        type="password"
+                        :type="showPassword ? 'text' : 'password'"
                         v-model="form.password"
                         required
                         autocomplete="current-password"
                         placeholder="••••••••"
-                        class="w-full pl-10 pr-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-slate-400 text-sm focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500"
+                        class="w-full pl-10 pr-10 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-slate-400 text-sm focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500"
                     />
+                    <button
+                        type="button"
+                        @click="showPassword = !showPassword"
+                        :aria-label="showPassword ? t('hide_password') : t('show_password')"
+                        class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors"
+                    >
+                        <EyeOff v-if="showPassword" class="w-4 h-4" />
+                        <Eye v-else class="w-4 h-4" />
+                    </button>
                 </div>
                 <InputError class="mt-1.5 text-xs text-rose-400" :message="form.errors.password" />
             </div>

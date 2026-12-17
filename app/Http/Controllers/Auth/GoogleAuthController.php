@@ -158,10 +158,6 @@ class GoogleAuthController extends Controller
             return redirect()->route('affiliate.dashboard');
         }
 
-        if ($user->role === 'AFFILIATE') {
-            return redirect()->route('affiliate.dashboard');
-        }
-
         if ($user->isArtisan()) {
             if (! $user->artisanProfile || $user->artisanProfile->kyc_status === 'NOT_SUBMITTED') {
                 return redirect()->route('artisan.onboarding');

@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue';
-import { Link, usePage } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
@@ -19,7 +19,10 @@ import {
     MessageSquare,
     CalendarCheck,
     ShieldAlert,
-    ClipboardList
+    ClipboardList,
+    MailCheck,
+    MessageCircle,
+    CheckCircle2
 } from 'lucide-vue-next';
 
 const showingNavigationDropdown = ref(false);
@@ -27,6 +30,34 @@ const { t } = useLocale();
 const page = usePage();
 
 const user = computed(() => page.props.auth?.user || null);
+const verificationSent = ref(false);
+const resendingVerification = ref(false);
+
+const verifyWhatsAppHref = computed(() => {
+    const base = page.props.siteContact?.whatsapp_direct_url || '';
+    if (!base || !user.value?.email) return '';
+    const msg = t('verify_email_wa_message', { email: user.value.email }).trim();
+    const sep = base.includes('?') ? '&' : '?';
+    return `${base}${sep}text=${encodeURIComponent(msg)}`;
+});
+
+const resendVerificationLink = () => {
+    if (resendingVerification.value) return;
+    resendingVerification.value = true;
+    router.post(
+        route('verification.send'),
+        {},
+        {
+            preserveScroll: true,
+            onSuccess: () => {
+                verificationSent.value = true;
+            },
+            onFinish: () => {
+                resendingVerification.value = false;
+            },
+        }
+    );
+};
 
 const dashboardHref = computed(() => {
     const role = user.value?.role;
@@ -316,6 +347,48 @@ const dashboardHref = computed(() => {
                 </div>
             </div>
         </nav>
+
+        <!-- Gentle Email Confirmation Reminder (when user is logged in before verifying) -->
+        <div
+            v-if="user && !user.email_verified_at && !route().current('verification.notice')"
+            class="border-b border-amber-500/25 bg-amber-500/10"
+        >
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2 text-amber-100">
+                    <MailCheck class="w-4 h-4 text-amber-400 shrink-0" />
+                    <span>{{ t('verify_banner_text', { email: user.email }) }}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span
+                        v-if="verificationSent"
+                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 font-semibold"
+                    >
+                        <CheckCircle2 class="w-3.5 h-3.5" />
+                        <span>{{ t('verify_banner_sent') }}</span>
+                    </span>
+                    <button
+                        v-else
+                        type="button"
+                        @click="resendVerificationLink"
+                        :disabled="resendingVerification"
+                        class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition-colors disabled:opacity-50"
+                    >
+                        {{ resendingVerification ? t('sending_email') : t('verify_banner_resend') }}
+                    </button>
+                    <a
+                        v-if="verifyWhatsAppHref"
+                        :href="verifyWhatsAppHref"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-emerald-600/80 hover:bg-emerald-500 text-white font-semibold transition-colors"
+                    >
+                        <MessageCircle class="w-3.5 h-3.5" />
+                        <span>{{ t('verify_banner_whatsapp') }}</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+
         <PhonePromptModal />
     </div>
 </template>

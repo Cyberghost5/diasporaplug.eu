@@ -81,10 +81,8 @@ Route::get('/storage/portfolio/{filename}', function (string $filename) {
     return \Illuminate\Support\Facades\Storage::disk('public')->response($relativePath);
 })->name('portfolio.show');
 
-// Authenticated Client & Provider Routes (Email Verification Required)
+// Authenticated Client & Provider Routes (Email Verification Required for Transactions, Messaging & Store Publishing Actions)
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('/dashboard', [BookingController::class, 'clientDashboard'])->name('dashboard');
-
     // Client Bookings & Escrow
     Route::get('/bookings/checkout/{service}', [BookingController::class, 'checkout'])->name('bookings.checkout');
     Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
@@ -110,13 +108,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/bookings/{reference}/reviews', [ReviewController::class, 'store'])->name('reviews.store');
     Route::post('/reviews/{review}/reply', [ReviewController::class, 'reply'])->name('reviews.reply');
 
-    // Artisan Portal Routes
+    // Artisan Live Operations & Payouts (Require Verified Email)
     Route::post('/artisan/become-vendor', [ArtisanController::class, 'becomeVendor'])->name('artisan.become');
-    Route::get('/artisan/onboarding', [ArtisanController::class, 'onboarding'])->name('artisan.onboarding');
-    Route::post('/artisan/kyc', [ArtisanController::class, 'submitKyc'])->name('artisan.kyc.submit');
-    Route::get('/artisan/dashboard', [ArtisanController::class, 'dashboard'])->name('artisan.dashboard');
-    Route::get('/artisan/business', [ArtisanController::class, 'editBusiness'])->name('artisan.business.edit');
-    Route::post('/artisan/business', [ArtisanController::class, 'updateBusiness'])->name('artisan.business.update');
     Route::get('/artisan/services', [ArtisanController::class, 'services'])->name('artisan.services');
     Route::post('/artisan/services', [ArtisanController::class, 'storeService'])->name('artisan.services.store');
     Route::put('/artisan/services/{service}', [ArtisanController::class, 'updateService'])->name('artisan.services.update');
@@ -136,15 +129,22 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/artisan/payout-settings/stripe/return', [ArtisanController::class, 'stripeConnectReturn'])->name('artisan.payout.stripe.return');
     Route::post('/artisan/payout-settings', [ArtisanController::class, 'updatePayoutSettings'])->name('artisan.payout.settings');
     Route::post('/artisan/payout', [ArtisanController::class, 'requestPayout'])->name('artisan.payout.request');
+});
+
+// Accessible Immediately After Signup/Login (Before Email Verification Completes)
+Route::middleware('auth')->group(function () {
+    Route::get('/dashboard', [BookingController::class, 'clientDashboard'])->name('dashboard');
+    Route::get('/artisan/onboarding', [ArtisanController::class, 'onboarding'])->name('artisan.onboarding');
+    Route::post('/artisan/kyc', [ArtisanController::class, 'submitKyc'])->name('artisan.kyc.submit');
+    Route::get('/artisan/dashboard', [ArtisanController::class, 'dashboard'])->name('artisan.dashboard');
+    Route::get('/artisan/business', [ArtisanController::class, 'editBusiness'])->name('artisan.business.edit');
+    Route::post('/artisan/business', [ArtisanController::class, 'updateBusiness'])->name('artisan.business.update');
 
     // User Profile
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
-});
 
-// Return from Admin User Impersonation & Quick Phone Number Update (accessible to any authenticated user)
-Route::middleware('auth')->group(function () {
     Route::post('/impersonation/stop', [AdminController::class, 'stopImpersonation'])
         ->name('impersonation.stop');
     Route::patch('/profile/phone', [ProfileController::class, 'updatePhone'])
