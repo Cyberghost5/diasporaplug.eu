@@ -113,6 +113,9 @@ class ArtisanController extends Controller
             return redirect()->route('dashboard');
         }
 
+        $businessType = $request->input('business_type', $profile->business_type ?: 'MOBILE_ARTISAN');
+        $isPhysical = in_array($businessType, ['PHYSICAL_STORE', 'HYBRID'], true);
+
         $request->validate([
             'business_name' => 'required|string|max:150',
             'business_type' => 'nullable|in:MOBILE_ARTISAN,PHYSICAL_STORE,HYBRID',
@@ -126,8 +129,15 @@ class ArtisanController extends Controller
             ],
             'offers_pickup' => 'nullable|boolean',
             'offers_delivery' => 'nullable|boolean',
+            'prep_time_minutes' => 'nullable|integer|min:5|max:1440',
             'bio' => 'required|string|max:1000',
-            'hourly_rate' => 'required|numeric|min:5|max:5000',
+            'hourly_rate' => [
+                Rule::requiredIf(! $isPhysical),
+                'nullable',
+                'numeric',
+                $isPhysical ? 'min:0' : 'min:5',
+                'max:5000',
+            ],
             'avatar' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:4096',
             'remove_avatar' => 'nullable|boolean',
             'id_doc' => [
@@ -166,8 +176,9 @@ class ArtisanController extends Controller
             $selfiePath = $uploadedSelfie->store('kyc_private/selfies', 'local');
         }
 
-        $businessType = $request->input('business_type', $profile->business_type ?: 'MOBILE_ARTISAN');
-        $isPhysical = in_array($businessType, ['PHYSICAL_STORE', 'HYBRID'], true);
+        $effectiveRate = $request->filled('hourly_rate')
+            ? (int) $request->hourly_rate
+            : ($isPhysical ? 0 : 35);
 
         $profile->update([
             'business_name' => $request->business_name,
@@ -176,9 +187,12 @@ class ArtisanController extends Controller
             'address_line' => $request->filled('address_line') ? trim((string) $request->address_line) : $profile->address_line,
             'offers_pickup' => $isPhysical ? $request->boolean('offers_pickup', true) : false,
             'offers_delivery' => $request->boolean('offers_delivery', true),
+            'prep_time_minutes' => $isPhysical
+                ? (int) ($request->input('prep_time_minutes') ?? $profile->prep_time_minutes ?? 30)
+                : null,
             'bio' => $request->bio,
-            'hourly_rate' => (int) $request->hourly_rate,
-            'member_discount_rate' => (int) $request->hourly_rate,
+            'hourly_rate' => $effectiveRate,
+            'member_discount_rate' => $effectiveRate,
             'kyc_id_doc_path' => $idPath,
             'kyc_address_doc_path' => $selfiePath,
             'kyc_status' => 'PENDING',
@@ -190,8 +204,8 @@ class ArtisanController extends Controller
             $user->updateAvatarFromUpload($request->file('avatar'));
         }
 
-        // Attach default service/product item if none exists
-        if ($profile->services()->count() === 0) {
+        // Attach default service/product item if none exists and a valid rate/price was provided
+        if ($profile->services()->count() === 0 && $effectiveRate > 0) {
             Service::create([
                 'artisan_profile_id' => $profile->id,
                 'category_id' => $request->category_id,
@@ -200,7 +214,7 @@ class ArtisanController extends Controller
                     : 'Standard Service Consultation & Delivery',
                 'description' => $request->bio,
                 'pricing_type' => $businessType === 'PHYSICAL_STORE' ? 'FIXED' : 'HOURLY',
-                'price_amount' => (int) $request->hourly_rate,
+                'price_amount' => $effectiveRate,
                 'currency' => $profile->currency ?? 'EUR',
                 'duration' => $businessType === 'PHYSICAL_STORE' ? 'Ready in 30 mins' : '60 mins',
                 'duration_minutes' => $businessType === 'PHYSICAL_STORE' ? 30 : 60,
@@ -248,7 +262,9 @@ class ArtisanController extends Controller
                 'address_line' => $profile->address_line ?? '',
                 'offers_pickup' => (bool) $profile->offers_pickup,
                 'offers_delivery' => (bool) $profile->offers_delivery,
+                'prep_time_minutes' => (int) ($profile->prep_time_minutes ?? 30),
                 'service_radius_km' => (int) ($profile->service_radius_km ?? 25),
+                'starting_price' => $profile->resolveStartingPrice(),
                 'hourly_rate' => (int) ($profile->hourly_rate ?? 35),
                 'member_discount_rate' => (int) ($profile->hourly_rate ?? 35),
                 'currency' => $profile->currency ?? 'EUR',
@@ -275,6 +291,8 @@ class ArtisanController extends Controller
 
         $profile = $user->artisanProfile;
 
+        $isPhysicalInput = in_array($request->input('business_type'), ['PHYSICAL_STORE', 'HYBRID'], true);
+
         $validated = $request->validate([
             'business_name' => 'required|string|max:150',
             'business_type' => 'required|in:MOBILE_ARTISAN,PHYSICAL_STORE,HYBRID',
@@ -291,8 +309,15 @@ class ArtisanController extends Controller
             ],
             'offers_pickup' => 'nullable|boolean',
             'offers_delivery' => 'nullable|boolean',
+            'prep_time_minutes' => 'nullable|integer|min:5|max:1440',
             'service_radius_km' => 'nullable|integer|min:1|max:500',
-            'hourly_rate' => 'required|integer|min:5|max:5000',
+            'hourly_rate' => [
+                Rule::requiredIf(! $isPhysicalInput),
+                'nullable',
+                'integer',
+                $isPhysicalInput ? 'min:0' : 'min:5',
+                'max:5000',
+            ],
             'years_active' => 'nullable|integer|min:0|max:80',
             'response_time' => 'nullable|string|max:50',
             'languages' => 'nullable',
@@ -326,6 +351,10 @@ class ArtisanController extends Controller
             $coverPath = $this->storeCoverUpload($profile, $request->file('cover_image'));
         }
 
+        $effectiveRate = $request->filled('hourly_rate') && $validated['hourly_rate'] !== null
+            ? (int) $validated['hourly_rate']
+            : ($isPhysical ? 0 : (int) ($profile->hourly_rate ?? 35));
+
         $profile->update([
             'business_name' => trim($validated['business_name']),
             'business_type' => $businessType,
@@ -336,9 +365,12 @@ class ArtisanController extends Controller
             'address_line' => $request->filled('address_line') ? trim((string) $validated['address_line']) : null,
             'offers_pickup' => $isPhysical ? $request->boolean('offers_pickup', true) : false,
             'offers_delivery' => $request->boolean('offers_delivery', true),
+            'prep_time_minutes' => $isPhysical
+                ? (int) ($validated['prep_time_minutes'] ?? $profile->prep_time_minutes ?? 30)
+                : null,
             'service_radius_km' => (int) ($validated['service_radius_km'] ?? $profile->service_radius_km ?? 25),
-            'hourly_rate' => (int) $validated['hourly_rate'],
-            'member_discount_rate' => (int) $validated['hourly_rate'],
+            'hourly_rate' => $effectiveRate,
+            'member_discount_rate' => $effectiveRate,
             'years_active' => (int) ($validated['years_active'] ?? $profile->years_active ?? 1),
             'response_time' => trim((string) ($validated['response_time'] ?? $profile->response_time ?? '< 30 mins')),
             'languages' => ! empty($languages) ? $languages : ['English'],
@@ -355,7 +387,7 @@ class ArtisanController extends Controller
             $newCategoryId = (int) $validated['category_id'];
             $previousPrimaryCategoryId = $profile->services()->oldest('id')->value('category_id');
 
-            if ($profile->services()->count() === 0) {
+            if ($profile->services()->count() === 0 && $effectiveRate > 0) {
                 Service::create([
                     'artisan_profile_id' => $profile->id,
                     'category_id' => $newCategoryId,
@@ -364,7 +396,7 @@ class ArtisanController extends Controller
                         : 'Standard Service Consultation & Delivery',
                     'description' => trim($validated['bio']),
                     'pricing_type' => $businessType === 'PHYSICAL_STORE' ? 'FIXED' : 'HOURLY',
-                    'price_amount' => (int) $validated['hourly_rate'],
+                    'price_amount' => $effectiveRate,
                     'currency' => $profile->currency ?? 'EUR',
                     'duration' => $businessType === 'PHYSICAL_STORE' ? 'Ready in 30 mins' : '60 mins',
                     'duration_minutes' => $businessType === 'PHYSICAL_STORE' ? 30 : 60,

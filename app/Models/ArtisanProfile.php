@@ -26,6 +26,7 @@ class ArtisanProfile extends Model
         'address_line',
         'offers_pickup',
         'offers_delivery',
+        'prep_time_minutes',
         'latitude',
         'longitude',
         'service_radius_km',
@@ -67,6 +68,7 @@ class ArtisanProfile extends Model
         'average_rating' => 'decimal:2',
         'total_reviews' => 'integer',
         'hourly_rate' => 'integer',
+        'prep_time_minutes' => 'integer',
         'member_discount_rate' => 'integer',
         'service_radius_km' => 'integer',
         'years_active' => 'integer',
@@ -156,6 +158,29 @@ class ArtisanProfile extends Model
     public function isPhysicalStore(): bool
     {
         return in_array($this->business_type, ['PHYSICAL_STORE', 'HYBRID'], true);
+    }
+
+    /**
+     * Resolve display starting price: lowest active catalog item for stores, or hourly rate for mobile artisans.
+     */
+    public function resolveStartingPrice(): float
+    {
+        if ($this->isPhysicalStore()) {
+            $prices = $this->relationLoaded('services')
+                ? $this->services->where('is_active', true)->pluck('price_amount')
+                : $this->services()->where('is_active', true)->pluck('price_amount');
+
+            $minServicePrice = $prices
+                ->map(fn ($v) => (float) $v)
+                ->filter(fn ($v) => $v > 0)
+                ->min();
+
+            if ($minServicePrice !== null) {
+                return round((float) $minServicePrice, 2);
+            }
+        }
+
+        return (float) ($this->hourly_rate ?? 0);
     }
 
     /**

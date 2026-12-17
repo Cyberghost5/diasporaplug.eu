@@ -184,9 +184,9 @@ const filteredArtisans = computed(() => {
     } else if (sortBy.value === 'reviews_desc') {
         list.sort((a, b) => b.total_reviews - a.total_reviews);
     } else if (sortBy.value === 'price_asc') {
-        list.sort((a, b) => a.hourly_rate - b.hourly_rate);
+        list.sort((a, b) => Number(a.starting_price ?? a.hourly_rate ?? 0) - Number(b.starting_price ?? b.hourly_rate ?? 0));
     } else if (sortBy.value === 'price_desc') {
-        list.sort((a, b) => b.hourly_rate - a.hourly_rate);
+        list.sort((a, b) => Number(b.starting_price ?? b.hourly_rate ?? 0) - Number(a.starting_price ?? a.hourly_rate ?? 0));
     }
 
     return list;
@@ -501,22 +501,31 @@ const resetFilters = () => {
                                 </div>
 
                                 <!-- Price & Action -->
-                                <div class="mt-4 pt-4 border-t border-white/[0.08] flex items-center justify-between">
-                                    <div>
+                                <div class="mt-4 pt-4 border-t border-white/[0.08] flex items-center justify-between gap-3">
+                                    <div v-if="artisan.is_physical_store" class="min-w-0">
+                                        <span class="text-[10px] text-brand-teal-300 font-semibold block truncate">
+                                            {{ [artisan.offers_pickup ? t('store_pickup_short') : null, artisan.offers_delivery ? t('store_delivery_short') : null].filter(Boolean).join(' • ') }}
+                                            <span class="text-slate-400"> &bull; ~{{ artisan.prep_time_minutes || 30 }}m</span>
+                                        </span>
+                                        <div class="text-base font-extrabold text-white">
+                                            {{ Number(artisan.starting_price ?? artisan.hourly_rate ?? 0) > 0 ? t('store_from_price', { price: formatFromEur(artisan.starting_price ?? artisan.hourly_rate) }) : t('store_browse_menu') }}
+                                        </div>
+                                    </div>
+                                    <div v-else>
                                         <span class="text-[10px] text-slate-400 block uppercase tracking-wider">{{ t('explore_member_rate') }}</span>
                                         <div class="flex items-baseline gap-1">
                                             <span class="text-base font-extrabold text-white">
                                                 {{ formatFromEur(artisan.hourly_rate) }}
                                             </span>
-                                            <span v-if="!artisan.is_physical_store" class="text-xs text-slate-400">/{{ t('explore_per_hr') }}</span>
+                                            <span class="text-xs text-slate-400">/{{ t('explore_per_hr') }}</span>
                                         </div>
                                     </div>
 
                                     <Link 
                                         :href="route('artisan.show', artisan.slug)"
-                                        class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-brand-orange-500 to-amber-500 hover:from-brand-orange-600 hover:to-orange-500 shadow-md shadow-brand-orange-500/20 transition-all flex items-center gap-1.5"
+                                        class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-brand-orange-500 to-amber-500 hover:from-brand-orange-600 hover:to-orange-500 shadow-md shadow-brand-orange-500/20 transition-all flex items-center gap-1.5 shrink-0"
                                     >
-                                        <span>{{ t('explore_view_storefront') }}</span>
+                                        <span>{{ artisan.is_physical_store ? t('explore_shop_menu') : t('explore_view_storefront') }}</span>
                                         <ArrowRight class="w-3.5 h-3.5" />
                                     </Link>
                                 </div>
@@ -594,9 +603,13 @@ const resetFilters = () => {
                                         <span>{{ artisan.city }}, {{ artisan.country }}</span>
                                     </p>
                                     <div class="mt-2 flex items-center justify-between text-xs">
-                                        <span class="text-brand-orange-400 font-semibold">{{ formatFromEur(artisan.hourly_rate) }}/{{ t('explore_per_hr') }}</span>
+                                        <span v-if="artisan.is_physical_store" class="text-brand-orange-400 font-semibold">
+                                            {{ Number(artisan.starting_price ?? artisan.hourly_rate ?? 0) > 0 ? t('store_from_price', { price: formatFromEur(artisan.starting_price ?? artisan.hourly_rate) }) : t('store_browse_menu') }}
+                                            <span class="text-slate-400 font-normal"> • ~{{ artisan.prep_time_minutes || 30 }}m</span>
+                                        </span>
+                                        <span v-else class="text-brand-orange-400 font-semibold">{{ formatFromEur(artisan.hourly_rate) }}/{{ t('explore_per_hr') }}</span>
                                         <Link :href="route('artisan.show', artisan.slug)" class="text-white hover:underline text-[11px] font-bold">
-                                            {{ t('explore_open_profile') }} →
+                                            {{ artisan.is_physical_store ? t('explore_shop_menu') : t('explore_open_profile') }} →
                                         </Link>
                                     </div>
                                 </div>

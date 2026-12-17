@@ -343,7 +343,16 @@ const categoryIcons = {
                                 </div>
 
                                 <div class="mt-3 pt-3 border-t border-white/[0.08] flex items-center justify-between text-xs">
-                                    <div>
+                                    <div v-if="heroPrimary.is_physical_store">
+                                        <span class="text-brand-teal-300 block text-[11px]">
+                                            {{ [heroPrimary.offers_pickup ? t('store_pickup_short') : null, heroPrimary.offers_delivery ? t('store_delivery_short') : null].filter(Boolean).join(' • ') }}
+                                            <span class="text-slate-400"> &bull; ~{{ heroPrimary.prep_time_minutes || 30 }}m</span>
+                                        </span>
+                                        <span class="text-base font-extrabold text-white">
+                                            {{ Number(heroPrimary.starting_price ?? heroPrimary.hourly_rate ?? 0) > 0 ? t('store_from_price', { price: formatFromEur(heroPrimary.starting_price ?? heroPrimary.hourly_rate) }) : t('store_browse_menu') }}
+                                        </span>
+                                    </div>
+                                    <div v-else>
                                         <span class="text-slate-400 block text-[11px]">{{ t('welcome_member_price') }}</span>
                                         <span class="text-base font-extrabold text-white">{{ formatFromEur(heroPrimary.hourly_rate) }}<span class="text-xs font-normal text-slate-400">/{{ t('welcome_per_hr') }}</span></span>
                                     </div>
@@ -351,7 +360,7 @@ const categoryIcons = {
                                         :href="route('artisan.show', heroPrimary.slug)"
                                         class="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-brand-orange-500 hover:bg-brand-orange-600 transition-colors flex items-center gap-1"
                                     >
-                                        <span>{{ t('welcome_view_store') }}</span>
+                                        <span>{{ heroPrimary.is_physical_store ? t('explore_shop_menu') : t('welcome_view_store') }}</span>
                                         <ArrowRight class="w-3.5 h-3.5" />
                                     </Link>
                                 </div>
@@ -663,8 +672,17 @@ const categoryIcons = {
                                 </p>
                             </div>
 
-                            <div class="mt-4 pt-3 border-t border-white/[0.08] flex items-center justify-between">
-                                <div>
+                            <div class="mt-4 pt-3 border-t border-white/[0.08] flex items-center justify-between gap-2">
+                                <div v-if="artisan.is_physical_store" class="min-w-0">
+                                    <span class="text-[10px] text-brand-teal-300 font-semibold block truncate">
+                                        {{ [artisan.offers_pickup ? t('store_pickup_short') : null, artisan.offers_delivery ? t('store_delivery_short') : null].filter(Boolean).join(' • ') }}
+                                        <span class="text-slate-400"> &bull; ~{{ artisan.prep_time_minutes || 30 }}m</span>
+                                    </span>
+                                    <span class="text-sm font-extrabold text-white">
+                                        {{ Number(artisan.starting_price ?? artisan.hourly_rate ?? 0) > 0 ? t('store_from_price', { price: formatFromEur(artisan.starting_price ?? artisan.hourly_rate) }) : t('store_browse_menu') }}
+                                    </span>
+                                </div>
+                                <div v-else>
                                     <span class="text-[10px] text-slate-400 block uppercase tracking-wider">{{ t('welcome_member_rate') }}</span>
                                     <span class="text-sm font-extrabold text-white">
                                         {{ formatFromEur(artisan.hourly_rate) }}
@@ -673,9 +691,9 @@ const categoryIcons = {
                                 </div>
                                 <Link 
                                     :href="route('artisan.show', artisan.slug)"
-                                    class="px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-white/[0.08] hover:bg-brand-orange-500 transition-colors"
+                                    class="px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-white/[0.08] hover:bg-brand-orange-500 transition-colors shrink-0"
                                 >
-                                    {{ t('welcome_view_store') }}
+                                    {{ artisan.is_physical_store ? t('explore_shop_menu') : t('welcome_view_store') }}
                                 </Link>
                             </div>
                         </div>

@@ -474,4 +474,133 @@ class PhysicalStoreModeTest extends TestCase
             'service_address' => 'Alexanderplatz 5, Berlin',
         ])->assertSessionHasErrors('scheduled_start_at');
     }
+
+    public function test_physical_stores_skip_hourly_rate_and_expose_prep_time_and_dynamic_starting_price(): void
+    {
+        Storage::fake('local');
+        (new CategorySeeder())->run();
+        $restaurantCategory = Category::where('slug', 'restaurants')->firstOrFail();
+
+        $vendor = User::create([
+            'name' => 'Mama Put Shop',
+            'email' => 'mamaput@example.com',
+            'password' => 'Password123!',
+            'role' => 'ARTISAN',
+            'preferred_currency' => 'EUR',
+            'email_verified_at' => now(),
+        ]);
+
+        $storeProfile = ArtisanProfile::create([
+            'user_id' => $vendor->id,
+            'business_name' => 'Mama Put Kitchen',
+            'slug' => 'mama-put-kitchen',
+            'city' => 'Paris',
+            'kyc_status' => 'NOT_SUBMITTED',
+        ]);
+
+        // Physical store KYC onboarding works WITHOUT hourly_rate, saving prep_time_minutes instead
+        $this->actingAs($vendor)->post('/artisan/kyc', [
+            'business_type' => 'PHYSICAL_STORE',
+            'business_name' => 'Mama Put Kitchen',
+            'category_id' => $restaurantCategory->id,
+            'city' => 'Paris',
+            'address_line' => '15 Rue Chateau Rouge, Paris',
+            'offers_pickup' => true,
+            'offers_delivery' => true,
+            'prep_time_minutes' => 45,
+            'bio' => 'Freshly cooked West African meals ready for pickup and delivery.',
+            'id_doc' => UploadedFile::fake()->create('id.pdf', 200, 'application/pdf'),
+            'selfie_doc' => UploadedFile::fake()->image('selfie.png'),
+        ])->assertRedirect(route('artisan.dashboard', absolute: false));
+
+        $storeProfile->refresh();
+        $this->assertEquals('PHYSICAL_STORE', $storeProfile->business_type);
+        $this->assertEquals(45, $storeProfile->prep_time_minutes);
+        $this->assertEquals(0, (int) $storeProfile->hourly_rate);
+        $this->assertSame(0, $storeProfile->services()->count());
+
+        // Physical store can also update business settings without hourly_rate, updating prep_time_minutes
+        $this->actingAs($vendor)->post('/artisan/business', [
+            'business_name' => 'Mama Put Kitchen',
+            'business_type' => 'PHYSICAL_STORE',
+            'category_id' => $restaurantCategory->id,
+            'bio' => 'Freshly cooked West African meals ready for pickup and delivery.',
+            'city' => 'Paris',
+            'country' => 'France',
+            'address_line' => '15 Rue Chateau Rouge, Paris',
+            'offers_pickup' => true,
+            'offers_delivery' => false,
+            'prep_time_minutes' => 15,
+        ])->assertSessionHasNoErrors();
+
+        $storeProfile->refresh();
+        $this->assertEquals(15, $storeProfile->prep_time_minutes);
+
+        // Add catalog items and make store public: starting_price resolves from lowest active item
+        Service::create([
+            'artisan_profile_id' => $storeProfile->id,
+            'category_id' => $restaurantCategory->id,
+            'title' => 'Small Puff Puff Box',
+            'pricing_type' => 'FIXED',
+            'price_amount' => 9,
+            'duration_minutes' => 15,
+            'is_active' => true,
+        ]);
+        Service::create([
+            'artisan_profile_id' => $storeProfile->id,
+            'category_id' => $restaurantCategory->id,
+            'title' => 'Party Jollof Tray',
+            'pricing_type' => 'FIXED',
+            'price_amount' => 45,
+            'duration_minutes' => 30,
+            'is_active' => true,
+        ]);
+        $storeProfile->update(['kyc_status' => 'APPROVED', 'is_active' => true]);
+
+        auth()->logout();
+
+        $this->get('/explore')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Explore')
+                ->where('artisans.0.slug', 'mama-put-kitchen')
+                ->where('artisans.0.prep_time_minutes', 15)
+                ->where('artisans.0.starting_price', 9)
+            );
+
+        $this->get("/artisans/{$storeProfile->slug}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('ArtisanProfile')
+                ->where('artisan.prep_time_minutes', 15)
+                ->where('artisan.starting_price', 9)
+            );
+
+        // Mobile artisans MUST still provide hourly_rate when updating business
+        $mobileUser = User::create([
+            'name' => 'Kofi Mobile',
+            'email' => 'kofi.mobile@example.com',
+            'password' => 'Password123!',
+            'role' => 'ARTISAN',
+            'preferred_currency' => 'EUR',
+            'email_verified_at' => now(),
+        ]);
+        ArtisanProfile::create([
+            'user_id' => $mobileUser->id,
+            'business_type' => 'MOBILE_ARTISAN',
+            'business_name' => 'Kofi Mobile Hair',
+            'slug' => 'kofi-mobile-hair',
+            'city' => 'Paris',
+            'kyc_status' => 'APPROVED',
+        ]);
+
+        $this->actingAs($mobileUser)->post('/artisan/business', [
+            'business_name' => 'Kofi Mobile Hair',
+            'business_type' => 'MOBILE_ARTISAN',
+            'category_id' => $restaurantCategory->id,
+            'bio' => 'Mobile hairstyling across Paris.',
+            'city' => 'Paris',
+            'country' => 'France',
+        ])->assertSessionHasErrors(['hourly_rate']);
+    }
 }

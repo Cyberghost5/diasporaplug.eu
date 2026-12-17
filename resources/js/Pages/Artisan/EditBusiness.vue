@@ -4,6 +4,7 @@ import { Head, Link, useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import UserAvatar from '@/Components/UserAvatar.vue';
 import { useLocale } from '@/composables/useLocale';
+import { useCurrency } from '@/composables/useCurrency';
 import {
     ArrowLeft,
     ArrowRight,
@@ -31,6 +32,7 @@ const props = defineProps({
 });
 
 const { t, tCategory } = useLocale();
+const { formatFromEur } = useCurrency();
 
 const countryOptions = [
     { name: 'France', code: 'FR' },
@@ -70,6 +72,7 @@ const form = useForm({
     address_line: props.profile.address_line || '',
     offers_pickup: Boolean(props.profile.offers_pickup),
     offers_delivery: Boolean(props.profile.offers_delivery),
+    prep_time_minutes: Number(props.profile.prep_time_minutes ?? 30),
     service_radius_km: Number(props.profile.service_radius_km ?? 25),
     hourly_rate: Number(props.profile.hourly_rate ?? 35),
     years_active: Number(props.profile.years_active ?? 1),
@@ -142,16 +145,21 @@ const clearCover = () => {
 };
 
 const submitBusiness = () => {
-    form.post(route('artisan.business.update'), {
-        forceFormData: true,
-        preserveScroll: true,
-        onSuccess: () => {
-            form.avatar = null;
-            form.cover_image = null;
-            form.remove_avatar = false;
-            form.remove_cover = false;
-        },
-    });
+    form
+        .transform((data) => ({
+            ...data,
+            hourly_rate: isPhysicalStoreMode.value ? null : data.hourly_rate,
+        }))
+        .post(route('artisan.business.update'), {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => {
+                form.avatar = null;
+                form.cover_image = null;
+                form.remove_avatar = false;
+                form.remove_cover = false;
+            },
+        });
 };
 </script>
 
@@ -229,8 +237,18 @@ const submitBusiness = () => {
                         </p>
                     </div>
                     <div class="text-right">
-                        <span class="text-[11px] uppercase tracking-wider text-slate-400 block">{{ isPhysicalStoreMode ? t('onb_label_starting_price') : t('onb_label_hourly_rate') }}</span>
-                        <span class="text-xl font-black text-white">&euro;{{ form.hourly_rate }}</span>
+                        <template v-if="isPhysicalStoreMode">
+                            <span class="text-[11px] uppercase tracking-wider text-brand-teal-300 font-semibold block">
+                                {{ t('prep_time_mins', { mins: form.prep_time_minutes || 30 }) }}
+                            </span>
+                            <span class="text-base font-black text-white">
+                                {{ Number(profile.starting_price || 0) > 0 ? t('store_from_price', { price: formatFromEur(profile.starting_price) }) : t('store_browse_menu') }}
+                            </span>
+                        </template>
+                        <template v-else>
+                            <span class="text-[11px] uppercase tracking-wider text-slate-400 block">{{ t('onb_label_hourly_rate') }}</span>
+                            <span class="text-xl font-black text-white">&euro;{{ form.hourly_rate }}</span>
+                        </template>
                     </div>
                 </div>
             </div>
@@ -412,9 +430,9 @@ const submitBusiness = () => {
                             <p v-if="form.errors.category_id" class="text-[11px] text-rose-400 mt-1">{{ form.errors.category_id }}</p>
                         </div>
 
-                        <div>
+                        <div v-if="!isPhysicalStoreMode">
                             <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                                {{ isPhysicalStoreMode ? t('onb_label_starting_price') : t('onb_label_hourly_rate') }}
+                                {{ t('onb_label_hourly_rate') }}
                             </label>
                             <input
                                 v-model.number="form.hourly_rate"
@@ -425,6 +443,23 @@ const submitBusiness = () => {
                                 class="w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white text-sm font-bold focus:border-brand-teal-500 focus:ring-1 focus:ring-brand-teal-500"
                             />
                             <p v-if="form.errors.hourly_rate" class="text-[11px] text-rose-400 mt-1">{{ form.errors.hourly_rate }}</p>
+                        </div>
+
+                        <div v-else>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+                                {{ t('ebiz_prep_time_label') }}
+                            </label>
+                            <select
+                                v-model.number="form.prep_time_minutes"
+                                class="w-full px-4 py-3 rounded-xl bg-[#111A22] border border-white/10 text-white text-sm font-bold focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500"
+                            >
+                                <option :value="15">{{ t('prep_time_mins', { mins: 15 }) }}</option>
+                                <option :value="30">{{ t('prep_time_mins', { mins: 30 }) }}</option>
+                                <option :value="45">{{ t('prep_time_mins', { mins: 45 }) }}</option>
+                                <option :value="60">{{ t('prep_time_mins', { mins: 60 }) }}</option>
+                                <option :value="120">{{ t('prep_time_mins', { mins: 120 }) }}</option>
+                            </select>
+                            <p class="text-[11px] text-slate-400 mt-1">{{ t('ebiz_prep_time_hint') }}</p>
                         </div>
                     </div>
 

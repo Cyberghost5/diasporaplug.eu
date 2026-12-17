@@ -491,13 +491,23 @@ const isOwnStorefront = computed(() => Boolean(page.props.auth?.user?.id && page
                     <div class="lg:col-span-4">
                         <div class="sticky top-28 p-6 sm:p-8 rounded-3xl glass-panel border border-white/10 shadow-2xl space-y-6">
                             <!-- Pricing Summary Header -->
-                            <div>
+                            <div v-if="artisan.is_physical_store" class="space-y-1.5">
+                                <span class="text-xs uppercase tracking-wider text-brand-teal-300 font-semibold block">{{ t('ap_store_fulfillment_label') }}</span>
+                                <div class="text-3xl font-extrabold text-white">
+                                    {{ Number(artisan.starting_price ?? artisan.hourly_rate ?? 0) > 0 ? t('store_from_price', { price: formatFromEur(artisan.starting_price ?? artisan.hourly_rate) }) : t('store_browse_menu') }}
+                                </div>
+                                <p class="text-xs text-slate-300">
+                                    {{ [artisan.offers_pickup ? t('store_pickup_short') : null, artisan.offers_delivery ? t('store_delivery_short') : null].filter(Boolean).join(' • ') }}
+                                    &bull; {{ t('prep_time_mins', { mins: artisan.prep_time_minutes || 30 }) }}
+                                </p>
+                            </div>
+                            <div v-else>
                                 <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold block mb-1">{{ t('ap_standard_rate') }}</span>
                                 <div class="flex items-baseline gap-2">
                                     <span class="text-3xl font-extrabold text-white">
                                         {{ formatFromEur(artisan.hourly_rate) }}
                                     </span>
-                                    <span v-if="!artisan.is_physical_store" class="text-sm text-slate-400 font-medium">/{{ t('welcome_per_hr') }}</span>
+                                    <span class="text-sm text-slate-400 font-medium">/{{ t('welcome_per_hr') }}</span>
                                 </div>
                             </div>
 
@@ -519,7 +529,7 @@ const isOwnStorefront = computed(() => Boolean(page.props.auth?.user?.id && page
                                     class="w-full py-3.5 rounded-2xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 via-orange-500 to-amber-500 hover:from-brand-orange-600 hover:to-orange-500 shadow-xl shadow-brand-orange-500/30 transition-all flex items-center justify-center gap-2"
                                 >
                                     <Calendar class="w-4 h-4" />
-                                    <span>{{ t('ap_book_with_protection') }}</span>
+                                    <span>{{ artisan.is_physical_store ? t('ap_shop_with_protection') : t('ap_book_with_protection') }}</span>
                                 </button>
 
                                 <button
