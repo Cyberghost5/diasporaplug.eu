@@ -135,6 +135,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [BookingController::class, 'clientDashboard'])->name('dashboard');
     Route::get('/artisan/onboarding', [ArtisanController::class, 'onboarding'])->name('artisan.onboarding');
+    Route::post('/artisan/onboarding/draft', [ArtisanController::class, 'saveOnboardingDraft'])->name('artisan.onboarding.draft');
     Route::post('/artisan/kyc', [ArtisanController::class, 'submitKyc'])->name('artisan.kyc.submit');
     Route::get('/artisan/dashboard', [ArtisanController::class, 'dashboard'])->name('artisan.dashboard');
     Route::get('/artisan/business', [ArtisanController::class, 'editBusiness'])->name('artisan.business.edit');

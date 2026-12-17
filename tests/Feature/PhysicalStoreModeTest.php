@@ -603,4 +603,67 @@ class PhysicalStoreModeTest extends TestCase
             'country' => 'France',
         ])->assertSessionHasErrors(['hourly_rate']);
     }
+
+    public function test_vendor_can_save_onboarding_draft_with_first_store_item_and_skip_kyc_to_dashboard(): void
+    {
+        (new CategorySeeder())->run();
+        $restaurantCategory = Category::where('slug', 'restaurants')->firstOrFail();
+
+        $vendor = User::create([
+            'name' => 'Suya Express Owner',
+            'email' => 'suya.draft@example.com',
+            'password' => 'Password123!',
+            'role' => 'ARTISAN',
+            'preferred_currency' => 'EUR',
+            'email_verified_at' => now(),
+        ]);
+
+        $profile = ArtisanProfile::create([
+            'user_id' => $vendor->id,
+            'business_name' => 'Suya Draft',
+            'slug' => 'suya-draft',
+            'city' => 'Paris',
+            'kyc_status' => 'NOT_SUBMITTED',
+        ]);
+
+        // Save draft without ID docs or bio: profile & custom first item are saved cleanly while KYC remains NOT_SUBMITTED
+        $this->actingAs($vendor)
+            ->post('/artisan/onboarding/draft', [
+                'business_type' => 'PHYSICAL_STORE',
+                'business_name' => 'Abuja Suya Grill',
+                'category_id' => $restaurantCategory->id,
+                'city' => 'London',
+                'address_line' => '18 Peckham Rye, London',
+                'offers_pickup' => true,
+                'offers_delivery' => true,
+                'prep_time_minutes' => 30,
+                'first_item_title' => 'Beef Suya Platter',
+                'first_item_price' => 17,
+            ])
+            ->assertRedirect(route('artisan.dashboard', absolute: false));
+
+        $profile->refresh();
+        $this->assertEquals('Abuja Suya Grill', $profile->business_name);
+        $this->assertEquals('NOT_SUBMITTED', $profile->kyc_status);
+        $this->assertFalse((bool) $profile->is_active);
+        $this->assertNotEmpty($profile->bio);
+        $this->assertEquals(30, $profile->prep_time_minutes);
+
+        $item = Service::where('artisan_profile_id', $profile->id)->firstOrFail();
+        $this->assertEquals('Beef Suya Platter', $item->title);
+        $this->assertEquals(17, (int) $item->price_amount);
+        $this->assertEquals('FIXED', $item->pricing_type);
+
+        // Store stays hidden from public Explore until KYC approved
+        $this->assertCount(0, ArtisanProfile::publiclyVisible()->where('id', $profile->id)->get());
+
+        // Visiting onboarding?step=verify opens directly on the ID verification step
+        $this->actingAs($vendor)
+            ->get('/artisan/onboarding?step=verify')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Artisan/Onboarding')
+                ->where('initialVerifyStep', true)
+            );
+    }
 }

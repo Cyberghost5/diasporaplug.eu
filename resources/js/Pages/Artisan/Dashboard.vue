@@ -102,7 +102,10 @@ const isIdSubmitted = computed(() => ['PENDING', 'PENDING_REVIEW', 'APPROVED'].i
                     >
                         {{ t('art_plan_badge', { plan: subscription ? (subscription.is_pro ? t('art_plan_pro') : t('art_plan_standard')) : t('art_plan_choose') }) }}
                     </Link>
-                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-white/[0.05] border border-white/10 text-slate-300">
+                    <span v-if="profile.is_physical_store" class="px-3 py-1 rounded-full text-xs font-bold bg-white/[0.05] border border-white/10 text-brand-teal-300">
+                        {{ t('prep_time_mins', { mins: profile.prep_time_minutes || 30 }) }}
+                    </span>
+                    <span v-else class="px-3 py-1 rounded-full text-xs font-bold bg-white/[0.05] border border-white/10 text-slate-300">
                         {{ t('art_rate_badge', { rate: profile.hourly_rate }) }}
                     </span>
                     <span 
@@ -149,7 +152,7 @@ const isIdSubmitted = computed(() => ['PENDING', 'PENDING_REVIEW', 'APPROVED'].i
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <!-- Step 1: ID Check -->
                     <Link
-                        :href="route('artisan.onboarding')"
+                        :href="isIdSubmitted ? route('artisan.onboarding') : route('artisan.onboarding', { step: 'verify' })"
                         class="p-4 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition-colors flex items-center justify-between gap-3"
                     >
                         <div class="min-w-0">

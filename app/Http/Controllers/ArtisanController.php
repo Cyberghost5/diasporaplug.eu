@@ -74,7 +74,7 @@ class ArtisanController extends Controller
     /**
      * Artisan Onboarding & KYC Wizard.
      */
-    public function onboarding(): Response|RedirectResponse
+    public function onboarding(Request $request): Response|RedirectResponse
     {
         $user = Auth::user();
         if (!$user->isArtisan()) {
@@ -94,11 +94,35 @@ class ArtisanController extends Controller
         ]);
 
         $categories = Category::where('is_active', true)->orderBy('sort_order')->get();
+        $initialCategoryId = $profile->services()->oldest('id')->value('category_id') ?? ($categories->first()?->id ?? 1);
 
         return Inertia::render('Artisan/Onboarding', [
             'profile' => $profile,
             'categories' => $categories,
+            'initialCategoryId' => $initialCategoryId,
+            'initialVerifyStep' => $request->query('step') === 'verify',
         ]);
+    }
+
+    /**
+     * Save business profile setup immediately and let vendor explore/configure Dashboard before uploading KYC ID.
+     */
+    public function saveOnboardingDraft(Request $request): RedirectResponse
+    {
+        $user = Auth::user();
+        $profile = $user->artisanProfile;
+
+        if (! $profile) {
+            return redirect()->route('dashboard');
+        }
+
+        $request->validate($this->onboardingProfileRules($request, $profile, false));
+        $this->persistOnboardingProfile($request, $user, $profile);
+
+        return redirect()->route('artisan.dashboard')->with(
+            'status',
+            __('Your business profile is saved! Add your menu/services and upload your ID whenever you are ready to go live.')
+        );
     }
 
     /**
@@ -109,58 +133,11 @@ class ArtisanController extends Controller
         $user = Auth::user();
         $profile = $user->artisanProfile;
 
-        if (!$profile) {
+        if (! $profile) {
             return redirect()->route('dashboard');
         }
 
-        $businessType = $request->input('business_type', $profile->business_type ?: 'MOBILE_ARTISAN');
-        $isPhysical = in_array($businessType, ['PHYSICAL_STORE', 'HYBRID'], true);
-
-        $request->validate([
-            'business_name' => 'required|string|max:150',
-            'business_type' => 'nullable|in:MOBILE_ARTISAN,PHYSICAL_STORE,HYBRID',
-            'category_id' => 'required|exists:categories,id',
-            'city' => 'required|string|max:100',
-            'address_line' => [
-                Rule::requiredIf(fn () => in_array($request->input('business_type'), ['PHYSICAL_STORE', 'HYBRID'], true)),
-                'nullable',
-                'string',
-                'max:255',
-            ],
-            'offers_pickup' => 'nullable|boolean',
-            'offers_delivery' => 'nullable|boolean',
-            'prep_time_minutes' => 'nullable|integer|min:5|max:1440',
-            'bio' => 'required|string|max:1000',
-            'hourly_rate' => [
-                Rule::requiredIf(! $isPhysical),
-                'nullable',
-                'numeric',
-                $isPhysical ? 'min:0' : 'min:5',
-                'max:5000',
-            ],
-            'avatar' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:4096',
-            'remove_avatar' => 'nullable|boolean',
-            'id_doc' => [
-                Rule::requiredIf(empty($profile->kyc_id_doc_path)),
-                'nullable',
-                'file',
-                'mimes:jpg,jpeg,png,pdf',
-                'max:10240',
-            ],
-            'selfie_doc' => [
-                Rule::requiredIf(empty($profile->kyc_address_doc_path) && ! $request->hasFile('address_doc')),
-                'nullable',
-                'image',
-                'mimes:jpg,jpeg,png,webp',
-                'max:10240',
-            ],
-            'address_doc' => [
-                'nullable',
-                'image',
-                'mimes:jpg,jpeg,png,webp',
-                'max:10240',
-            ],
-        ], [
+        $request->validate($this->onboardingProfileRules($request, $profile, true), [
             'id_doc.required' => __('Please upload your Government-Issued Photo ID before submitting for compliance review.'),
             'selfie_doc.required' => __('Please upload a clear selfie photo before submitting for compliance review.'),
         ]);
@@ -176,27 +153,114 @@ class ArtisanController extends Controller
             $selfiePath = $uploadedSelfie->store('kyc_private/selfies', 'local');
         }
 
-        $effectiveRate = $request->filled('hourly_rate')
-            ? (int) $request->hourly_rate
-            : ($isPhysical ? 0 : 35);
-
-        $profile->update([
-            'business_name' => $request->business_name,
-            'business_type' => $businessType,
-            'city' => $request->city,
-            'address_line' => $request->filled('address_line') ? trim((string) $request->address_line) : $profile->address_line,
-            'offers_pickup' => $isPhysical ? $request->boolean('offers_pickup', true) : false,
-            'offers_delivery' => $request->boolean('offers_delivery', true),
-            'prep_time_minutes' => $isPhysical
-                ? (int) ($request->input('prep_time_minutes') ?? $profile->prep_time_minutes ?? 30)
-                : null,
-            'bio' => $request->bio,
-            'hourly_rate' => $effectiveRate,
-            'member_discount_rate' => $effectiveRate,
+        $this->persistOnboardingProfile($request, $user, $profile, [
             'kyc_id_doc_path' => $idPath,
             'kyc_address_doc_path' => $selfiePath,
             'kyc_status' => 'PENDING',
         ]);
+
+        return redirect()->route('artisan.dashboard')->with('status', __('KYC documents successfully uploaded and queued for Super Admin review!'));
+    }
+
+    /**
+     * Validation rules shared between onboarding draft save and full KYC submission.
+     */
+    protected function onboardingProfileRules(Request $request, ArtisanProfile $profile, bool $requireKycDocs): array
+    {
+        $businessType = $request->input('business_type', $profile->business_type ?: 'MOBILE_ARTISAN');
+        $isPhysical = in_array($businessType, ['PHYSICAL_STORE', 'HYBRID'], true);
+
+        $rules = [
+            'business_name' => 'required|string|max:150',
+            'business_type' => 'nullable|in:MOBILE_ARTISAN,PHYSICAL_STORE,HYBRID',
+            'category_id' => 'required|exists:categories,id',
+            'city' => 'required|string|max:100',
+            'address_line' => [
+                Rule::requiredIf($isPhysical),
+                'nullable',
+                'string',
+                'max:255',
+            ],
+            'offers_pickup' => 'nullable|boolean',
+            'offers_delivery' => 'nullable|boolean',
+            'prep_time_minutes' => 'nullable|integer|min:5|max:1440',
+            'bio' => 'nullable|string|max:1000',
+            'hourly_rate' => [
+                Rule::requiredIf(! $isPhysical),
+                'nullable',
+                'numeric',
+                $isPhysical ? 'min:0' : 'min:5',
+                'max:5000',
+            ],
+            'first_item_title' => 'nullable|string|max:120',
+            'first_item_price' => 'nullable|integer|min:1|max:10000',
+            'avatar' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:4096',
+            'remove_avatar' => 'nullable|boolean',
+        ];
+
+        if ($requireKycDocs) {
+            $rules['id_doc'] = [
+                Rule::requiredIf(empty($profile->kyc_id_doc_path)),
+                'nullable',
+                'file',
+                'mimes:jpg,jpeg,png,pdf',
+                'max:10240',
+            ];
+            $rules['selfie_doc'] = [
+                Rule::requiredIf(empty($profile->kyc_address_doc_path) && ! $request->hasFile('address_doc')),
+                'nullable',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:10240',
+            ];
+            $rules['address_doc'] = [
+                'nullable',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:10240',
+            ];
+        }
+
+        return $rules;
+    }
+
+    /**
+     * Persist onboarding business attributes and create initial catalog/service item when appropriate.
+     */
+    protected function persistOnboardingProfile(Request $request, $user, ArtisanProfile $profile, array $extraUpdates = []): void
+    {
+        $businessType = $request->input('business_type', $profile->business_type ?: 'MOBILE_ARTISAN');
+        $isPhysical = in_array($businessType, ['PHYSICAL_STORE', 'HYBRID'], true);
+        $category = Category::find($request->input('category_id'));
+
+        $bio = trim((string) $request->input('bio', ''));
+        if ($bio === '') {
+            $categoryLabel = $category?->name ?? 'verified services';
+            $bio = $isPhysical
+                ? "{$request->business_name} — offering {$categoryLabel} in {$request->city}."
+                : "{$request->business_name} — trusted {$categoryLabel} specialist serving {$request->city}.";
+        }
+
+        $effectiveRate = $request->filled('hourly_rate')
+            ? (int) $request->hourly_rate
+            : ($isPhysical ? 0 : 35);
+
+        $prepMinutes = $isPhysical
+            ? (int) ($request->input('prep_time_minutes') ?? $profile->prep_time_minutes ?? 30)
+            : null;
+
+        $profile->update(array_merge([
+            'business_name' => trim((string) $request->business_name),
+            'business_type' => $businessType,
+            'city' => trim((string) $request->city),
+            'address_line' => $request->filled('address_line') ? trim((string) $request->address_line) : $profile->address_line,
+            'offers_pickup' => $isPhysical ? $request->boolean('offers_pickup', true) : false,
+            'offers_delivery' => $request->boolean('offers_delivery', true),
+            'prep_time_minutes' => $prepMinutes,
+            'bio' => $bio,
+            'hourly_rate' => $effectiveRate,
+            'member_discount_rate' => $effectiveRate,
+        ], $extraUpdates));
 
         if ($request->boolean('remove_avatar')) {
             $user->removeAvatar();
@@ -204,25 +268,40 @@ class ArtisanController extends Controller
             $user->updateAvatarFromUpload($request->file('avatar'));
         }
 
-        // Attach default service/product item if none exists and a valid rate/price was provided
-        if ($profile->services()->count() === 0 && $effectiveRate > 0) {
-            Service::create([
-                'artisan_profile_id' => $profile->id,
-                'category_id' => $request->category_id,
-                'title' => $businessType === 'PHYSICAL_STORE'
-                    ? 'Signature Store Item / Meal'
-                    : 'Standard Service Consultation & Delivery',
-                'description' => $request->bio,
-                'pricing_type' => $businessType === 'PHYSICAL_STORE' ? 'FIXED' : 'HOURLY',
-                'price_amount' => $effectiveRate,
-                'currency' => $profile->currency ?? 'EUR',
-                'duration' => $businessType === 'PHYSICAL_STORE' ? 'Ready in 30 mins' : '60 mins',
-                'duration_minutes' => $businessType === 'PHYSICAL_STORE' ? 30 : 60,
-                'is_active' => true,
-            ]);
-        }
+        if ($profile->services()->count() === 0) {
+            $customTitle = trim((string) $request->input('first_item_title', ''));
+            $customPrice = (float) $request->input('first_item_price', 0);
 
-        return redirect()->route('artisan.dashboard')->with('status', __('KYC documents successfully uploaded and queued for Super Admin review!'));
+            if ($customTitle !== '' && $customPrice > 0) {
+                Service::create([
+                    'artisan_profile_id' => $profile->id,
+                    'category_id' => $request->category_id,
+                    'title' => $customTitle,
+                    'description' => $bio,
+                    'pricing_type' => $isPhysical ? 'FIXED' : 'HOURLY',
+                    'price_amount' => (int) round($customPrice),
+                    'currency' => $profile->currency ?? 'EUR',
+                    'duration' => $isPhysical ? "Ready in {$prepMinutes} mins" : '60 mins',
+                    'duration_minutes' => $isPhysical ? ($prepMinutes ?? 30) : 60,
+                    'is_active' => true,
+                ]);
+            } elseif ($effectiveRate > 0) {
+                Service::create([
+                    'artisan_profile_id' => $profile->id,
+                    'category_id' => $request->category_id,
+                    'title' => $businessType === 'PHYSICAL_STORE'
+                        ? 'Signature Store Item / Meal'
+                        : 'Standard Service Consultation & Delivery',
+                    'description' => $bio,
+                    'pricing_type' => $businessType === 'PHYSICAL_STORE' ? 'FIXED' : 'HOURLY',
+                    'price_amount' => $effectiveRate,
+                    'currency' => $profile->currency ?? 'EUR',
+                    'duration' => $businessType === 'PHYSICAL_STORE' ? "Ready in {$prepMinutes} mins" : '60 mins',
+                    'duration_minutes' => $businessType === 'PHYSICAL_STORE' ? ($prepMinutes ?? 30) : 60,
+                    'is_active' => true,
+                ]);
+            }
+        }
     }
 
     /**
@@ -488,6 +567,9 @@ class ArtisanController extends Controller
         return Inertia::render('Artisan/Dashboard', [
             'profile' => [
                 'business_name' => $profile->business_name,
+                'business_type' => $profile->business_type ?? 'MOBILE_ARTISAN',
+                'is_physical_store' => $profile->isPhysicalStore(),
+                'prep_time_minutes' => (int) ($profile->prep_time_minutes ?? 30),
                 'slug' => $profile->slug,
                 'city' => $profile->city,
                 'country' => $profile->country,
