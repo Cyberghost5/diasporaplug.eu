@@ -106,7 +106,9 @@ class EscrowBookingService
                 ]);
             }
 
-            $scheduledStart = Carbon::parse($data['scheduled_start_at']);
+            $scheduledStart = ! empty($data['scheduled_start_at'])
+                ? Carbon::parse($data['scheduled_start_at'])
+                : $artisan->resolveNextAvailableSlot();
             $slotError = $artisan->validateBookingSlot($scheduledStart);
             if ($slotError !== null) {
                 throw ValidationException::withMessages([

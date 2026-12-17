@@ -233,4 +233,45 @@ class ArtisanProfile extends Model
 
         return null;
     }
+
+    /**
+     * Find the next valid future booking/order slot respecting saved weekly hours and blocked dates.
+     */
+    public function resolveNextAvailableSlot(): \Carbon\Carbon
+    {
+        $entries = $this->relationLoaded('availabilitySchedules')
+            ? $this->availabilitySchedules
+            : $this->availabilitySchedules()->get();
+
+        $weeklyMap = [];
+        foreach ($entries as $entry) {
+            if ($entry->specific_date === null && $entry->day_of_week !== null) {
+                $weeklyMap[(int) $entry->day_of_week] = $entry;
+            }
+        }
+
+        for ($offset = 1; $offset <= 14; $offset++) {
+            $day = now()->addDays($offset)->startOfDay();
+            $weekly = $weeklyMap[(int) $day->dayOfWeek] ?? null;
+
+            $hour = 10;
+            $minute = 0;
+
+            if ($weekly && ! $weekly->is_blocked && $weekly->start_time) {
+                $startStr = substr((string) $weekly->start_time, 0, 5);
+                $endStr = $weekly->end_time ? substr((string) $weekly->end_time, 0, 5) : '18:00';
+                $chosen = ($startStr <= '10:00' && '10:00' < $endStr) ? '10:00' : $startStr;
+                [$h, $m] = array_map('intval', explode(':', $chosen));
+                $hour = $h;
+                $minute = $m;
+            }
+
+            $candidate = $day->copy()->setTime($hour, $minute);
+            if ($this->validateBookingSlot($candidate) === null) {
+                return $candidate;
+            }
+        }
+
+        return now()->addDay()->setTime(10, 0);
+    }
 }

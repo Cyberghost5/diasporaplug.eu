@@ -355,4 +355,123 @@ class PhysicalStoreModeTest extends TestCase
                 ->where('orders.0.quantity', 3)
             );
     }
+
+    public function test_physical_store_checkout_prefills_slot_and_allows_omitting_scheduled_start_at(): void
+    {
+        PlatformSetting::set('stripe_secret_key', 'sk_test_store_quick_123');
+
+        Http::fake([
+            'https://api.stripe.com/v1/checkout/sessions*' => Http::response([
+                'id' => 'cs_store_quick_001',
+                'url' => 'https://checkout.stripe.com/pay/cs_store_quick_001',
+                'status' => 'complete',
+                'payment_status' => 'paid',
+                'amount_total' => 2600,
+                'currency' => 'eur',
+                'payment_intent' => 'pi_store_quick_001',
+            ], 200),
+        ]);
+
+        $client = User::create([
+            'name' => 'Tunde Ade',
+            'email' => 'tunde.ade@example.com',
+            'password' => 'Password123!',
+            'role' => 'CLIENT',
+            'preferred_currency' => 'EUR',
+            'email_verified_at' => now(),
+        ]);
+
+        $vendor = User::create([
+            'name' => 'Mama Chi',
+            'email' => 'mama.chi@example.com',
+            'password' => 'Password123!',
+            'role' => 'ARTISAN',
+            'preferred_currency' => 'EUR',
+            'email_verified_at' => now(),
+        ]);
+
+        $storeProfile = ArtisanProfile::create([
+            'user_id' => $vendor->id,
+            'business_type' => 'PHYSICAL_STORE',
+            'business_name' => 'Mama Chi Afro Market',
+            'slug' => 'mama-chi-afro-market',
+            'city' => 'Berlin',
+            'country' => 'Germany',
+            'address_line' => 'Torstrasse 44, Berlin',
+            'offers_pickup' => true,
+            'offers_delivery' => true,
+            'kyc_status' => 'APPROVED',
+            'hourly_rate' => 25,
+        ]);
+
+        (new CategorySeeder())->run();
+        $cat = Category::where('slug', 'grocery')->firstOrFail();
+
+        $item = Service::create([
+            'artisan_profile_id' => $storeProfile->id,
+            'category_id' => $cat->id,
+            'title' => 'Egusi & Stockfish Basket',
+            'pricing_type' => 'FIXED',
+            'price_amount' => 25,
+            'duration_minutes' => 30,
+        ]);
+
+        // Direct checkout visit without query params pre-fills a valid date & time
+        $this->actingAs($client)
+            ->get(route('bookings.checkout', $item->id))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Bookings/Checkout')
+                ->where('prefill.date', fn ($v) => is_string($v) && strlen($v) === 10)
+                ->where('prefill.time', fn ($v) => is_string($v) && strlen($v) === 5)
+            );
+
+        // Quick store order without scheduled_start_at auto-resolves a valid open slot
+        $response = $this->actingAs($client)->post('/bookings', [
+            'service_id' => $item->id,
+            'fulfillment_type' => 'PICKUP',
+            'quantity' => 1,
+        ]);
+
+        $response->assertSessionHasNoErrors();
+        $response->assertRedirect();
+
+        $booking = Booking::where('client_id', $client->id)->firstOrFail();
+        $this->assertNotNull($booking->scheduled_start_at);
+        $this->assertTrue($booking->scheduled_start_at->isFuture());
+
+        // Mobile artisan booking STILL requires an explicit scheduled_start_at
+        $mobileVendor = User::create([
+            'name' => 'Mobile Tailor Two',
+            'email' => 'mobile.tailor2@example.com',
+            'password' => 'Password123!',
+            'role' => 'ARTISAN',
+            'preferred_currency' => 'EUR',
+            'email_verified_at' => now(),
+        ]);
+
+        $mobileProfile = ArtisanProfile::create([
+            'user_id' => $mobileVendor->id,
+            'business_type' => 'MOBILE_ARTISAN',
+            'business_name' => 'Tailor Express',
+            'slug' => 'tailor-express',
+            'city' => 'Berlin',
+            'kyc_status' => 'APPROVED',
+            'hourly_rate' => 40,
+        ]);
+
+        $mobileService = Service::create([
+            'artisan_profile_id' => $mobileProfile->id,
+            'category_id' => $cat->id,
+            'title' => 'Custom Suit Fitting',
+            'pricing_type' => 'FIXED',
+            'price_amount' => 40,
+            'duration_minutes' => 60,
+        ]);
+
+        $this->actingAs($client)->post('/bookings', [
+            'service_id' => $mobileService->id,
+            'service_address' => 'Alexanderplatz 5, Berlin',
+        ])->assertSessionHasErrors('scheduled_start_at');
+    }
 }

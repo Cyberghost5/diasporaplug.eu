@@ -105,6 +105,8 @@ class BookingController extends Controller
         $currency = CurrencyService::resolve($request)['currency'];
         $pricing = $this->escrowService->calculatePricing(Auth::user(), $service, $qty, $currency);
 
+        $defaultSlot = $profile->resolveNextAvailableSlot();
+
         return Inertia::render('Bookings/Checkout', [
             'service' => [
                 'id' => $service->id,
@@ -133,8 +135,8 @@ class BookingController extends Controller
             'enabledGateways' => PlatformSetting::getEnabledGateways($currency),
             'allEnabledGateways' => PlatformSetting::getEnabledGateways(),
             'prefill' => [
-                'date' => $request->query('date'),
-                'time' => $request->query('time'),
+                'date' => $request->query('date') ?: $defaultSlot->format('Y-m-d'),
+                'time' => $request->query('time') ?: $defaultSlot->format('H:i'),
                 'address' => $request->query('address'),
                 'qty' => $qty,
                 'fulfillment' => $request->query('fulfillment'),
@@ -147,9 +149,17 @@ class BookingController extends Controller
      */
     public function store(Request $request): SymfonyResponse
     {
+        $serviceForRule = Service::with('artisanProfile')->find($request->input('service_id'));
+        $isPhysicalStore = (bool) ($serviceForRule?->artisanProfile?->isPhysicalStore());
+
         $validated = $request->validate([
             'service_id' => 'required|exists:services,id',
-            'scheduled_start_at' => 'required|date|after:now',
+            'scheduled_start_at' => [
+                Rule::requiredIf(! $isPhysicalStore),
+                'nullable',
+                'date',
+                'after:now',
+            ],
             'scheduled_end_at' => 'nullable|date|after:scheduled_start_at',
             'fulfillment_type' => 'nullable|in:HOME_VISIT,PICKUP,DELIVERY',
             'quantity' => 'nullable|integer|min:1|max:50',

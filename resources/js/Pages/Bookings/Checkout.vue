@@ -97,6 +97,21 @@ const form = useForm({
     currency: props.pricing?.currency || 'EUR',
 });
 
+const editingSchedule = ref(!form.scheduled_start_at);
+
+const formattedScheduleLabel = computed(() => {
+    if (!form.scheduled_start_at) return '';
+    const parsed = new Date(form.scheduled_start_at);
+    if (Number.isNaN(parsed.getTime())) return form.scheduled_start_at;
+    return parsed.toLocaleString(undefined, {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+});
+
 watch(
     () => [props.enabledGateways, props.activeGateway, props.pricing?.currency],
     ([gateways, activeGw, nextCurrency]) => {
@@ -196,12 +211,12 @@ const formatAmount = (val) => {
                 <div class="lg:col-span-7 p-8 rounded-3xl glass-panel border border-white/10 space-y-6">
                     <div class="flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-xs font-bold text-emerald-400 w-max">
                         <Lock class="w-3.5 h-3.5" />
-                        <span>{{ t('chk_secure_badge', { gateway: form.gateway }) }}</span>
+                        <span>{{ t('chk_protected_badge') }}</span>
                     </div>
 
                     <div>
                         <h1 class="text-2xl font-extrabold text-white font-display">
-                            {{ t('chk_heading') }}
+                            {{ artisan.is_physical_store ? t('chk_heading_order') : t('chk_heading_booking') }}
                         </h1>
                         <p class="text-xs text-slate-300 mt-1">
                             {{ t('chk_with_prefix') }} <strong>{{ artisan.business_name }}</strong> {{ t('chk_in_city') }} {{ artisan.city }}
@@ -216,23 +231,45 @@ const formatAmount = (val) => {
                     </div>
 
                     <form @submit.prevent="submitBooking" class="space-y-5">
-                        <!-- Date & Time -->
-                        <div>
-                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                                {{ t('chk_date_label') }}
-                            </label>
-                            <input 
-                                v-model="form.scheduled_start_at" 
-                                type="datetime-local" 
-                                required
-                                class="w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white text-sm focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500 [color-scheme:dark]"
-                            />
-                            <p v-if="form.errors.scheduled_start_at || scheduleWarning" class="text-xs font-semibold text-rose-400 mt-1.5">
-                                {{ form.errors.scheduled_start_at || scheduleWarning }}
-                            </p>
-                            <p class="text-[11px] text-slate-400 mt-1">
-                                {{ t('chk_duration_hint', { duration: service.duration }) }}
-                            </p>
+                        <!-- Date & Time (Compact summary when pre-filled; expandable on click) -->
+                        <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/10">
+                            <div class="flex items-center justify-between gap-3">
+                                <label class="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                                    <Calendar class="w-3.5 h-3.5 text-brand-orange-400" />
+                                    <span>{{ artisan.is_physical_store ? t('chk_order_timing_label') : t('chk_date_label') }}</span>
+                                </label>
+                                <button
+                                    v-if="form.scheduled_start_at && !form.errors.scheduled_start_at && !scheduleWarning"
+                                    type="button"
+                                    @click="editingSchedule = !editingSchedule"
+                                    class="text-xs font-bold text-brand-teal-300 hover:text-brand-teal-200 transition-colors"
+                                >
+                                    {{ editingSchedule ? t('done') : t('chk_change_time') }}
+                                </button>
+                            </div>
+
+                            <div
+                                v-if="!editingSchedule && form.scheduled_start_at && !form.errors.scheduled_start_at && !scheduleWarning"
+                                class="mt-2 flex items-center justify-between gap-2 text-sm font-semibold text-white"
+                            >
+                                <span>{{ formattedScheduleLabel }}</span>
+                                <span class="text-[11px] font-normal text-slate-400">{{ service.duration }}</span>
+                            </div>
+
+                            <div v-else class="mt-3">
+                                <input 
+                                    v-model="form.scheduled_start_at" 
+                                    type="datetime-local" 
+                                    :required="!artisan.is_physical_store"
+                                    class="w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white text-sm focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500 [color-scheme:dark]"
+                                />
+                                <p v-if="form.errors.scheduled_start_at || scheduleWarning" class="text-xs font-semibold text-rose-400 mt-1.5">
+                                    {{ form.errors.scheduled_start_at || scheduleWarning }}
+                                </p>
+                                <p class="text-[11px] text-slate-400 mt-1">
+                                    {{ t('chk_duration_hint', { duration: service.duration }) }}
+                                </p>
+                            </div>
                         </div>
 
                         <!-- Fulfillment & Quantity for Physical Stores / Fixed Items -->
@@ -389,7 +426,7 @@ const formatAmount = (val) => {
                             :disabled="form.processing || Boolean(scheduleWarning) || enabledGateways.length === 0"
                             class="w-full py-4 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 via-orange-500 to-amber-500 hover:from-brand-orange-600 transition-all shadow-xl shadow-brand-orange-500/25 flex items-center justify-center gap-2 disabled:opacity-50"
                         >
-                            <span v-if="!form.processing">{{ t('chk_submit_btn', { gateway: form.gateway, amount: formatExact(livePricing.total, livePricing.currency) }) }}</span>
+                            <span v-if="!form.processing">{{ t('chk_submit_clean', { amount: formatExact(livePricing.total, livePricing.currency) }) }}</span>
                             <span v-else>{{ t('chk_submitting') }}</span>
                             <ArrowRight class="w-4 h-4" />
                         </button>

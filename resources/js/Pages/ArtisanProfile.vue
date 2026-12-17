@@ -21,7 +21,8 @@ import {
     ArrowLeft,
     Check,
     Crown,
-    Store
+    Store,
+    X
 } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -74,6 +75,7 @@ tomorrow.setDate(tomorrow.getDate() + 1);
 const selectedDate = ref(tomorrow.toISOString().split('T')[0]);
 const minDate = today.toISOString().split('T')[0];
 const selectedTime = ref('10:00');
+const showStoreCustomTime = ref(false);
 const bookingAddress = ref('');
 const bookingQty = ref(1);
 const bookingFulfillment = ref(props.artisan.is_physical_store ? (props.artisan.offers_pickup ? 'PICKUP' : 'DELIVERY') : 'HOME_VISIT');
@@ -192,6 +194,7 @@ const modalPricing = computed(() => {
 const openBooking = (service) => {
     if (isOwnStorefront.value) return;
     selectedService.value = service;
+    showStoreCustomTime.value = false;
     bookingModalOpen.value = true;
     bookingStep.value = 1;
 };
@@ -593,113 +596,188 @@ const isOwnStorefront = computed(() => Boolean(page.props.auth?.user?.id && page
             <div class="relative w-full max-w-lg rounded-3xl bg-[#0B1117] border border-white/10 shadow-2xl p-6 sm:p-8 z-10">
                 <div v-if="bookingStep === 1">
                     <div class="flex items-center justify-between mb-4">
-                        <span class="text-xs uppercase font-bold text-brand-orange-400">{{ t('ap_modal_eyebrow') }}</span>
-                        <span class="text-xs text-slate-400">{{ t('ap_modal_step', { current: 1, total: 2 }) }}</span>
+                        <span class="text-xs uppercase font-bold text-brand-orange-400">
+                            {{ artisan.is_physical_store ? t('ap_modal_store_eyebrow') : t('ap_modal_eyebrow') }}
+                        </span>
+                        <button
+                            type="button"
+                            @click="bookingModalOpen = false"
+                            :aria-label="t('ap_modal_close')"
+                            class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.06] transition-colors"
+                        >
+                            <X class="w-4 h-4" />
+                        </button>
                     </div>
 
                     <h3 class="text-xl font-bold text-white font-display mb-1">
-                        {{ t('ap_modal_book_title', { title: selectedService?.title || '' }) }}
+                        {{ artisan.is_physical_store ? t('ap_modal_order_title', { title: selectedService?.title || '' }) : t('ap_modal_book_title', { title: selectedService?.title || '' }) }}
                     </h3>
                     <p class="text-xs text-slate-400 mb-6">{{ t('ap_modal_with_city', { name: artisan.business_name, city: artisan.city }) }}</p>
 
                     <div class="space-y-4">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">{{ t('ap_modal_select_date') }}</label>
-                            <input 
-                                v-model="selectedDate"
-                                type="date" 
-                                :min="minDate"
-                                class="w-full py-2.5 px-4 rounded-xl bg-white/[0.05] border border-white/10 text-white text-sm focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500 [color-scheme:dark]" 
-                            />
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">{{ t('ap_modal_select_time') }}</label>
-                            <div
-                                v-if="selectedDayWindow?.unavailable"
-                                class="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs font-semibold text-rose-300"
-                            >
-                                {{ selectedDayWindow.reason }}
+                        <!-- Store mode: Fulfillment + Quantity + Location first -->
+                        <template v-if="artisan.is_physical_store">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">{{ t('chk_fulfillment_label') }}</label>
+                                    <div class="flex gap-2">
+                                        <button
+                                            v-if="artisan.offers_pickup"
+                                            type="button"
+                                            @click="bookingFulfillment = 'PICKUP'"
+                                            :class="['flex-1 py-2 px-2.5 rounded-xl text-xs font-bold border', bookingFulfillment === 'PICKUP' ? 'bg-brand-orange-500 border-brand-orange-500 text-white' : 'bg-white/[0.04] border-white/10 text-slate-300']"
+                                        >
+                                            {{ t('chk_fulfillment_pickup') }}
+                                        </button>
+                                        <button
+                                            v-if="artisan.offers_delivery"
+                                            type="button"
+                                            @click="bookingFulfillment = 'DELIVERY'"
+                                            :class="['flex-1 py-2 px-2.5 rounded-xl text-xs font-bold border', bookingFulfillment === 'DELIVERY' ? 'bg-brand-orange-500 border-brand-orange-500 text-white' : 'bg-white/[0.04] border-white/10 text-slate-300']"
+                                        >
+                                            {{ t('chk_fulfillment_delivery') }}
+                                        </button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">{{ t('chk_quantity_label') }}</label>
+                                    <div class="flex items-center justify-between p-1 rounded-xl bg-white/[0.05] border border-white/10">
+                                        <button type="button" @click="bookingQty = Math.max(1, bookingQty - 1)" class="w-8 h-7 rounded-lg bg-white/[0.06] text-white font-bold">-</button>
+                                        <span class="text-sm font-bold text-white">{{ bookingQty }}</span>
+                                        <button type="button" @click="bookingQty = Math.min(50, bookingQty + 1)" class="w-8 h-7 rounded-lg bg-white/[0.06] text-white font-bold">+</button>
+                                    </div>
+                                </div>
                             </div>
-                            <template v-else>
-                                <div class="relative mb-2.5">
+
+                            <div v-if="bookingFulfillment === 'PICKUP'" class="p-3 rounded-xl bg-brand-teal-900/15 border border-brand-teal-500/30 text-xs text-slate-200">
+                                <span class="font-bold text-brand-teal-300 block mb-0.5">{{ t('chk_pickup_location_title') }}</span>
+                                <span>{{ [artisan.address_line, artisan.city, artisan.country].filter(Boolean).join(', ') }}</span>
+                            </div>
+
+                            <div v-else>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1.5">{{ t('chk_delivery_address_label') }}</label>
+                                <textarea 
+                                    v-model="bookingAddress"
+                                    rows="2" 
+                                    :placeholder="t('ap_modal_address_placeholder')" 
+                                    class="w-full py-2.5 px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-white text-sm placeholder-slate-400 focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500"
+                                ></textarea>
+                            </div>
+
+                            <div class="p-3.5 rounded-2xl bg-white/[0.03] border border-white/10 space-y-3">
+                                <div class="flex items-center justify-between gap-2">
+                                    <label class="text-xs font-semibold text-slate-300">{{ t('ap_modal_preferred_day') }}</label>
+                                    <button
+                                        type="button"
+                                        @click="showStoreCustomTime = !showStoreCustomTime"
+                                        class="text-[11px] font-semibold text-brand-teal-300 hover:text-brand-teal-200"
+                                    >
+                                        {{ showStoreCustomTime ? t('ap_modal_hide_time') : t('ap_modal_pick_time_optional') }}
+                                    </button>
+                                </div>
+                                <input 
+                                    v-model="selectedDate"
+                                    type="date" 
+                                    :min="minDate"
+                                    class="w-full py-2.5 px-4 rounded-xl bg-white/[0.05] border border-white/10 text-white text-sm focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500 [color-scheme:dark]" 
+                                />
+                                <div
+                                    v-if="selectedDayWindow?.unavailable"
+                                    class="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs font-semibold text-rose-300"
+                                >
+                                    {{ selectedDayWindow.reason }}
+                                </div>
+                                <div v-else-if="showStoreCustomTime" class="space-y-2.5 pt-1">
                                     <input 
                                         v-model="selectedTime"
                                         type="time" 
                                         :min="selectedDayWindow?.start_time || undefined"
                                         :max="selectedDayWindow?.end_time || undefined"
-                                        required
                                         class="w-full py-2.5 px-4 rounded-xl bg-white/[0.05] border border-white/10 text-white text-sm focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500 [color-scheme:dark]" 
                                     />
-                                </div>
-                                <p v-if="selectedDayWindow?.start_time && selectedDayWindow?.end_time" class="text-[11px] text-slate-400 mb-2">
-                                    {{ t('chk_working_hours_hint', { start: selectedDayWindow.start_time, end: selectedDayWindow.end_time }) }}
-                                </p>
-                                <div class="grid grid-cols-3 gap-2">
-                                    <button 
-                                        v-for="slot in quickTimeSlots"
-                                        :key="slot.value"
-                                        type="button" 
-                                        @click="selectTimeSlot(slot.value)"
-                                        :class="[
-                                            'py-2 px-2 rounded-xl text-xs font-bold transition-all border',
-                                            selectedTime === slot.value
-                                                ? 'bg-brand-orange-500 border-brand-orange-500 text-white shadow-lg shadow-brand-orange-500/30 ring-2 ring-brand-orange-500/30'
-                                                : 'bg-white/[0.05] border-white/5 text-slate-300 hover:text-white hover:bg-white/[0.09]'
-                                        ]"
-                                    >
-                                        {{ slot.label }}
-                                    </button>
-                                </div>
-                            </template>
-                        </div>
-
-                        <div v-if="artisan.is_physical_store" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-300 mb-1.5">{{ t('chk_fulfillment_label') }}</label>
-                                <div class="flex gap-2">
-                                    <button
-                                        v-if="artisan.offers_pickup"
-                                        type="button"
-                                        @click="bookingFulfillment = 'PICKUP'"
-                                        :class="['flex-1 py-2 px-2.5 rounded-xl text-xs font-bold border', bookingFulfillment === 'PICKUP' ? 'bg-brand-orange-500 border-brand-orange-500 text-white' : 'bg-white/[0.04] border-white/10 text-slate-300']"
-                                    >
-                                        {{ t('chk_fulfillment_pickup') }}
-                                    </button>
-                                    <button
-                                        v-if="artisan.offers_delivery"
-                                        type="button"
-                                        @click="bookingFulfillment = 'DELIVERY'"
-                                        :class="['flex-1 py-2 px-2.5 rounded-xl text-xs font-bold border', bookingFulfillment === 'DELIVERY' ? 'bg-brand-orange-500 border-brand-orange-500 text-white' : 'bg-white/[0.04] border-white/10 text-slate-300']"
-                                    >
-                                        {{ t('chk_fulfillment_delivery') }}
-                                    </button>
+                                    <div class="grid grid-cols-3 gap-2">
+                                        <button 
+                                            v-for="slot in quickTimeSlots"
+                                            :key="slot.value"
+                                            type="button" 
+                                            @click="selectTimeSlot(slot.value)"
+                                            :class="[
+                                                'py-2 px-2 rounded-xl text-xs font-bold transition-all border',
+                                                selectedTime === slot.value
+                                                    ? 'bg-brand-orange-500 border-brand-orange-500 text-white shadow-lg shadow-brand-orange-500/30 ring-2 ring-brand-orange-500/30'
+                                                    : 'bg-white/[0.05] border-white/5 text-slate-300 hover:text-white hover:bg-white/[0.09]'
+                                            ]"
+                                        >
+                                            {{ slot.label }}
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
+                        </template>
+
+                        <!-- Regular Service mode: Date + Time + Location -->
+                        <template v-else>
                             <div>
-                                <label class="block text-xs font-semibold text-slate-300 mb-1.5">{{ t('chk_quantity_label') }}</label>
-                                <div class="flex items-center justify-between p-1 rounded-xl bg-white/[0.05] border border-white/10">
-                                    <button type="button" @click="bookingQty = Math.max(1, bookingQty - 1)" class="w-8 h-7 rounded-lg bg-white/[0.06] text-white font-bold">-</button>
-                                    <span class="text-sm font-bold text-white">{{ bookingQty }}</span>
-                                    <button type="button" @click="bookingQty = Math.min(50, bookingQty + 1)" class="w-8 h-7 rounded-lg bg-white/[0.06] text-white font-bold">+</button>
-                                </div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1.5">{{ t('ap_modal_select_date') }}</label>
+                                <input 
+                                    v-model="selectedDate"
+                                    type="date" 
+                                    :min="minDate"
+                                    class="w-full py-2.5 px-4 rounded-xl bg-white/[0.05] border border-white/10 text-white text-sm focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500 [color-scheme:dark]" 
+                                />
                             </div>
-                        </div>
 
-                        <div v-if="bookingFulfillment === 'PICKUP' && artisan.is_physical_store" class="p-3 rounded-xl bg-brand-teal-900/15 border border-brand-teal-500/30 text-xs text-slate-200">
-                            <span class="font-bold text-brand-teal-300 block mb-0.5">{{ t('chk_pickup_location_title') }}</span>
-                            <span>{{ [artisan.address_line, artisan.city, artisan.country].filter(Boolean).join(', ') }}</span>
-                        </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1.5">{{ t('ap_modal_select_time') }}</label>
+                                <div
+                                    v-if="selectedDayWindow?.unavailable"
+                                    class="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs font-semibold text-rose-300"
+                                >
+                                    {{ selectedDayWindow.reason }}
+                                </div>
+                                <template v-else>
+                                    <div class="relative mb-2.5">
+                                        <input 
+                                            v-model="selectedTime"
+                                            type="time" 
+                                            :min="selectedDayWindow?.start_time || undefined"
+                                            :max="selectedDayWindow?.end_time || undefined"
+                                            required
+                                            class="w-full py-2.5 px-4 rounded-xl bg-white/[0.05] border border-white/10 text-white text-sm focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500 [color-scheme:dark]" 
+                                        />
+                                    </div>
+                                    <p v-if="selectedDayWindow?.start_time && selectedDayWindow?.end_time" class="text-[11px] text-slate-400 mb-2">
+                                        {{ t('chk_working_hours_hint', { start: selectedDayWindow.start_time, end: selectedDayWindow.end_time }) }}
+                                    </p>
+                                    <div class="grid grid-cols-3 gap-2">
+                                        <button 
+                                            v-for="slot in quickTimeSlots"
+                                            :key="slot.value"
+                                            type="button" 
+                                            @click="selectTimeSlot(slot.value)"
+                                            :class="[
+                                                'py-2 px-2 rounded-xl text-xs font-bold transition-all border',
+                                                selectedTime === slot.value
+                                                    ? 'bg-brand-orange-500 border-brand-orange-500 text-white shadow-lg shadow-brand-orange-500/30 ring-2 ring-brand-orange-500/30'
+                                                    : 'bg-white/[0.05] border-white/5 text-slate-300 hover:text-white hover:bg-white/[0.09]'
+                                            ]"
+                                        >
+                                            {{ slot.label }}
+                                        </button>
+                                    </div>
+                                </template>
+                            </div>
 
-                        <div v-else>
-                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">{{ bookingFulfillment === 'DELIVERY' ? t('chk_delivery_address_label') : t('ap_modal_address_label') }}</label>
-                            <textarea 
-                                v-model="bookingAddress"
-                                rows="2" 
-                                :placeholder="t('ap_modal_address_placeholder')" 
-                                class="w-full py-2.5 px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-white text-sm placeholder-slate-400 focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500"
-                            ></textarea>
-                        </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1.5">{{ t('ap_modal_address_label') }}</label>
+                                <textarea 
+                                    v-model="bookingAddress"
+                                    rows="2" 
+                                    :placeholder="t('ap_modal_address_placeholder')" 
+                                    class="w-full py-2.5 px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-white text-sm placeholder-slate-400 focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500"
+                                ></textarea>
+                            </div>
+                        </template>
 
                         <div class="p-4 rounded-2xl bg-[#111A22] border border-white/10 space-y-1.5 text-xs">
                             <div class="flex justify-between text-slate-400">

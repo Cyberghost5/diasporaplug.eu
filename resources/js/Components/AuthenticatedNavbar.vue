@@ -118,7 +118,7 @@ const dashboardHref = computed(() => {
                                 ]"
                             >
                                 <ClipboardList class="w-3.5 h-3.5 text-brand-teal-400 shrink-0" />
-                                <span>{{ t('orders') }}</span>
+                                <span>{{ t('nav_customer_orders') }}</span>
                             </Link>
 
                             <Link
@@ -131,7 +131,7 @@ const dashboardHref = computed(() => {
                                 ]"
                             >
                                 <CalendarCheck class="w-3.5 h-3.5 text-brand-orange-400 shrink-0" />
-                                <span>{{ t('bookings') }}</span>
+                                <span>{{ user.role === 'ARTISAN' ? t('nav_my_purchases') : t('bookings') }}</span>
                             </Link>
 
                             <Link
@@ -278,14 +278,14 @@ const dashboardHref = computed(() => {
                     @click="showingNavigationDropdown = false"
                     class="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-200 hover:bg-white/[0.05]"
                 >
-                    {{ t('orders') }}
+                    {{ t('nav_customer_orders') }}
                 </Link>
                 <Link
                     :href="route('bookings.index')"
                     @click="showingNavigationDropdown = false"
                     class="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-200 hover:bg-white/[0.05]"
                 >
-                    {{ t('bookings') }}
+                    {{ user.role === 'ARTISAN' ? t('nav_my_purchases') : t('bookings') }}
                 </Link>
                 <Link
                     :href="route('messages.index')"
