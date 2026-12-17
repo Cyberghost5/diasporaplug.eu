@@ -331,8 +331,14 @@ class AuthAndOnboardingTest extends TestCase
         $this->assertSame('acct_1TestConnectAccount', $profile->fresh()->stripe_connect_id);
     }
 
-    public function test_unapproved_artisan_cannot_access_studio_modules_before_kyc_approval(): void
+    public function test_unapproved_artisan_can_prepare_services_and_schedule_while_earnings_remain_locked(): void
     {
+        $category = Category::create([
+            'name' => 'Barbers',
+            'slug' => 'barbers-prep-test',
+            'starting_price' => 25,
+        ]);
+
         $artisanUser = User::create([
             'name' => 'Pending Artisan',
             'email' => 'pending.kyc@example.com',
@@ -342,16 +348,42 @@ class AuthAndOnboardingTest extends TestCase
             'email_verified_at' => now(),
         ]);
 
-        ArtisanProfile::create([
+        $profile = ArtisanProfile::create([
             'user_id' => $artisanUser->id,
             'business_name' => 'Pending Artisan Studio',
             'slug' => 'pending-artisan-studio',
             'city' => 'Paris',
-            'kyc_status' => 'PENDING',
+            'kyc_status' => 'NOT_SUBMITTED',
         ]);
 
-        $this->actingAs($artisanUser)->get('/artisan/services')->assertRedirect(route('artisan.dashboard'));
-        $this->actingAs($artisanUser)->get('/artisan/schedule')->assertRedirect(route('artisan.dashboard'));
+        $this->actingAs($artisanUser)->get('/artisan/dashboard')->assertStatus(200);
+        $this->actingAs($artisanUser)->get('/artisan/services')->assertStatus(200);
+        $this->actingAs($artisanUser)->post('/artisan/services', [
+            'category_id' => $category->id,
+            'title' => 'Pre-KYC Taper Cut',
+            'pricing_type' => 'FIXED',
+            'price_amount' => 30,
+            'duration_minutes' => 45,
+        ])->assertRedirect();
+
+        $this->actingAs($artisanUser)->get('/artisan/schedule')->assertStatus(200);
+        $this->actingAs($artisanUser)->post('/artisan/schedule', [
+            'mode' => 'weekly',
+            'day_of_week' => 2,
+            'start_time' => '10:00',
+            'end_time' => '17:00',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('services', [
+            'artisan_profile_id' => $profile->id,
+            'title' => 'Pre-KYC Taper Cut',
+        ]);
+        $this->assertDatabaseHas('availability_schedules', [
+            'artisan_profile_id' => $profile->id,
+            'day_of_week' => 2,
+        ]);
+
+        // Payouts & bank earnings remain gated until KYC approval
         $this->actingAs($artisanUser)->get('/artisan/earnings')->assertRedirect(route('artisan.dashboard'));
     }
 

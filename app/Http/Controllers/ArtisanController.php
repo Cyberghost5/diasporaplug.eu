@@ -84,7 +84,11 @@ class ArtisanController extends Controller
         $profile = $user->artisanProfile ?? ArtisanProfile::create([
             'user_id' => $user->id,
             'business_name' => $user->name . ' Services',
+            'slug' => \Illuminate\Support\Str::slug($user->name . '-services') . '-' . \Illuminate\Support\Str::random(5),
             'city' => 'Paris',
+            'country' => 'France',
+            'country_code' => 'FR',
+            'currency' => 'EUR',
             'kyc_status' => 'NOT_SUBMITTED',
             'is_active' => false,
         ]);
@@ -409,11 +413,17 @@ class ArtisanController extends Controller
             return redirect()->route('dashboard');
         }
 
-        $profile = $user->artisanProfile;
-
-        if (!$profile || $profile->kyc_status === 'NOT_SUBMITTED') {
-            return redirect()->route('artisan.onboarding');
-        }
+        $profile = $user->artisanProfile ?? ArtisanProfile::create([
+            'user_id' => $user->id,
+            'business_name' => $user->name . ' Services',
+            'slug' => \Illuminate\Support\Str::slug($user->name . '-services') . '-' . \Illuminate\Support\Str::random(5),
+            'city' => 'Paris',
+            'country' => 'France',
+            'country_code' => 'FR',
+            'currency' => 'EUR',
+            'kyc_status' => 'NOT_SUBMITTED',
+            'is_active' => false,
+        ]);
 
         $pendingBookingsCount = Booking::where('artisan_profile_id', $profile->id)
             ->where('status', 'PENDING_ACCEPTANCE')
@@ -465,6 +475,8 @@ class ArtisanController extends Controller
             'pendingBookingsCount' => $pendingBookingsCount,
             'escrowPendingAmount' => $escrowPending,
             'availableBalance' => $availableBalance,
+            'servicesCount' => $profile->services()->count(),
+            'scheduleCount' => $profile->availabilitySchedules()->count(),
         ]);
     }
 
@@ -904,11 +916,6 @@ class ArtisanController extends Controller
         }
 
         $profile = $user->artisanProfile;
-        if (! $profile->isApproved()) {
-            return redirect()->route('artisan.dashboard')->withErrors([
-                'kyc' => __('KYC verification approval is required before managing services.'),
-            ]);
-        }
 
         $services = $profile->services()
             ->with('category')
@@ -960,7 +967,7 @@ class ArtisanController extends Controller
     {
         $user = Auth::user();
         $profile = $user?->artisanProfile;
-        if (! $user?->isArtisan() || ! $profile || ! $profile->isApproved()) {
+        if (! $user?->isArtisan() || ! $profile) {
             return redirect()->route('artisan.dashboard');
         }
 
@@ -998,7 +1005,7 @@ class ArtisanController extends Controller
     {
         $user = Auth::user();
         $profile = $user?->artisanProfile;
-        if (! $user?->isArtisan() || ! $profile || ! $profile->isApproved()) {
+        if (! $user?->isArtisan() || ! $profile) {
             return redirect()->route('artisan.dashboard');
         }
 
@@ -1150,11 +1157,6 @@ class ArtisanController extends Controller
         }
 
         $profile = $user->artisanProfile;
-        if (! $profile->isApproved()) {
-            return redirect()->route('artisan.dashboard')->withErrors([
-                'kyc' => __('KYC verification approval is required before managing your availability schedule.'),
-            ]);
-        }
 
         $schedules = $profile->availabilitySchedules()
             ->orderBy('day_of_week')
@@ -1182,12 +1184,6 @@ class ArtisanController extends Controller
         $profile = Auth::user()->artisanProfile;
         if (! $profile) {
             return redirect()->route('dashboard');
-        }
-
-        if (! $profile->isApproved()) {
-            return redirect()->route('artisan.dashboard')->withErrors([
-                'kyc' => __('KYC verification approval is required before managing your availability schedule.'),
-            ]);
         }
 
         $validated = $request->validate([

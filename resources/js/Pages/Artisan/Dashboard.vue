@@ -59,9 +59,18 @@ const props = defineProps({
         type: Number,
         default: 0,
     },
+    servicesCount: {
+        type: Number,
+        default: 0,
+    },
+    scheduleCount: {
+        type: Number,
+        default: 0,
+    },
 });
 
 const isKycActive = computed(() => props.profile?.kyc_status === 'APPROVED');
+const isIdSubmitted = computed(() => ['PENDING', 'PENDING_REVIEW', 'APPROVED'].includes(props.profile?.kyc_status));
 </script>
 
 <template>
@@ -125,7 +134,94 @@ const isKycActive = computed(() => props.profile?.kyc_status === 'APPROVED');
         </template>
 
         <div class="py-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
-            <!-- KYC Status Alert Banner -->
+            <!-- Friendly Setup Checklist (until ID verified & storefront live) -->
+            <div
+                v-if="!isKycActive"
+                class="p-6 rounded-3xl glass-panel border border-brand-teal-500/30 bg-brand-teal-900/10 mb-8"
+            >
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h3 class="font-bold text-base text-white font-display">{{ t('art_checklist_title') }}</h3>
+                        <p class="text-xs text-slate-300 mt-0.5">{{ t('art_checklist_subtitle') }}</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <!-- Step 1: ID Check -->
+                    <Link
+                        :href="route('artisan.onboarding')"
+                        class="p-4 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition-colors flex items-center justify-between gap-3"
+                    >
+                        <div class="min-w-0">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-brand-teal-300 block">{{ t('onb_step_1') }}</span>
+                            <span class="text-xs font-bold text-white block truncate">{{ t('art_step1_title') }}</span>
+                        </div>
+                        <span
+                            v-if="isIdSubmitted"
+                            class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-bold"
+                        >
+                            <CheckCircle2 class="w-3.5 h-3.5" />
+                            <span>{{ isKycActive ? t('art_step_done') : t('art_kyc_status_pending') }}</span>
+                        </span>
+                        <span
+                            v-else
+                            class="shrink-0 px-2.5 py-1 rounded-full bg-brand-teal-500 text-white text-[11px] font-bold"
+                        >
+                            {{ t('art_step1_cta') }}
+                        </span>
+                    </Link>
+
+                    <!-- Step 2: Services -->
+                    <Link
+                        :href="route('artisan.services')"
+                        class="p-4 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition-colors flex items-center justify-between gap-3"
+                    >
+                        <div class="min-w-0">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-brand-teal-300 block">{{ t('onb_step_2') }}</span>
+                            <span class="text-xs font-bold text-white block truncate">{{ t('art_step2_title') }}</span>
+                        </div>
+                        <span
+                            v-if="servicesCount > 0"
+                            class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-bold"
+                        >
+                            <CheckCircle2 class="w-3.5 h-3.5" />
+                            <span>{{ t('art_step_done') }} ({{ servicesCount }})</span>
+                        </span>
+                        <span
+                            v-else
+                            class="shrink-0 px-2.5 py-1 rounded-full bg-white/10 text-white text-[11px] font-bold"
+                        >
+                            {{ t('art_step2_cta') }}
+                        </span>
+                    </Link>
+
+                    <!-- Step 3: Schedule -->
+                    <Link
+                        :href="route('artisan.schedule')"
+                        class="p-4 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition-colors flex items-center justify-between gap-3"
+                    >
+                        <div class="min-w-0">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-brand-teal-300 block">{{ t('onb_step_3') }}</span>
+                            <span class="text-xs font-bold text-white block truncate">{{ t('art_step3_title') }}</span>
+                        </div>
+                        <span
+                            v-if="scheduleCount > 0"
+                            class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-bold"
+                        >
+                            <CheckCircle2 class="w-3.5 h-3.5" />
+                            <span>{{ t('art_step_done') }}</span>
+                        </span>
+                        <span
+                            v-else
+                            class="shrink-0 px-2.5 py-1 rounded-full bg-white/10 text-white text-[11px] font-bold"
+                        >
+                            {{ t('art_step3_cta') }}
+                        </span>
+                    </Link>
+                </div>
+            </div>
+
+            <!-- ID Verification / Visibility Status Alert Banners -->
             <div 
                 v-if="profile.kyc_status === 'PENDING'" 
                 class="p-5 rounded-3xl bg-amber-500/15 border border-amber-500/30 text-amber-200 mb-8 flex items-start gap-4 shadow-xl shadow-amber-500/5"
@@ -137,6 +233,20 @@ const isKycActive = computed(() => props.profile?.kyc_status === 'APPROVED');
                     <h3 class="font-bold text-sm text-white">{{ t('art_kyc_pending_title') }}</h3>
                     <p class="text-xs text-amber-200/80 mt-1 leading-relaxed">
                         {{ t('art_kyc_pending_desc') }}
+                    </p>
+                </div>
+            </div>
+            <div
+                v-else-if="isKycActive && !profile.is_active"
+                class="p-5 rounded-3xl bg-brand-teal-900/20 border border-brand-teal-500/30 text-slate-200 mb-8 flex items-start gap-4"
+            >
+                <div class="p-2 rounded-xl bg-brand-teal-500/20 text-brand-teal-300 flex-shrink-0">
+                    <ShieldCheck class="w-5 h-5" />
+                </div>
+                <div>
+                    <h3 class="font-bold text-sm text-white">{{ t('art_dir_hidden_title') }}</h3>
+                    <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                        {{ t('art_dir_hidden_desc') }}
                     </p>
                 </div>
             </div>
@@ -229,14 +339,10 @@ const isKycActive = computed(() => props.profile?.kyc_status === 'APPROVED');
                         <ArrowRight class="w-4 h-4 transform group-hover:translate-x-1 transition-transform" />
                     </div>
                 </Link>
-                <!-- Action 1: Manage Services -->
-                <component
-                    :is="isKycActive ? Link : 'div'"
-                    :href="isKycActive ? route('artisan.services') : undefined"
-                    :class="[
-                        'p-8 rounded-3xl glass-panel border border-white/10 flex flex-col justify-between transition-all',
-                        isKycActive ? 'group hover:border-brand-teal-500/40 cursor-pointer' : 'opacity-60 cursor-not-allowed select-none'
-                    ]"
+                <!-- Action 1: Manage Services (Always Unlocked for Setup) -->
+                <Link
+                    :href="route('artisan.services')"
+                    class="p-8 rounded-3xl glass-panel border border-white/10 flex flex-col justify-between transition-all group hover:border-brand-teal-500/40 cursor-pointer"
                 >
                     <div>
                         <div class="w-12 h-12 rounded-2xl bg-brand-teal-600/20 text-brand-cyan flex items-center justify-center mb-4">
@@ -247,24 +353,16 @@ const isKycActive = computed(() => props.profile?.kyc_status === 'APPROVED');
                             {{ t('art_mod_services_desc') }}
                         </p>
                     </div>
-                    <div
-                        class="mt-6 pt-4 border-t border-white/[0.08] flex items-center justify-between text-xs font-bold"
-                        :class="isKycActive ? 'text-brand-teal-300 group-hover:text-white transition-colors' : 'text-slate-400'"
-                    >
-                        <span>{{ isKycActive ? t('art_mod_services_cta') : t('art_kyc_locked') }}</span>
-                        <ArrowRight v-if="isKycActive" class="w-4 h-4 transform group-hover:translate-x-1 transition-transform" />
-                        <Lock v-else class="w-4 h-4 text-amber-400" />
+                    <div class="mt-6 pt-4 border-t border-white/[0.08] flex items-center justify-between text-xs font-bold text-brand-teal-300 group-hover:text-white transition-colors">
+                        <span>{{ t('art_mod_services_cta') }}</span>
+                        <ArrowRight class="w-4 h-4 transform group-hover:translate-x-1 transition-transform" />
                     </div>
-                </component>
+                </Link>
 
-                <!-- Action 2: Availability Calendar -->
-                <component
-                    :is="isKycActive ? Link : 'div'"
-                    :href="isKycActive ? route('artisan.schedule') : undefined"
-                    :class="[
-                        'p-8 rounded-3xl glass-panel border border-white/10 flex flex-col justify-between transition-all',
-                        isKycActive ? 'group hover:border-brand-orange-500/40 cursor-pointer' : 'opacity-60 cursor-not-allowed select-none'
-                    ]"
+                <!-- Action 2: Availability Calendar (Always Unlocked for Setup) -->
+                <Link
+                    :href="route('artisan.schedule')"
+                    class="p-8 rounded-3xl glass-panel border border-white/10 flex flex-col justify-between transition-all group hover:border-brand-orange-500/40 cursor-pointer"
                 >
                     <div>
                         <div class="w-12 h-12 rounded-2xl bg-brand-orange-500/20 text-brand-orange-400 flex items-center justify-center mb-4">
@@ -275,15 +373,11 @@ const isKycActive = computed(() => props.profile?.kyc_status === 'APPROVED');
                             {{ t('art_mod_schedule_desc') }}
                         </p>
                     </div>
-                    <div
-                        class="mt-6 pt-4 border-t border-white/[0.08] flex items-center justify-between text-xs font-bold"
-                        :class="isKycActive ? 'text-brand-orange-400 group-hover:text-white transition-colors' : 'text-slate-400'"
-                    >
-                        <span>{{ isKycActive ? t('art_mod_schedule_cta') : t('art_kyc_locked') }}</span>
-                        <ArrowRight v-if="isKycActive" class="w-4 h-4 transform group-hover:translate-x-1 transition-transform" />
-                        <Lock v-else class="w-4 h-4 text-amber-400" />
+                    <div class="mt-6 pt-4 border-t border-white/[0.08] flex items-center justify-between text-xs font-bold text-brand-orange-400 group-hover:text-white transition-colors">
+                        <span>{{ t('art_mod_schedule_cta') }}</span>
+                        <ArrowRight class="w-4 h-4 transform group-hover:translate-x-1 transition-transform" />
                     </div>
-                </component>
+                </Link>
 
                 <!-- Action 3: Stripe Connect Payouts -->
                 <component
