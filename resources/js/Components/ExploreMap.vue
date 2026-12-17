@@ -55,7 +55,14 @@ const buildPinIcon = (artisan, isSelected) => {
         ? 'ring-4 ring-white/80 scale-110 shadow-2xl'
         : 'shadow-lg hover:scale-105';
 
-    const label = escapeHtml(formatFromEur(artisan.hourly_rate));
+    const displayPrice = artisan.is_physical_store
+        ? Number(artisan.starting_price ?? artisan.hourly_rate ?? 0)
+        : Number(artisan.hourly_rate ?? 0);
+
+    const rawLabel = artisan.is_physical_store
+        ? (displayPrice > 0 ? formatFromEur(displayPrice) : t('store_pin_shop'))
+        : formatFromEur(displayPrice);
+    const label = escapeHtml(rawLabel);
     const badgeDot = artisan.is_pro ? '★ ' : '';
 
     return L.divIcon({
