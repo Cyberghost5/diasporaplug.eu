@@ -371,9 +371,6 @@ const resetFilters = () => {
 
                 <!-- Active Filter Tags & Count -->
                 <div class="flex items-center justify-between text-xs text-slate-400 mb-6">
-                    <div>
-                        {{ t('explore_showing_prefix') }} <strong class="text-white">{{ filteredArtisans.length }}</strong> {{ t('explore_showing_suffix') }}
-                    </div>
                     <button 
                         v-if="hasActiveFilters" 
                         @click="resetFilters" 
