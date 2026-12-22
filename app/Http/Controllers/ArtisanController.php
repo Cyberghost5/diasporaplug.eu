@@ -730,23 +730,26 @@ class ArtisanController extends Controller
                 'date' => $t->created_at->toFormattedDateString(),
             ]);
 
+        $storedMethod = strtoupper((string) ($profile->payout_method ?? PlatformSetting::getActiveGateway()));
+        $normalizedMethod = in_array($storedMethod, ['STRIPE', 'FLUTTERWAVE'], true)
+            ? $storedMethod
+            : PlatformSetting::getActiveGateway();
+
         return Inertia::render('Artisan/Earnings', [
             'availableBalance' => round((float) $availableBalance, 2),
             'escrowPending' => round((float) $escrowPending, 2),
             'totalEarnings' => round((float) $released, 2),
-            'currency' => $profile->currency ?? 'EUR',
-            'eurToNgnRate' => CurrencyService::getEurToNgnRate(),
+            'currency' => 'EUR',
             'transactions' => $transactions,
             'activeGateway' => PlatformSetting::getActiveGateway(),
-            'enabledGateways' => PlatformSetting::getEnabledGateways(),
+            'enabledGateways' => PlatformSetting::getEnabledGateways('EUR'),
             'stripeConnected' => (bool) $profile->stripe_connect_id,
             'stripeConnectId' => $profile->stripe_connect_id ?? '',
             'stripePayoutsEnabled' => (bool) $profile->stripe_payouts_enabled,
             'payoutSettings' => [
-                'payout_method' => $profile->payout_method ?? PlatformSetting::getActiveGateway(),
-                'payout_currency' => $profile->payout_currency ?? 'EUR',
+                'payout_method' => $normalizedMethod,
+                'payout_currency' => 'EUR',
                 'payout_bank_country' => $profile->payout_bank_country ?? ($profile->country_code ?: 'EU'),
-                'paystack_recipient_code' => $profile->paystack_recipient_code ?? '',
                 'bank_code' => $profile->payout_bank_code ?? '',
                 'bank_name' => $profile->payout_bank_name ?? '',
                 'account_number' => $profile->payout_account_number ?? '',
@@ -851,30 +854,11 @@ class ArtisanController extends Controller
             return response()->json(['banks' => [], 'error' => 'Unauthorized'], 403);
         }
 
-        $gatewayName = strtoupper((string) $request->query('gateway', 'PAYSTACK'));
-        $currency = strtoupper((string) $request->query('currency', 'NGN'));
-        $country = strtoupper((string) $request->query('country', 'NG'));
-
-        if ($gatewayName === 'FLUTTERWAVE' && ($currency === 'EUR' || $country === 'EU')) {
-            return response()->json(['banks' => [], 'manual_iban' => true]);
-        }
-
-        try {
-            $gateway = $this->paymentManager->getGateway($gatewayName);
-            $banks = match (true) {
-                $gateway instanceof PaystackGateway => $gateway->listBanks($currency),
-                $gateway instanceof FlutterwaveGateway => $gateway->listBanks($country),
-                default => [],
-            };
-
-            return response()->json(['banks' => $banks]);
-        } catch (PaymentGatewayException $e) {
-            return response()->json(['banks' => [], 'error' => $e->getMessage()], 422);
-        }
+        return response()->json(['banks' => [], 'manual_iban' => true]);
     }
 
     /**
-     * Save or update artisan payout destination for Stripe, Paystack, or Flutterwave.
+     * Save or update artisan EUR payout destination for Stripe or Flutterwave SEPA/IBAN.
      */
     public function updatePayoutSettings(Request $request): RedirectResponse
     {
@@ -891,7 +875,7 @@ class ArtisanController extends Controller
         }
 
         $method = strtoupper((string) $request->input('payout_method', 'STRIPE'));
-        if (! in_array($method, ['STRIPE', 'PAYSTACK', 'FLUTTERWAVE'], true)) {
+        if (! in_array($method, ['STRIPE', 'FLUTTERWAVE'], true)) {
             $method = 'STRIPE';
         }
 
@@ -902,6 +886,7 @@ class ArtisanController extends Controller
 
             $profile->update([
                 'payout_method' => 'STRIPE',
+                'payout_currency' => 'EUR',
                 'stripe_connect_id' => trim($validated['stripe_connect_id']),
                 'stripe_payouts_enabled' => true,
             ]);
@@ -914,109 +899,41 @@ class ArtisanController extends Controller
             'bank_name' => 'nullable|string|max:120',
             'account_number' => 'required|string|min:6|max:40',
             'account_name' => 'required|string|min:2|max:120',
-            'bank_currency' => 'nullable|string|size:3',
-            'bank_country' => 'nullable|string|size:2',
         ]);
 
-        if ($method === 'PAYSTACK') {
-            $currency = strtoupper((string) ($validated['bank_currency'] ?? 'NGN'));
-            try {
-                $paystack = $this->paymentManager->getGateway('PAYSTACK');
-                if (! $paystack instanceof PaystackGateway) {
-                    throw new PaymentGatewayException('Paystack gateway is unavailable.');
-                }
+        $iban = strtoupper(preg_replace('/\s+/', '', trim($validated['account_number'])));
+        $swift = strtoupper(preg_replace('/\s+/', '', trim($validated['bank_code'])));
 
-                $recipient = $paystack->createTransferRecipient([
-                    'name' => trim($validated['account_name']),
-                    'account_number' => trim($validated['account_number']),
-                    'bank_code' => trim($validated['bank_code']),
-                    'bank_name' => $validated['bank_name'] ?? '',
-                    'currency' => $currency,
-                ]);
-            } catch (PaymentGatewayException $e) {
-                return redirect()->back()->withInput()->withErrors([
-                    'account_number' => $e->getMessage(),
-                ]);
-            }
-
-            if (empty($recipient['recipient_code'])) {
-                return redirect()->back()->withInput()->withErrors([
-                    'account_number' => __('Paystack did not return a transfer recipient code.'),
-                ]);
-            }
-
-            $profile->update([
-                'payout_method' => 'PAYSTACK',
-                'payout_currency' => $currency,
-                'payout_bank_country' => strtoupper((string) ($validated['bank_country'] ?? substr($currency, 0, 2))),
-                'paystack_recipient_code' => $recipient['recipient_code'],
-                'payout_bank_code' => trim($validated['bank_code']),
-                'payout_bank_name' => trim((string) ($validated['bank_name'] ?: $recipient['bank_name'])),
-                'payout_account_number' => trim($validated['account_number']),
-                'payout_account_name' => trim((string) ($recipient['account_name'] ?: $validated['account_name'])),
+        if (! preg_match('/^[A-Z]{2}[0-9A-Z]{13,32}$/', $iban)) {
+            return redirect()->back()->withInput()->withErrors([
+                'account_number' => __('Please enter a valid European IBAN (e.g. IT60X0542811101000000123456).'),
             ]);
-
-            return redirect()->back()->with('status', __('Paystack bank payout recipient verified and saved!'));
         }
 
-        $countryToCurrency = [
-            'EU' => 'EUR',
-            'NG' => 'NGN',
-            'GH' => 'GHS',
-            'KE' => 'KES',
-            'ZA' => 'ZAR',
-            'GB' => 'GBP',
-        ];
-        $flwCountry = strtoupper((string) ($validated['bank_country'] ?? 'EU'));
-        $flwCurrency = strtoupper((string) ($validated['bank_currency'] ?? ($countryToCurrency[$flwCountry] ?? 'EUR')));
-
-        if ($flwCurrency === 'EUR') {
-            $iban = strtoupper(preg_replace('/\s+/', '', trim($validated['account_number'])));
-            $swift = strtoupper(preg_replace('/\s+/', '', trim($validated['bank_code'])));
-
-            if (! preg_match('/^[A-Z]{2}[0-9A-Z]{13,32}$/', $iban)) {
-                return redirect()->back()->withInput()->withErrors([
-                    'account_number' => __('Please enter a valid European IBAN (e.g. IT60X0542811101000000123456).'),
-                ]);
-            }
-
-            if (! preg_match('/^[A-Z0-9]{8,11}$/', $swift)) {
-                return redirect()->back()->withInput()->withErrors([
-                    'bank_code' => __('Please enter a valid 8 or 11-character SWIFT/BIC code.'),
-                ]);
-            }
-
-            $bankName = trim((string) ($validated['bank_name'] ?? ''));
-            if (strlen($bankName) < 2) {
-                return redirect()->back()->withInput()->withErrors([
-                    'bank_name' => __('Please enter your European bank name for EUR SEPA payouts.'),
-                ]);
-            }
-
-            $profile->update([
-                'payout_method' => 'FLUTTERWAVE',
-                'payout_currency' => 'EUR',
-                'payout_bank_country' => substr($iban, 0, 2),
-                'payout_bank_code' => $swift,
-                'payout_bank_name' => $bankName,
-                'payout_account_number' => $iban,
-                'payout_account_name' => trim($validated['account_name']),
+        if (! preg_match('/^[A-Z0-9]{8,11}$/', $swift)) {
+            return redirect()->back()->withInput()->withErrors([
+                'bank_code' => __('Please enter a valid 8 or 11-character SWIFT/BIC code.'),
             ]);
+        }
 
-            return redirect()->back()->with('status', __('Flutterwave EUR (SEPA / IBAN) payout account saved!'));
+        $bankName = trim((string) ($validated['bank_name'] ?? ''));
+        if (strlen($bankName) < 2) {
+            return redirect()->back()->withInput()->withErrors([
+                'bank_name' => __('Please enter your European bank name for EUR SEPA payouts.'),
+            ]);
         }
 
         $profile->update([
             'payout_method' => 'FLUTTERWAVE',
-            'payout_currency' => $flwCurrency,
-            'payout_bank_country' => $flwCountry,
-            'payout_bank_code' => trim($validated['bank_code']),
-            'payout_bank_name' => trim((string) ($validated['bank_name'] ?? '')),
-            'payout_account_number' => trim($validated['account_number']),
+            'payout_currency' => 'EUR',
+            'payout_bank_country' => substr($iban, 0, 2),
+            'payout_bank_code' => $swift,
+            'payout_bank_name' => $bankName,
+            'payout_account_number' => $iban,
             'payout_account_name' => trim($validated['account_name']),
         ]);
 
-        return redirect()->back()->with('status', __('Flutterwave payout bank details saved!'));
+        return redirect()->back()->with('status', __('Flutterwave EUR (SEPA / IBAN) payout account saved!'));
     }
 
     /**
@@ -1378,37 +1295,28 @@ class ArtisanController extends Controller
         }
 
         $gateway = strtoupper((string) ($request->input('gateway') ?: ($profile->payout_method ?: PlatformSetting::getActiveGateway())));
-        if (! in_array($gateway, ['STRIPE', 'PAYSTACK', 'FLUTTERWAVE'], true)) {
+        if (! in_array($gateway, ['STRIPE', 'FLUTTERWAVE'], true)) {
             $gateway = PlatformSetting::getActiveGateway();
         }
 
-        $payoutCurrency = match ($gateway) {
-            'STRIPE' => 'EUR',
-            'PAYSTACK' => CurrencyService::normalizeCurrency($profile->payout_currency ?: 'NGN'),
-            'FLUTTERWAVE' => CurrencyService::normalizeCurrency($profile->payout_currency ?: 'EUR'),
-            default => 'EUR',
-        };
-
-        $payoutAmount = $payoutCurrency === 'NGN'
-            ? CurrencyService::convertFromEur($availableBalanceEur, 'NGN')
-            : $availableBalanceEur;
+        $payoutCurrency = 'EUR';
+        $payoutAmount = $availableBalanceEur;
 
         try {
             $payoutResult = $this->paymentManager->payoutArtisan(
                 $gateway,
                 [
                     'stripe_connect_id' => $profile->stripe_connect_id,
-                    'paystack_recipient_code' => $profile->paystack_recipient_code,
                     'bank_account_number' => $profile->payout_account_number,
                     'bank_code' => $profile->payout_bank_code,
                     'bank_name' => $profile->payout_bank_name,
                     'bank_country' => $profile->payout_bank_country,
-                    'payout_currency' => $payoutCurrency,
+                    'payout_currency' => 'EUR',
                     'beneficiary_name' => $profile->payout_account_name ?: $profile->user?->name,
                     'user_id' => $profile->user_id,
                 ],
                 (float) $payoutAmount,
-                $payoutCurrency
+                'EUR'
             );
         } catch (PaymentGatewayException $e) {
             return redirect()->back()->withErrors([

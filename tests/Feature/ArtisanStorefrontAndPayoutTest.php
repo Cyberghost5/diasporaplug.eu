@@ -192,81 +192,23 @@ class ArtisanStorefrontAndPayoutTest extends TestCase
         $this->assertEquals('STRIPE', $this->artisanProfile->payout_method);
     }
 
-    public function test_artisan_can_register_paystack_recipient_and_withdraw_payout(): void
+    public function test_artisan_payout_endpoints_enforce_eur_and_ignore_paystack(): void
     {
-        PlatformSetting::set('paystack_secret_key', 'sk_test_paystack_payout_123');
-        PlatformSetting::set('active_payment_gateway', 'PAYSTACK');
-
-        Http::fake([
-            'https://api.paystack.co/bank*' => Http::response([
-                'status' => true,
-                'data' => [
-                    ['name' => 'Guaranty Trust Bank', 'code' => '058'],
-                ],
-            ], 200),
-            'https://api.paystack.co/transferrecipient' => Http::response([
-                'status' => true,
-                'data' => [
-                    'recipient_code' => 'RCP_test_artisan_058',
-                    'details' => [
-                        'account_name' => 'KWAME AUTHENTIC GRILL',
-                        'bank_name' => 'Guaranty Trust Bank',
-                    ],
-                ],
-            ], 200),
-            'https://api.paystack.co/transfer' => Http::response([
-                'status' => true,
-                'data' => [
-                    'transfer_code' => 'TRF_test_001',
-                    'amount' => 9500,
-                ],
-            ], 200),
-        ]);
-
         $banksRes = $this->actingAs($this->artisanUser)->getJson(route('artisan.payout.banks', [
-            'gateway' => 'PAYSTACK',
-            'currency' => 'NGN',
+            'gateway' => 'FLUTTERWAVE',
+            'currency' => 'EUR',
         ]));
-        $banksRes->assertStatus(200)->assertJsonPath('banks.0.code', '058');
+        $banksRes->assertStatus(200)->assertJsonPath('manual_iban', true);
 
         $saveRes = $this->actingAs($this->artisanUser)->post(route('artisan.payout.settings'), [
             'payout_method' => 'PAYSTACK',
-            'bank_code' => '058',
-            'bank_name' => 'Guaranty Trust Bank',
-            'account_number' => '0123456789',
-            'account_name' => 'Kwame Authentic Grill',
-            'bank_currency' => 'NGN',
+            'stripe_connect_id' => 'acct_eur_normalized_01',
         ]);
         $saveRes->assertRedirect();
 
         $this->artisanProfile->refresh();
-        $this->assertEquals('PAYSTACK', $this->artisanProfile->payout_method);
-        $this->assertEquals('RCP_test_artisan_058', $this->artisanProfile->paystack_recipient_code);
-
-        Transaction::create([
-            'artisan_profile_id' => $this->artisanProfile->id,
-            'type' => 'ESCROW_RELEASE',
-            'amount' => 95,
-            'currency' => 'EUR',
-            'gateway' => 'PAYSTACK',
-            'status' => 'SUCCEEDED',
-        ]);
-
-        $withdrawRes = $this->actingAs($this->artisanUser)->post(route('artisan.payout.request'), [
-            'gateway' => 'PAYSTACK',
-        ]);
-        $withdrawRes->assertRedirect();
-
-        $this->assertDatabaseHas('transactions', [
-            'artisan_profile_id' => $this->artisanProfile->id,
-            'type' => 'PAYOUT',
-            'gateway' => 'PAYSTACK',
-            'gateway_reference' => 'TRF_test_001',
-            'currency' => 'NGN',
-            'amount' => 166250,
-            'base_amount_eur' => 95,
-            'status' => 'SUCCEEDED',
-        ]);
+        $this->assertEquals('STRIPE', $this->artisanProfile->payout_method);
+        $this->assertEquals('EUR', $this->artisanProfile->payout_currency);
     }
 
     public function test_artisan_can_configure_flutterwave_eur_sepa_iban_and_withdraw_eur_payout(): void

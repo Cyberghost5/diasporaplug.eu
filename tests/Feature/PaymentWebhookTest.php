@@ -314,7 +314,6 @@ class PaymentWebhookTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Admin/Settings')
                 ->where('gateways.stripe.webhook_url', route('webhooks.stripe'))
-                ->where('gateways.paystack.webhook_url', route('webhooks.paystack'))
                 ->where('gateways.flutterwave.webhook_url', route('webhooks.flutterwave'))
             );
     }

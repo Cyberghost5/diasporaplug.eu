@@ -56,7 +56,7 @@ class SubscriptionController extends Controller
             $initialTier = $requestedTier ?? Subscription::TIER_STANDARD_VENDOR;
         }
 
-        $currency = CurrencyService::resolve($request)['currency'];
+        $currency = 'EUR';
 
         return Inertia::render('Subscription/Show', [
             'subscription' => $subscription ? [
@@ -78,10 +78,9 @@ class SubscriptionController extends Controller
             'initialInterval' => $initialInterval,
             'hasWaitlistDiscount' => false,
             'couponCode' => null,
-            'activeGateway' => PlatformSetting::getActiveGatewayForCurrency($currency),
-            'enabledGateways' => PlatformSetting::getEnabledGateways($currency),
-            'allEnabledGateways' => PlatformSetting::getEnabledGateways(),
-            'eurToNgnRate' => CurrencyService::getEurToNgnRate(),
+            'activeGateway' => PlatformSetting::getActiveGatewayForCurrency('EUR'),
+            'enabledGateways' => PlatformSetting::getEnabledGateways('EUR'),
+            'allEnabledGateways' => PlatformSetting::getEnabledGateways('EUR'),
         ]);
     }
 
@@ -94,14 +93,14 @@ class SubscriptionController extends Controller
         $validated = $request->validate([
             'tier' => 'nullable|in:FREE_ACCESS,STANDARD_VENDOR,PRO_BUSINESS',
             'plan_interval' => 'required|in:MONTHLY,ANNUAL',
-            'gateway' => 'nullable|in:STRIPE,PAYSTACK,FLUTTERWAVE',
-            'currency' => 'nullable|in:EUR,NGN',
+            'gateway' => 'nullable|in:STRIPE,FLUTTERWAVE',
+            'currency' => 'nullable|in:EUR',
         ]);
 
         $user = Auth::user();
         $tier = $validated['tier'] ?? Subscription::TIER_STANDARD_VENDOR;
-        $currency = CurrencyService::normalizeCurrency($validated['currency'] ?? CurrencyService::resolve($request)['currency']);
-        $chosenGateway = strtoupper($validated['gateway'] ?? PlatformSetting::getActiveGatewayForCurrency($currency));
+        $currency = 'EUR';
+        $chosenGateway = strtoupper($validated['gateway'] ?? PlatformSetting::getActiveGatewayForCurrency('EUR'));
 
         if (! PlatformSetting::gatewaySupportsCurrency($chosenGateway, $currency)) {
             return redirect()->back()->withErrors([

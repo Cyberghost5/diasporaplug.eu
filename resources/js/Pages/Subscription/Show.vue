@@ -50,8 +50,7 @@ const props = defineProps({
         type: Array,
         default: () => [
             { id: 'STRIPE', name: 'Stripe', description: 'Cards, Apple Pay, Google Pay, SEPA' },
-            { id: 'PAYSTACK', name: 'Paystack', description: 'Cards, Mobile Money, Bank Transfer' },
-            { id: 'FLUTTERWAVE', name: 'Flutterwave', description: 'Global Cards, Bank Transfer' },
+            { id: 'FLUTTERWAVE', name: 'Flutterwave', description: 'Global Cards, Bank Transfer (EUR)' },
         ],
     },
 });

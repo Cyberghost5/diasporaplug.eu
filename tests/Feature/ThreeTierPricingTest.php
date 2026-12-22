@@ -166,10 +166,10 @@ class ThreeTierPricingTest extends TestCase
             'kyc_status' => 'APPROVED',
         ]);
 
-        // B. PAYSTACK Checkout -> 1 EUR verification refund -> auto-charge after 3 days
-        $paystackArtisan = User::factory()->create(['role' => 'ARTISAN', 'email_verified_at' => now()]);
-        $paystackProfile = ArtisanProfile::create([
-            'user_id' => $paystackArtisan->id,
+        // B. FLUTTERWAVE Checkout -> 1 EUR verification refund -> auto-charge after 3 days
+        $flwArtisan = User::factory()->create(['role' => 'ARTISAN', 'email_verified_at' => now()]);
+        $flwProfile = ArtisanProfile::create([
+            'user_id' => $flwArtisan->id,
             'business_name' => 'Lagos Beats EU',
             'slug' => 'lagos-beats-eu',
             'city' => 'London',
@@ -205,47 +205,32 @@ class ThreeTierPricingTest extends TestCase
                 'amount' => 299,
             ], 200),
 
-            'https://api.paystack.co/transaction/initialize' => Http::response([
-                'status' => true,
-                'data' => [
-                    'reference' => 'pst_sub_init',
-                    'access_code' => 'acc_001',
-                    'authorization_url' => 'https://checkout.paystack.com/sub001',
-                ],
+            'https://api.flutterwave.com/v3/payments' => Http::response([
+                'status' => 'success',
+                'data' => ['link' => 'https://checkout.flutterwave.com/v3/trial002'],
             ], 200),
-            'https://api.paystack.co/transaction/verify/*' => function () {
-                $co = SubscriptionCheckout::where('gateway', 'PAYSTACK')->latest('id')->first();
+            'https://api.flutterwave.com/v3/transactions/*/verify*' => function () {
+                $co = SubscriptionCheckout::where('gateway', 'FLUTTERWAVE')->latest('id')->first();
                 return Http::response([
-                    'status' => true,
+                    'status' => 'success',
                     'data' => [
-                        'status' => 'success',
-                        'amount' => 100,
+                        'id' => 665544,
+                        'tx_ref' => $co->reference,
+                        'amount' => 1,
                         'currency' => 'EUR',
-                        'reference' => $co->reference,
-                        'authorization' => [
-                            'authorization_code' => 'AUTH_paystack_bound_001',
-                            'reusable' => true,
-                            'brand' => 'mastercard',
-                            'last4' => '5100',
-                        ],
-                        'customer' => [
-                            'customer_code' => 'CUS_pst_001',
-                            'email' => 'lagos@example.com',
-                        ],
+                        'status' => 'successful',
+                        'customer' => ['email' => 'flwtrial@example.com'],
+                        'card' => ['token' => 'flw-t1nf-trial-002', 'type' => 'MASTERCARD', 'last_4digits' => '5100'],
                     ],
                 ], 200);
             },
-            'https://api.paystack.co/refund' => Http::response([
-                'status' => true,
-                'data' => ['id' => 1002, 'amount' => 100],
+            'https://api.flutterwave.com/v3/transactions/665544/refund' => Http::response([
+                'status' => 'success',
+                'data' => ['id' => 1002],
             ], 200),
-            'https://api.paystack.co/transaction/charge_authorization' => Http::response([
-                'status' => true,
-                'data' => [
-                    'status' => 'success',
-                    'reference' => 'pst_trial_charged_001',
-                    'amount' => 499,
-                ],
+            'https://api.flutterwave.com/v3/tokenized-charges' => Http::response([
+                'status' => 'success',
+                'data' => ['id' => 992200, 'status' => 'successful', 'amount' => 4.99],
             ], 200),
         ]);
 
@@ -262,28 +247,28 @@ class ThreeTierPricingTest extends TestCase
             'session_id' => 'cs_test_setup_001',
         ]))->assertRedirect(route('subscription.show'));
 
-        // Complete Paystack trial bind
-        $this->actingAs($paystackArtisan)->post('/subscription', [
+        // Complete Flutterwave trial bind
+        $this->actingAs($flwArtisan)->post('/subscription', [
             'tier' => Subscription::TIER_PRO_BUSINESS,
             'plan_interval' => 'MONTHLY',
-            'gateway' => 'PAYSTACK',
-        ])->assertRedirect('https://checkout.paystack.com/sub001');
+            'gateway' => 'FLUTTERWAVE',
+        ])->assertRedirect('https://checkout.flutterwave.com/v3/trial002');
 
-        $paystackCo = SubscriptionCheckout::where('user_id', $paystackArtisan->id)->firstOrFail();
-        $this->actingAs($paystackArtisan)->get(route('subscription.callback', [
-            'reference' => $paystackCo->reference,
-            'trxref' => $paystackCo->reference,
+        $flwCo = SubscriptionCheckout::where('user_id', $flwArtisan->id)->firstOrFail();
+        $this->actingAs($flwArtisan)->get(route('subscription.callback', [
+            'reference' => $flwCo->reference,
+            'transaction_id' => 665544,
         ]))->assertRedirect(route('subscription.show'));
 
         $stripeSub = $stripeArtisan->subscriptions()->firstOrFail();
-        $paystackSub = $paystackArtisan->subscriptions()->firstOrFail();
+        $flwSub = $flwArtisan->subscriptions()->firstOrFail();
 
         $this->assertEquals('pm_stripe_bound_001', $stripeSub->gateway_payment_method_token);
-        $this->assertEquals('AUTH_paystack_bound_001', $paystackSub->gateway_payment_method_token);
+        $this->assertEquals('flw-t1nf-trial-002', $flwSub->gateway_payment_method_token);
         $this->assertNull($stripeSub->trial_charged_at);
-        $this->assertNull($paystackSub->trial_charged_at);
+        $this->assertNull($flwSub->trial_charged_at);
         $this->assertFalse((bool) $stripeProfile->fresh()->is_featured);
-        $this->assertTrue((bool) $paystackProfile->fresh()->is_featured);
+        $this->assertTrue((bool) $flwProfile->fresh()->is_featured);
 
         // Travel past 3-day trial and execute scheduled charge command
         $this->travel(4)->days();
@@ -291,9 +276,9 @@ class ThreeTierPricingTest extends TestCase
         $this->artisan('subscriptions:charge-due-trials')->assertExitCode(0);
 
         $this->assertNotNull($stripeSub->fresh()->trial_charged_at);
-        $this->assertNotNull($paystackSub->fresh()->trial_charged_at);
+        $this->assertNotNull($flwSub->fresh()->trial_charged_at);
         $this->assertEquals('ACTIVE', $stripeSub->fresh()->status);
-        $this->assertEquals('ACTIVE', $paystackSub->fresh()->status);
+        $this->assertEquals('ACTIVE', $flwSub->fresh()->status);
 
         Http::assertSent(function ($request) {
             if (! str_contains($request->url(), 'api.stripe.com/v1/checkout/sessions') || $request->method() !== 'POST') {
@@ -364,29 +349,22 @@ class ThreeTierPricingTest extends TestCase
         ]);
 
         Http::fake([
-            'https://api.paystack.co/transaction/initialize' => Http::response([
-                'status' => true,
-                'data' => [
-                    'reference' => 'pst_upgrade_001',
-                    'authorization_url' => 'https://checkout.paystack.com/upgrade001',
-                ],
+            'https://api.flutterwave.com/v3/payments' => Http::response([
+                'status' => 'success',
+                'data' => ['link' => 'https://checkout.flutterwave.com/v3/upgrade001'],
             ], 200),
-            'https://api.paystack.co/transaction/verify/*' => function () {
-                $co = SubscriptionCheckout::where('gateway', 'PAYSTACK')->latest('id')->first();
+            'https://api.flutterwave.com/v3/transactions/*/verify*' => function () {
+                $co = SubscriptionCheckout::where('gateway', 'FLUTTERWAVE')->latest('id')->first();
                 return Http::response([
-                    'status' => true,
+                    'status' => 'success',
                     'data' => [
-                        'status' => 'success',
-                        'amount' => 4499,
+                        'id' => 881122,
+                        'tx_ref' => $co->reference,
+                        'amount' => 44.99,
                         'currency' => 'EUR',
-                        'reference' => $co->reference,
-                        'authorization' => [
-                            'authorization_code' => 'AUTH_annual_001',
-                            'reusable' => true,
-                            'brand' => 'visa',
-                            'last4' => '1111',
-                        ],
-                        'customer' => ['customer_code' => 'CUS_annual_1', 'email' => 'jollof@example.com'],
+                        'status' => 'successful',
+                        'customer' => ['email' => 'jollof@example.com'],
+                        'card' => ['token' => 'flw_annual_001', 'type' => 'VISA', 'last_4digits' => '1111'],
                     ],
                 ], 200);
             },
@@ -395,14 +373,14 @@ class ThreeTierPricingTest extends TestCase
         $this->actingAs($artisan)->post('/subscription', [
             'tier' => Subscription::TIER_PRO_BUSINESS,
             'plan_interval' => 'ANNUAL',
-            'gateway' => 'PAYSTACK',
-        ])->assertRedirect('https://checkout.paystack.com/upgrade001');
+            'gateway' => 'FLUTTERWAVE',
+        ])->assertRedirect('https://checkout.flutterwave.com/v3/upgrade001');
 
         $co = SubscriptionCheckout::where('user_id', $artisan->id)->firstOrFail();
 
         $this->actingAs($artisan)->get(route('subscription.callback', [
             'reference' => $co->reference,
-            'trxref' => $co->reference,
+            'transaction_id' => 881122,
         ]))->assertRedirect(route('subscription.show'));
 
         $this->assertDatabaseHas('subscriptions', [
@@ -911,20 +889,17 @@ class ThreeTierPricingTest extends TestCase
             );
 
         Http::fake([
-            'https://api.paystack.co/transaction/initialize' => Http::response([
-                'status' => true,
-                'data' => [
-                    'reference' => 'pst_full_001',
-                    'authorization_url' => 'https://checkout.paystack.com/full001',
-                ],
+            'https://api.flutterwave.com/v3/payments' => Http::response([
+                'status' => 'success',
+                'data' => ['link' => 'https://checkout.flutterwave.com/v3/full001'],
             ], 200),
         ]);
 
         $this->actingAs($artisan)->post('/subscription', [
             'tier' => Subscription::TIER_PRO_BUSINESS,
             'plan_interval' => 'ANNUAL',
-            'gateway' => 'PAYSTACK',
-        ])->assertRedirect('https://checkout.paystack.com/full001');
+            'gateway' => 'FLUTTERWAVE',
+        ])->assertRedirect('https://checkout.flutterwave.com/v3/full001');
 
         $checkout = SubscriptionCheckout::where('user_id', $artisan->id)->firstOrFail();
         $this->assertEquals(44.99, (float) $checkout->amount);

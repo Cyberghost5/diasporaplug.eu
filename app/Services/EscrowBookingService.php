@@ -48,13 +48,13 @@ class EscrowBookingService
         $basePlatformFeeEur = round($baseSubtotalEur * ($clientFeePercent / 100), 2);
         $baseTotalEur = round($baseSubtotalEur + $basePlatformFeeEur, 2);
 
-        $currency = CurrencyService::normalizeCurrency($targetCurrency);
-        $rate = $currency === 'NGN' ? CurrencyService::getEurToNgnRate() : 1.0;
+        $currency = 'EUR';
+        $rate = 1.0;
 
-        $unitPrice = CurrencyService::convertFromEur($baseUnitPriceEur, $currency, $rate);
-        $subtotal = CurrencyService::convertFromEur($baseSubtotalEur, $currency, $rate);
-        $platformFee = CurrencyService::convertFromEur($basePlatformFeeEur, $currency, $rate);
-        $total = round($subtotal + $platformFee, 2);
+        $unitPrice = $baseUnitPriceEur;
+        $subtotal = $baseSubtotalEur;
+        $platformFee = $basePlatformFeeEur;
+        $total = $baseTotalEur;
 
         return [
             'is_subscriber' => false,
@@ -120,14 +120,15 @@ class EscrowBookingService
                 ? Carbon::parse($data['scheduled_end_at']) 
                 : $scheduledStart->copy()->addMinutes($service->duration_minutes ?? 60);
 
-            $chosenGateway = strtoupper($data['gateway'] ?? PlatformSetting::getActiveGatewayForCurrency($pricing['currency']));
-            if (!in_array($chosenGateway, ['STRIPE', 'PAYSTACK', 'FLUTTERWAVE'])) {
-                $chosenGateway = PlatformSetting::getActiveGatewayForCurrency($pricing['currency']);
-            }
-            if (! PlatformSetting::gatewaySupportsCurrency($chosenGateway, $pricing['currency'])) {
-                throw new PaymentGatewayException(__(':gateway does not accept :currency payments at checkout. Please select another payment gateway.', [
+            $chosenGateway = strtoupper($data['gateway'] ?? PlatformSetting::getActiveGatewayForCurrency('EUR'));
+            if (!in_array($chosenGateway, ['STRIPE', 'FLUTTERWAVE'])) {
+                throw new PaymentGatewayException(__(':gateway is not available for EUR checkout. Please choose Stripe Connect or Flutterwave.', [
                     'gateway' => $chosenGateway,
-                    'currency' => $pricing['currency'],
+                ]));
+            }
+            if (! PlatformSetting::gatewaySupportsCurrency($chosenGateway, 'EUR')) {
+                throw new PaymentGatewayException(__(':gateway is currently disabled. Please select another payment gateway.', [
+                    'gateway' => $chosenGateway,
                 ]));
             }
 

@@ -4,7 +4,6 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
-import CurrencySwitcher from '@/Components/CurrencySwitcher.vue';
 import LanguageSwitcher from '@/Components/LanguageSwitcher.vue';
 import ImpersonationBanner from '@/Components/ImpersonationBanner.vue';
 import PhonePromptModal from '@/Components/PhonePromptModal.vue';
@@ -181,7 +180,6 @@ const dashboardHref = computed(() => {
 
                     <!-- Right User Dropdown -->
                     <div class="hidden md:flex md:items-center md:ms-3 gap-2 shrink-0">
-                        <CurrencySwitcher />
                         <LanguageSwitcher />
 
                         <div class="relative ms-1">
@@ -241,7 +239,6 @@ const dashboardHref = computed(() => {
 
                     <!-- Mobile Menu Hamburger -->
                     <div class="flex items-center gap-1.5 sm:gap-2 md:hidden shrink-0">
-                        <CurrencySwitcher />
                         <LanguageSwitcher />
                         <button
                             type="button"

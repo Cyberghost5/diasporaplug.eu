@@ -1140,7 +1140,6 @@ class AdminController extends Controller
         $activeGateway = PlatformSetting::getActiveGateway();
 
         $stripeSecret = PlatformSetting::get('stripe_secret_key') ?: config('services.stripe.secret');
-        $paystackSecret = PlatformSetting::get('paystack_secret_key') ?: config('services.paystack.secret_key');
         $flutterwaveSecret = PlatformSetting::get('flutterwave_secret_key') ?: config('services.flutterwave.secret_key');
 
         $stripeWebhook = PlatformSetting::get('stripe_webhook_secret') ?: config('services.stripe.webhook_secret');
@@ -1149,24 +1148,16 @@ class AdminController extends Controller
         $gateways = [
             'stripe' => [
                 'enabled' => (bool) PlatformSetting::get('stripe_enabled', true),
-                'currencies' => PlatformSetting::getGatewayCurrencies('STRIPE'),
+                'currencies' => ['EUR'],
                 'publishable_key' => PlatformSetting::get('stripe_publishable_key') ?: config('services.stripe.key'),
                 'secret_key_configured' => !empty($stripeSecret),
                 'secret_key_preview' => $this->maskSecret($stripeSecret),
                 'webhook_secret' => $this->maskSecret($stripeWebhook),
                 'webhook_url' => route('webhooks.stripe'),
             ],
-            'paystack' => [
-                'enabled' => (bool) PlatformSetting::get('paystack_enabled', true),
-                'currencies' => PlatformSetting::getGatewayCurrencies('PAYSTACK'),
-                'public_key' => PlatformSetting::get('paystack_public_key') ?: config('services.paystack.public_key'),
-                'secret_key_configured' => !empty($paystackSecret),
-                'secret_key_preview' => $this->maskSecret($paystackSecret),
-                'webhook_url' => route('webhooks.paystack'),
-            ],
             'flutterwave' => [
                 'enabled' => (bool) PlatformSetting::get('flutterwave_enabled', true),
-                'currencies' => PlatformSetting::getGatewayCurrencies('FLUTTERWAVE'),
+                'currencies' => ['EUR'],
                 'public_key' => PlatformSetting::get('flutterwave_public_key') ?: config('services.flutterwave.public_key'),
                 'secret_key_configured' => !empty($flutterwaveSecret),
                 'secret_key_preview' => $this->maskSecret($flutterwaveSecret),
@@ -1179,57 +1170,26 @@ class AdminController extends Controller
         return Inertia::render('Admin/Settings', [
             'activeGateway' => $activeGateway,
             'gateways' => $gateways,
-            'enabledGatewaysList' => PlatformSetting::getEnabledGateways(),
+            'enabledGatewaysList' => PlatformSetting::getEnabledGateways('EUR'),
             'clientBookingFeePercent' => PlatformSetting::getClientBookingFeePercent(),
             'physicalStoreFeePercent' => PlatformSetting::getPhysicalStoreFeePercent(),
-            'eurToNgnRate' => PlatformSetting::getEurToNgnRate(),
         ]);
     }
 
     /**
-     * Check current live market EUR <-> NGN rate via free public FX APIs.
-     */
-    public function fetchLiveEurNgnRate(): JsonResponse
-    {
-        try {
-            $live = CurrencyService::fetchLiveEurToNgnRate();
-
-            return response()->json([
-                'success' => true,
-                ...$live,
-            ]);
-        } catch (\Throwable $e) {
-            return response()->json([
-                'success' => false,
-                'message' => __('Unable to fetch the live EUR/NGN exchange rate right now. Please try again shortly.'),
-            ], 502);
-        }
-    }
-
-    /**
-     * Update Payment Gateway configuration and Active Gateway selection.
+     * Update Payment Gateway configuration and Active Gateway selection (EUR only).
      */
     public function updateGatewaySettings(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'active_payment_gateway' => 'required|in:STRIPE,PAYSTACK,FLUTTERWAVE',
+            'active_payment_gateway' => 'required|in:STRIPE,FLUTTERWAVE',
             'client_booking_fee_percent' => 'nullable|numeric|min:0|max:50',
             'physical_store_fee_percent' => 'nullable|numeric|min:0|max:50',
-            'eur_to_ngn_rate' => 'nullable|numeric|min:1|max:1000000',
             'stripe_enabled' => 'nullable|boolean',
-            'paystack_enabled' => 'nullable|boolean',
             'flutterwave_enabled' => 'nullable|boolean',
-            'stripe_currencies' => 'nullable|array|min:1',
-            'stripe_currencies.*' => 'in:EUR,NGN',
-            'paystack_currencies' => 'nullable|array|min:1',
-            'paystack_currencies.*' => 'in:EUR,NGN',
-            'flutterwave_currencies' => 'nullable|array|min:1',
-            'flutterwave_currencies.*' => 'in:EUR,NGN',
             'stripe_publishable_key' => 'nullable|string|max:255',
             'stripe_secret_key' => 'nullable|string|max:255',
             'stripe_webhook_secret' => 'nullable|string|max:255',
-            'paystack_public_key' => 'nullable|string|max:255',
-            'paystack_secret_key' => 'nullable|string|max:255',
             'flutterwave_public_key' => 'nullable|string|max:255',
             'flutterwave_secret_key' => 'nullable|string|max:255',
             'flutterwave_encryption_key' => 'nullable|string|max:255',
@@ -1257,43 +1217,15 @@ class AdminController extends Controller
             );
         }
 
-        if (array_key_exists('eur_to_ngn_rate', $validated) && $validated['eur_to_ngn_rate'] !== null) {
-            PlatformSetting::set(
-                'eur_to_ngn_rate',
-                (string) round((float) $validated['eur_to_ngn_rate'], 4),
-                'currency',
-                'Admin-configured exchange rate from 1 EUR to NGN'
-            );
-        }
-
-        // Save enabled status
+        // Save enabled status (EUR only via Stripe Connect & Flutterwave)
         PlatformSetting::set('stripe_enabled', $request->boolean('stripe_enabled', true));
-        PlatformSetting::set('paystack_enabled', $request->boolean('paystack_enabled', true));
         PlatformSetting::set('flutterwave_enabled', $request->boolean('flutterwave_enabled', true));
-
-        // Save allowed checkout currencies per gateway
-        foreach (['stripe', 'paystack', 'flutterwave'] as $gwKey) {
-            $param = "{$gwKey}_currencies";
-            if (! empty($validated[$param]) && is_array($validated[$param])) {
-                $clean = collect($validated[$param])
-                    ->map(fn ($c) => strtoupper((string) $c))
-                    ->filter(fn ($c) => in_array($c, ['EUR', 'NGN'], true))
-                    ->unique()
-                    ->values()
-                    ->implode(',');
-                if ($clean !== '') {
-                    PlatformSetting::set($param, $clean, 'currency', "Supported checkout currencies for {$gwKey}");
-                }
-            }
-        }
 
         // Save credentials only if provided and not masked
         $keysToSave = [
             'stripe_publishable_key' => false,
             'stripe_secret_key' => true,
             'stripe_webhook_secret' => true,
-            'paystack_public_key' => false,
-            'paystack_secret_key' => true,
             'flutterwave_public_key' => false,
             'flutterwave_secret_key' => true,
             'flutterwave_encryption_key' => true,
@@ -1308,7 +1240,6 @@ class AdminController extends Controller
 
         $names = [
             'STRIPE' => 'Stripe Connect',
-            'PAYSTACK' => 'Paystack',
             'FLUTTERWAVE' => 'Flutterwave',
         ];
         $activeName = $names[$validated['active_payment_gateway']] ?? $validated['active_payment_gateway'];

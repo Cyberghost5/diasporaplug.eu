@@ -170,8 +170,8 @@ class BookingController extends Controller
                 'max:255',
             ],
             'client_notes' => 'nullable|string|max:1000',
-            'gateway' => 'nullable|string|in:STRIPE,PAYSTACK,FLUTTERWAVE',
-            'currency' => 'nullable|string|in:EUR,NGN',
+            'gateway' => 'nullable|string|in:STRIPE,FLUTTERWAVE',
+            'currency' => 'nullable|string|in:EUR',
         ]);
 
         if (empty($validated['currency'])) {

@@ -44,8 +44,7 @@ const props = defineProps({
         type: Array,
         default: () => [
             { id: 'STRIPE', name: 'Stripe Connect', description: 'Credit/Debit Card, Apple Pay, SEPA' },
-            { id: 'PAYSTACK', name: 'Paystack', description: 'International Cards, Mobile Money, Bank Transfer' },
-            { id: 'FLUTTERWAVE', name: 'Flutterwave', description: 'Global Cards, Mobile Money, Accounts' },
+            { id: 'FLUTTERWAVE', name: 'Flutterwave', description: 'Global Cards, SEPA & Bank Accounts' },
         ],
     },
     prefill: {
@@ -396,7 +395,6 @@ const formatAmount = (val) => {
                                             />
                                             <div class="flex items-center gap-2">
                                                 <CreditCard v-if="gw.id === 'STRIPE'" class="w-4 h-4 text-[#635BFF]" />
-                                                <Zap v-else-if="gw.id === 'PAYSTACK'" class="w-4 h-4 text-[#00C3F7]" />
                                                 <Globe v-else class="w-4 h-4 text-[#F5A623]" />
                                                 <span class="text-xs font-bold text-white">{{ gw.name }}</span>
                                             </div>
@@ -474,10 +472,7 @@ const formatAmount = (val) => {
                         <div class="pt-3 border-t border-white/[0.08] flex justify-between items-baseline text-sm">
                             <span class="font-bold text-white">{{ t('chk_total_due') }}</span>
                             <div class="text-right">
-                                <span class="text-xl font-extrabold text-white">{{ formatExact(livePricing.total, livePricing.currency) }}</span>
-                                <span v-if="livePricing.currency !== 'EUR' && livePricing.base_total_eur" class="block text-[10px] text-slate-400 font-normal">
-                                    ≈ {{ formatExact(livePricing.base_total_eur, 'EUR') }}
-                                </span>
+                                <span class="text-xl font-extrabold text-white">{{ formatExact(livePricing.total, 'EUR') }}</span>
                                 <span class="block text-[10px] text-slate-400 font-normal">{{ t('chk_includes_protection') }}</span>
                             </div>
                         </div>

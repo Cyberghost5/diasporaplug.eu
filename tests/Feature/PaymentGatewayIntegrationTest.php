@@ -77,14 +77,22 @@ class PaymentGatewayIntegrationTest extends TestCase
                 'status' => 'success',
                 'data' => ['link' => 'https://checkout.flutterwave.com/v3/test001'],
             ], 200),
-            'https://api.flutterwave.com/v3/transactions/*/verify*' => Http::response([
+            'https://api.flutterwave.com/v3/transactions/*/verify*' => function ($request) {
+                $booking = Booking::latest('id')->first();
+                return Http::response([
+                    'status' => 'success',
+                    'data' => [
+                        'status' => 'successful',
+                        'tx_ref' => $booking?->booking_reference,
+                        'amount' => 88,
+                        'currency' => 'EUR',
+                        'id' => 123456,
+                    ],
+                ], 200);
+            },
+            'https://api.flutterwave.com/v3/transactions/*/refund' => Http::response([
                 'status' => 'success',
-                'data' => [
-                    'status' => 'successful',
-                    'amount' => 88,
-                    'currency' => 'EUR',
-                    'id' => 123456,
-                ],
+                'data' => ['id' => 98765, 'amount_refunded' => 88],
             ], 200),
         ]);
 
@@ -134,22 +142,20 @@ class PaymentGatewayIntegrationTest extends TestCase
         $response->assertStatus(200);
     }
 
-    public function test_admin_can_switch_active_gateway_to_paystack(): void
+    public function test_admin_can_switch_active_gateway_between_stripe_and_flutterwave_and_hides_paystack(): void
     {
-        $response = $this->actingAs($this->admin)->post('/admin/settings/gateways', [
+        $this->actingAs($this->admin)->post('/admin/settings/gateways', [
             'active_payment_gateway' => 'PAYSTACK',
-            'paystack_enabled' => true,
+        ])->assertSessionHasErrors('active_payment_gateway');
+
+        $response = $this->actingAs($this->admin)->post('/admin/settings/gateways', [
+            'active_payment_gateway' => 'FLUTTERWAVE',
             'stripe_enabled' => true,
             'flutterwave_enabled' => true,
-            'paystack_public_key' => 'pk_test_paystack_mock_123',
-            'paystack_secret_key' => 'sk_test_paystack_mock_456',
         ]);
 
         $response->assertSessionHas('status');
-
-        $this->assertEquals('PAYSTACK', PlatformSetting::getActiveGateway());
-        $this->assertEquals('pk_test_paystack_mock_123', PlatformSetting::get('paystack_public_key'));
-        $this->assertEquals('sk_test_paystack_mock_456', PlatformSetting::get('paystack_secret_key'));
+        $this->assertEquals('FLUTTERWAVE', PlatformSetting::getActiveGateway());
     }
 
     public function test_admin_can_switch_active_gateway_to_flutterwave(): void
@@ -212,7 +218,7 @@ class PaymentGatewayIntegrationTest extends TestCase
 
     public function test_checkout_defaults_to_active_gateway(): void
     {
-        PlatformSetting::set('active_payment_gateway', 'PAYSTACK');
+        PlatformSetting::set('active_payment_gateway', 'FLUTTERWAVE');
 
         $response = $this->actingAs($this->client)->post('/bookings', [
             'service_id' => $this->service->id,
@@ -225,7 +231,7 @@ class PaymentGatewayIntegrationTest extends TestCase
 
         $transaction = Transaction::where('booking_id', $booking->id)->first();
         $this->assertNotNull($transaction);
-        $this->assertEquals('PAYSTACK', $transaction->gateway);
+        $this->assertEquals('FLUTTERWAVE', $transaction->gateway);
         $this->assertNotNull($transaction->gateway_reference);
     }
 
@@ -267,19 +273,19 @@ class PaymentGatewayIntegrationTest extends TestCase
 
     public function test_decline_refund_uses_same_gateway_as_original_transaction(): void
     {
-        PlatformSetting::set('active_payment_gateway', 'PAYSTACK');
+        PlatformSetting::set('active_payment_gateway', 'FLUTTERWAVE');
 
         $this->actingAs($this->client)->post('/bookings', [
             'service_id' => $this->service->id,
             'scheduled_start_at' => Carbon::now()->addDays(2)->toDateTimeString(),
             'service_address' => '20 Rue de Belleville, Paris',
-            'gateway' => 'PAYSTACK',
+            'gateway' => 'FLUTTERWAVE',
         ]);
 
         $booking = Booking::where('client_id', $this->client->id)->first();
         $this->actingAs($this->client)->get(route('bookings.callback', [
             'reference' => $booking->booking_reference,
-            'trxref' => $booking->booking_reference,
+            'transaction_id' => 123456,
         ]));
 
         $booking->refresh();
@@ -297,7 +303,7 @@ class PaymentGatewayIntegrationTest extends TestCase
             ->first();
 
         $this->assertNotNull($refundTx);
-        $this->assertEquals('PAYSTACK', $refundTx->gateway);
+        $this->assertEquals('FLUTTERWAVE', $refundTx->gateway);
         $this->assertEquals('SUCCEEDED', $refundTx->status);
     }
 

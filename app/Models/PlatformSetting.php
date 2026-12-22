@@ -63,12 +63,12 @@ class PlatformSetting extends Model
     }
 
     /**
-     * Get the globally active payment gateway (STRIPE, PAYSTACK, or FLUTTERWAVE).
+     * Get the globally active EUR payment gateway (STRIPE or FLUTTERWAVE).
      */
     public static function getActiveGateway(): string
     {
         $gateway = strtoupper((string) static::get('active_payment_gateway', config('services.payment_gateway', 'STRIPE')));
-        if (! in_array($gateway, ['STRIPE', 'PAYSTACK', 'FLUTTERWAVE'])) {
+        if (! in_array($gateway, ['STRIPE', 'FLUTTERWAVE'], true)) {
             return 'STRIPE';
         }
         return $gateway;
@@ -163,80 +163,67 @@ class PlatformSetting extends Model
     }
 
     /**
-     * Get the Admin-configured EUR -> NGN exchange rate (1 EUR = X NGN).
+     * Exchange rate helper kept for historical compatibility (platform operates strictly in EUR).
      */
     public static function getEurToNgnRate(): float
     {
-        $setting = static::where('key', 'eur_to_ngn_rate')->first();
-        if (! $setting || $setting->value === null || $setting->value === '') {
-            return 1750.0;
-        }
-
-        return max(1.0, (float) $setting->value);
+        return 1.0;
     }
 
     /**
-     * Get the configured checkout currencies allowed for a given gateway.
+     * Platform gateways operate strictly in EUR.
      *
      * @return array<int, string>
      */
     public static function getGatewayCurrencies(string $gatewayId): array
     {
-        $key = strtolower(trim($gatewayId)) . '_currencies';
-        $setting = static::where('key', $key)->first();
-
-        if (! $setting || $setting->value === null || trim((string) $setting->value) === '') {
-            return ['EUR', 'NGN'];
-        }
-
-        $parsed = collect(explode(',', (string) $setting->value))
-            ->map(fn ($c) => strtoupper(trim($c)))
-            ->filter(fn ($c) => in_array($c, ['EUR', 'NGN'], true))
-            ->unique()
-            ->values()
-            ->all();
-
-        return ! empty($parsed) ? $parsed : ['EUR', 'NGN'];
+        return ['EUR'];
     }
 
     /**
-     * Determine whether a gateway is enabled and accepts a specific currency.
+     * Determine whether a gateway is enabled and accepts EUR checkout.
      */
     public static function gatewaySupportsCurrency(string $gatewayId, string $currency): bool
     {
         $upperGateway = strtoupper(trim($gatewayId));
-        $isEnabled = filter_var(
-            static::get(strtolower($upperGateway) . '_enabled', true),
-            FILTER_VALIDATE_BOOLEAN
-        );
-
-        if (! $isEnabled) {
+        if (! in_array($upperGateway, ['STRIPE', 'FLUTTERWAVE'], true)) {
             return false;
         }
 
-        return in_array(strtoupper(trim($currency)), static::getGatewayCurrencies($upperGateway), true);
+        if (strtoupper(trim($currency)) !== 'EUR') {
+            return false;
+        }
+
+        return filter_var(
+            static::get(strtolower($upperGateway) . '_enabled', true),
+            FILTER_VALIDATE_BOOLEAN
+        );
     }
 
     /**
-     * Get the preferred active gateway that supports a given currency.
+     * Get the preferred active gateway that supports EUR checkout.
      */
-    public static function getActiveGatewayForCurrency(string $currency): string
+    public static function getActiveGatewayForCurrency(string $currency = 'EUR'): string
     {
         $primary = static::getActiveGateway();
-        if (static::gatewaySupportsCurrency($primary, $currency)) {
+        if (static::gatewaySupportsCurrency($primary, 'EUR')) {
             return $primary;
         }
 
-        $supported = static::getEnabledGateways($currency);
+        $supported = static::getEnabledGateways('EUR');
 
         return $supported[0]['id'] ?? $primary;
     }
 
     /**
-     * Get list of enabled payment gateways, optionally filtered by checkout currency.
+     * Get list of enabled EUR payment gateways (Stripe Connect & Flutterwave; Paystack hidden while EUR-only).
      */
     public static function getEnabledGateways(?string $currencyFilter = null): array
     {
+        if ($currencyFilter !== null && strtoupper(trim($currencyFilter)) !== 'EUR') {
+            return [];
+        }
+
         $gateways = [];
 
         if (static::get('stripe_enabled', true)) {
@@ -244,20 +231,9 @@ class PlatformSetting extends Model
                 'id' => 'STRIPE',
                 'name' => 'Stripe Connect',
                 'description' => 'Credit/Debit Card, Apple Pay, Google Pay, SEPA Direct Debit',
-                'currencies' => static::getGatewayCurrencies('STRIPE'),
+                'currencies' => ['EUR'],
                 'icon' => 'CreditCard',
                 'badge' => 'Secure Payment Protection',
-            ];
-        }
-
-        if (static::get('paystack_enabled', true)) {
-            $gateways[] = [
-                'id' => 'PAYSTACK',
-                'name' => 'Paystack',
-                'description' => 'International Cards, Mobile Money, Bank Transfer, Apple Pay',
-                'currencies' => static::getGatewayCurrencies('PAYSTACK'),
-                'icon' => 'Zap',
-                'badge' => 'African & Diaspora Direct',
             ];
         }
 
@@ -265,33 +241,23 @@ class PlatformSetting extends Model
             $gateways[] = [
                 'id' => 'FLUTTERWAVE',
                 'name' => 'Flutterwave',
-                'description' => 'Global Cards, Mobile Money, Bank Accounts',
-                'currencies' => static::getGatewayCurrencies('FLUTTERWAVE'),
+                'description' => 'Global Cards, SEPA & Bank Transfers (EUR)',
+                'currencies' => ['EUR'],
                 'icon' => 'Globe',
-                'badge' => 'Pan-African & Worldwide',
+                'badge' => 'Worldwide EUR Cards & Bank',
             ];
         }
 
-        // If all toggled off, fallback to default active
+        // If all toggled off, fallback to Stripe EUR
         if (empty($gateways)) {
             $gateways[] = [
                 'id' => 'STRIPE',
                 'name' => 'Stripe Connect',
                 'description' => 'Global Cards, Apple Pay, SEPA',
-                'currencies' => ['EUR', 'NGN'],
+                'currencies' => ['EUR'],
                 'icon' => 'CreditCard',
                 'badge' => 'Default',
             ];
-        }
-
-        if ($currencyFilter !== null) {
-            $upperCurrency = strtoupper(trim($currencyFilter));
-            $filtered = array_values(array_filter(
-                $gateways,
-                fn (array $gw) => in_array($upperCurrency, $gw['currencies'] ?? [], true)
-            ));
-
-            return $filtered;
         }
 
         return $gateways;
