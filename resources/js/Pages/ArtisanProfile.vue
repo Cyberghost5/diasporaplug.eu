@@ -62,7 +62,7 @@ const bookingModalOpen = ref(false);
 const bookingStep = ref(1); // 1: Slot selection, 2: Confirmation
 
 const profileTabs = computed(() => [
-    { id: 'services', label: t('ap_tab_services') },
+    { id: 'services', label: props.artisan.is_physical_store ? t('ap_tab_store_menu') : t('ap_tab_services') },
     { id: 'portfolio', label: t('ap_tab_portfolio', { count: props.artisan.portfolio?.length || 0 }) },
     { id: 'about', label: t('ap_tab_about') },
     { id: 'reviews', label: t('ap_tab_reviews', { count: props.reviews.length }) },
@@ -312,7 +312,7 @@ const isOwnStorefront = computed(() => Boolean(page.props.auth?.user?.id && page
                                 class="flex-1 md:flex-initial px-6 py-3.5 rounded-2xl font-bold text-sm text-white bg-gradient-to-r from-brand-orange-500 via-orange-500 to-amber-500 hover:from-brand-orange-600 hover:to-orange-500 shadow-xl shadow-brand-orange-500/30 transition-all flex items-center justify-center gap-2"
                             >
                                 <Calendar class="w-4 h-4" />
-                                <span>{{ t('ap_book_service') }}</span>
+                                <span>{{ artisan.is_physical_store ? t('ap_order_now') : t('ap_book_service') }}</span>
                             </button>
                             <Link
                                 v-else
@@ -349,9 +349,11 @@ const isOwnStorefront = computed(() => Boolean(page.props.auth?.user?.id && page
                             </button>
                         </div>
 
-                        <!-- TAB 1: SERVICES & PRICING -->
+                        <!-- TAB 1: SERVICES / SHOP MENU & PRICING -->
                         <div v-if="activeTab === 'services'" class="space-y-4">
-                            <h2 class="text-xl font-bold text-white font-display mb-4">{{ t('ap_services_heading') }}</h2>
+                            <h2 class="text-xl font-bold text-white font-display mb-4">
+                                {{ artisan.is_physical_store ? t('ap_store_menu_heading') : t('ap_services_heading') }}
+                            </h2>
 
                             <div 
                                 v-for="service in artisan.services" 
@@ -378,7 +380,7 @@ const isOwnStorefront = computed(() => Boolean(page.props.auth?.user?.id && page
 
                                 <div class="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto gap-4">
                                     <div class="text-left sm:text-right">
-                                        <div class="text-xs text-slate-400">{{ t('ap_total_price') }}</div>
+                                        <div class="text-xs text-slate-400">{{ artisan.is_physical_store ? t('ap_item_price') : t('ap_total_price') }}</div>
                                         <div class="text-xl font-extrabold text-white">
                                             {{ formatFromEur(service.price) }}
                                         </div>
@@ -390,7 +392,7 @@ const isOwnStorefront = computed(() => Boolean(page.props.auth?.user?.id && page
                                         @click.stop="openBooking(service)"
                                         class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-brand-orange-500 hover:bg-brand-orange-600 transition-colors flex items-center gap-1.5"
                                     >
-                                        <span>{{ t('ap_select_btn') }}</span>
+                                        <span>{{ artisan.is_physical_store ? t('ap_order_item_btn') : t('ap_select_btn') }}</span>
                                         <ArrowRight class="w-3.5 h-3.5" />
                                     </button>
                                 </div>
@@ -513,7 +515,9 @@ const isOwnStorefront = computed(() => Boolean(page.props.auth?.user?.id && page
 
                             <!-- Selected Service Preview -->
                             <div v-if="selectedService" class="p-4 rounded-2xl bg-[#111A22] border border-white/10">
-                                <span class="text-[10px] uppercase font-bold text-slate-400">{{ t('ap_selected_offering') }}</span>
+                                <span class="text-[10px] uppercase font-bold text-slate-400">
+                                    {{ artisan.is_physical_store ? t('ap_selected_item') : t('ap_selected_offering') }}
+                                </span>
                                 <div class="text-sm font-bold text-white mt-0.5 truncate">{{ selectedService.title }}</div>
                                 <div class="mt-1 flex items-center justify-between text-xs">
                                     <span class="text-slate-400">{{ selectedService.duration }}</span>

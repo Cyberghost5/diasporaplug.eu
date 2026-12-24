@@ -92,7 +92,7 @@ class EmailVerificationTest extends TestCase
             );
     }
 
-    public function test_unverified_users_can_view_dashboard_and_onboarding_while_transactions_require_verification(): void
+    public function test_unverified_users_can_book_and_message_while_payouts_and_subscriptions_require_verification(): void
     {
         $client = User::factory()->unverified()->create([
             'role' => 'CLIENT',
@@ -109,10 +109,14 @@ class EmailVerificationTest extends TestCase
 
         $this->actingAs($client)
             ->get('/bookings')
-            ->assertRedirect(route('verification.notice'));
+            ->assertOk();
 
         $this->actingAs($client)
             ->get('/messages')
+            ->assertOk();
+
+        $this->actingAs($client)
+            ->get('/subscription')
             ->assertRedirect(route('verification.notice'));
 
         $artisan = User::factory()->unverified()->create([
@@ -123,5 +127,9 @@ class EmailVerificationTest extends TestCase
         $this->actingAs($artisan)
             ->get('/artisan/onboarding')
             ->assertOk();
+
+        $this->actingAs($artisan)
+            ->get('/artisan/earnings')
+            ->assertRedirect(route('verification.notice'));
     }
 }

@@ -96,6 +96,7 @@ export const client = {
         // Checkout (chk_)
         chk_page_title: 'Protected Booking Checkout - {title}',
         chk_back_directory: 'Cancel & Return to Directory',
+        chk_back_shop: 'Back to {name}',
         chk_secure_badge: 'Secure Payment Protection • {gateway}',
         chk_heading: 'Schedule Your Booking',
         chk_protected_badge: '100% Protected Payment',
@@ -354,6 +355,7 @@ export const client = {
         // Checkout (chk_)
         chk_page_title: 'Paiement protégé de réservation - {title}',
         chk_back_directory: 'Annuler & retourner à l’annuaire',
+        chk_back_shop: 'Retour à {name}',
         chk_secure_badge: 'Protection de paiement sécurisée • {gateway}',
         chk_heading: 'Planifier votre réservation',
         chk_protected_badge: 'Paiement 100 % protégé',
@@ -612,6 +614,7 @@ export const client = {
         // Checkout (chk_)
         chk_page_title: 'Geschützte Buchungskasse - {title}',
         chk_back_directory: 'Abbrechen & zurück zum Verzeichnis',
+        chk_back_shop: 'Zurück zu {name}',
         chk_secure_badge: 'Sicherer Zahlungsschutz • {gateway}',
         chk_heading: 'Buchung planen',
         chk_protected_badge: '100 % geschützte Zahlung',
@@ -870,6 +873,7 @@ export const client = {
         // Checkout (chk_)
         chk_page_title: 'Beschermde Boekingskassa - {title}',
         chk_back_directory: 'Annuleren & terug naar gids',
+        chk_back_shop: 'Terug naar {name}',
         chk_secure_badge: 'Veilige Betalingsbescherming • {gateway}',
         chk_heading: 'Plan je boeking',
         chk_protected_badge: '100% beschermde betaling',
@@ -1128,6 +1132,7 @@ export const client = {
         // Checkout (chk_)
         chk_page_title: 'Pago Protegido de Reserva - {title}',
         chk_back_directory: 'Cancelar y volver al directorio',
+        chk_back_shop: 'Volver a {name}',
         chk_secure_badge: 'Protección de Pago Segura • {gateway}',
         chk_heading: 'Programa tu reserva',
         chk_protected_badge: 'Pago 100 % protegido',
@@ -1386,6 +1391,7 @@ export const client = {
         // Checkout (chk_)
         chk_page_title: 'Pagamento Protegido da Reserva - {title}',
         chk_back_directory: 'Cancelar e voltar ao diretório',
+        chk_back_shop: 'Voltar para {name}',
         chk_secure_badge: 'Proteção de Pagamento Segura • {gateway}',
         chk_heading: 'Agendar a sua reserva',
         chk_protected_badge: 'Pagamento 100% protegido',
@@ -1644,6 +1650,7 @@ export const client = {
         // Checkout (chk_)
         chk_page_title: 'Pagamento protetto della prenotazione - {title}',
         chk_back_directory: 'Annulla e torna alla directory',
+        chk_back_shop: 'Torna a {name}',
         chk_secure_badge: 'Protezione Pagamento Sicura • {gateway}',
         chk_heading: 'Programma la tua prenotazione',
         chk_protected_badge: 'Pagamento protetto al 100%',

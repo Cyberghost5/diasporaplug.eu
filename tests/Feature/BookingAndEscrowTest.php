@@ -411,4 +411,26 @@ class BookingAndEscrowTest extends TestCase
 
         $response->assertStatus(403);
     }
+
+    public function test_unverified_customer_can_open_checkout_and_message_artisan_without_verification_wall(): void
+    {
+        $unverifiedClient = User::create([
+            'name' => 'Quick Buyer',
+            'email' => 'quick.buyer@example.com',
+            'password' => 'password123',
+            'role' => 'CLIENT',
+            'email_verified_at' => null,
+        ]);
+
+        $this->actingAs($unverifiedClient)
+            ->get(route('bookings.checkout', $this->service->id))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('Bookings/Checkout'));
+
+        $this->actingAs($unverifiedClient)
+            ->post(route('messages.start'), [
+                'artisan_profile_id' => $this->artisanProfile->id,
+            ])
+            ->assertRedirect();
+    }
 }

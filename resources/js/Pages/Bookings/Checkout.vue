@@ -206,13 +206,13 @@ const formatAmount = (val) => {
 
     <AuthenticatedLayout>
         <div class="py-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-            <!-- Back to artisan -->
+            <!-- Back to vendor storefront -->
             <Link 
-                :href="route('explore')" 
+                :href="route('artisan.show', artisan.slug)" 
                 class="inline-flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-white transition-colors mb-6"
             >
                 <ArrowLeft class="w-4 h-4" />
-                <span>{{ t('chk_back_directory') }}</span>
+                <span>{{ t('chk_back_shop', { name: artisan.business_name }) }}</span>
             </Link>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
