@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\UserFactory;
+use App\Models\Concerns\HasAvatarUpload;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -10,15 +11,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class User extends Authenticatable implements MustVerifyEmail, HasLocalePreference
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, Notifiable, HasAvatarUpload;
+
+    public const MAX_PRO_PROFILES = 2;
 
     public const PHONE_REGEX = '/^\+[1-9]\d{6,14}$/';
 
@@ -251,9 +252,91 @@ class User extends Authenticatable implements MustVerifyEmail, HasLocalePreferen
         return 'dashboard';
     }
 
+    public function artisanProfiles(): HasMany
+    {
+        return $this->hasMany(ArtisanProfile::class)->orderBy('id');
+    }
+
     public function artisanProfile(): HasOne
     {
-        return $this->hasOne(ArtisanProfile::class);
+        return $this->hasOne(ArtisanProfile::class)->oldestOfMany('id');
+    }
+
+    public function ownsArtisanProfile(?int $profileId): bool
+    {
+        if (! $profileId) {
+            return false;
+        }
+
+        if ($this->relationLoaded('artisanProfiles')) {
+            return $this->artisanProfiles->contains('id', $profileId);
+        }
+
+        return $this->artisanProfiles()->where('id', $profileId)->exists();
+    }
+
+    /**
+     * Resolve the currently active business profile (from session when switched, else primary profile).
+     */
+    public function activeArtisanProfile(): ?ArtisanProfile
+    {
+        if (! $this->isArtisan()) {
+            return $this->artisanProfile;
+        }
+
+        $sessionProfileId = request()?->hasSession()
+            ? (int) request()->session()->get('active_artisan_profile_id', 0)
+            : 0;
+
+        if ($sessionProfileId > 0) {
+            $match = $this->relationLoaded('artisanProfiles')
+                ? $this->artisanProfiles->firstWhere('id', $sessionProfileId)
+                : $this->artisanProfiles()->where('id', $sessionProfileId)->first();
+
+            if ($match) {
+                return $match;
+            }
+        }
+
+        if ($this->relationLoaded('artisanProfiles')) {
+            return $this->artisanProfiles->first();
+        }
+
+        return $this->artisanProfiles()->orderBy('id')->first();
+    }
+
+    public function canCreateSecondProfile(): bool
+    {
+        if (! $this->isArtisan() || ! $this->hasProSubscription()) {
+            return false;
+        }
+
+        $count = $this->relationLoaded('artisanProfiles')
+            ? $this->artisanProfiles->count()
+            : $this->artisanProfiles()->count();
+
+        return $count >= 1 && $count < self::MAX_PRO_PROFILES;
+    }
+
+    /**
+     * Sync Pro featured status and secondary-profile visibility on subscription tier transitions.
+     */
+    public function syncSubscriptionProfiles(string $tier): void
+    {
+        $isPro = $tier === Subscription::TIER_PRO_BUSINESS;
+
+        $this->artisanProfiles()->update([
+            'is_featured' => $isPro,
+        ]);
+
+        if (! $isPro) {
+            $primaryId = $this->artisanProfiles()->orderBy('id')->value('id');
+            if ($primaryId) {
+                $this->artisanProfiles()
+                    ->where('id', '!=', $primaryId)
+                    ->update(['is_active' => false]);
+            }
+        }
     }
 
     public function subscriptions(): HasMany
@@ -279,41 +362,5 @@ class User extends Authenticatable implements MustVerifyEmail, HasLocalePreferen
     public function affiliateReferral(): HasOne
     {
         return $this->hasOne(AffiliateReferral::class, 'referred_user_id');
-    }
-
-    /**
-     * Store a newly uploaded avatar on the public disk and remove any previous local avatar.
-     */
-    public function updateAvatarFromUpload(UploadedFile $file): string
-    {
-        $this->deleteLocalAvatarFile();
-
-        $path = $file->store('avatars', 'public');
-        $url = '/storage/' . ltrim($path, '/');
-
-        $this->forceFill(['avatar_url' => $url])->save();
-
-        return $url;
-    }
-
-    /**
-     * Clear the user's avatar URL and delete any locally stored avatar file.
-     */
-    public function removeAvatar(): void
-    {
-        $this->deleteLocalAvatarFile();
-        $this->forceFill(['avatar_url' => null])->save();
-    }
-
-    /**
-     * Delete the current local avatar file if one exists under /storage/avatars/.
-     */
-    protected function deleteLocalAvatarFile(): void
-    {
-        $current = (string) $this->avatar_url;
-        if (str_starts_with($current, '/storage/avatars/')) {
-            $relative = ltrim(Str::after($current, '/storage/'), '/');
-            Storage::disk('public')->delete($relative);
-        }
     }
 }

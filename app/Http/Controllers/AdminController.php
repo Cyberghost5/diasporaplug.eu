@@ -538,7 +538,7 @@ class AdminController extends Controller
      */
     public function showUser(User $user): Response
     {
-        $user->load(['artisanProfile.categories']);
+        $user->load(['artisanProfile.categories', 'artisanProfiles']);
 
         $subscriptions = $user->subscriptions()
             ->latest()
@@ -583,12 +583,13 @@ class AdminController extends Controller
             : null;
 
         $artisanProfile = $user->artisanProfile;
+        $ownedProfileIds = $user->artisanProfiles->pluck('id');
 
         $bookings = Booking::with(['client:id,name,email', 'artisanProfile:id,business_name,slug', 'service:id,title'])
-            ->where(function ($q) use ($user, $artisanProfile) {
+            ->where(function ($q) use ($user, $ownedProfileIds) {
                 $q->where('client_id', $user->id);
-                if ($artisanProfile) {
-                    $q->orWhere('artisan_profile_id', $artisanProfile->id);
+                if ($ownedProfileIds->isNotEmpty()) {
+                    $q->orWhereIn('artisan_profile_id', $ownedProfileIds);
                 }
             })
             ->latest()
@@ -910,11 +911,7 @@ class AdminController extends Controller
                 ]);
             }
 
-            if ($user->artisanProfile) {
-                $user->artisanProfile->update([
-                    'is_featured' => $tier === Subscription::TIER_PRO_BUSINESS,
-                ]);
-            }
+            $user->syncSubscriptionProfiles($tier);
         });
 
         Log::info('Admin updated user membership tier', [

@@ -60,10 +60,9 @@ class SubscriptionCheckoutService
                 ]
             );
 
+            $user->syncSubscriptionProfiles($locked->tier);
+
             if ($user->artisanProfile) {
-                $user->artisanProfile->update([
-                    'is_featured' => $locked->tier === Subscription::TIER_PRO_BUSINESS,
-                ]);
                 AffiliateService::handleArtisanQualified($user->artisanProfile, 'SUBSCRIPTION_ACTIVE');
             }
 

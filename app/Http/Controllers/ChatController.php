@@ -56,7 +56,7 @@ class ChatController extends Controller
                     ? ($activeConversation->artisanProfile?->business_name ?? 'Artisan')
                     : ($activeConversation->client?->name ?? 'Client'),
                 'partner_avatar' => $activeConversation->client_id === $user->id
-                    ? $activeConversation->artisanProfile?->user?->avatar_url
+                    ? $activeConversation->artisanProfile?->displayAvatarUrl()
                     : $activeConversation->client?->avatar_url,
                 'partner_role' => $activeConversation->client_id === $user->id ? 'Artisan Provider' : 'Client',
                 'partner_city' => $activeConversation->artisanProfile?->city,
@@ -264,19 +264,19 @@ class ChatController extends Controller
 
     protected function fetchUserConversations($user): Collection
     {
-        $artisanProfile = $user->artisanProfile;
+        $profileIds = $user->artisanProfiles()->pluck('id');
 
         return Conversation::with([
             'client:id,name,avatar_url',
-            'artisanProfile:id,user_id,business_name,slug,city',
+            'artisanProfile:id,user_id,business_name,slug,city,avatar_url',
             'artisanProfile.user:id,name,avatar_url',
             'booking.service:id,title',
             'messages' => fn($q) => $q->latest()->limit(1),
         ])
-            ->where(function ($query) use ($user, $artisanProfile) {
+            ->where(function ($query) use ($user, $profileIds) {
                 $query->where('client_id', $user->id);
-                if ($artisanProfile) {
-                    $query->orWhere('artisan_profile_id', $artisanProfile->id);
+                if ($profileIds->isNotEmpty()) {
+                    $query->orWhereIn('artisan_profile_id', $profileIds);
                 }
             })
             ->orderByDesc('last_message_at')
@@ -303,7 +303,7 @@ class ChatController extends Controller
                 : ($c->client?->name ?? 'Client');
 
             $partnerAvatar = $isClient
-                ? $c->artisanProfile?->user?->avatar_url
+                ? $c->artisanProfile?->displayAvatarUrl()
                 : $c->client?->avatar_url;
 
             $lastMsg = $c->messages->first();

@@ -81,7 +81,7 @@ class ArtisanController extends Controller
             return redirect()->route('dashboard');
         }
 
-        $profile = $user->artisanProfile ?? ArtisanProfile::create([
+        $profile = $user->activeArtisanProfile() ?? ArtisanProfile::create([
             'user_id' => $user->id,
             'business_name' => $user->name . ' Services',
             'slug' => \Illuminate\Support\Str::slug($user->name . '-services') . '-' . \Illuminate\Support\Str::random(5),
@@ -110,7 +110,7 @@ class ArtisanController extends Controller
     public function saveOnboardingDraft(Request $request): RedirectResponse
     {
         $user = Auth::user();
-        $profile = $user->artisanProfile;
+        $profile = $user->activeArtisanProfile();
 
         if (! $profile) {
             return redirect()->route('dashboard');
@@ -131,7 +131,7 @@ class ArtisanController extends Controller
     public function submitKyc(Request $request): RedirectResponse
     {
         $user = Auth::user();
-        $profile = $user->artisanProfile;
+        $profile = $user->activeArtisanProfile();
 
         if (! $profile) {
             return redirect()->route('dashboard');
@@ -262,11 +262,7 @@ class ArtisanController extends Controller
             'member_discount_rate' => $effectiveRate,
         ], $extraUpdates));
 
-        if ($request->boolean('remove_avatar')) {
-            $user->removeAvatar();
-        } elseif ($request->hasFile('avatar')) {
-            $user->updateAvatarFromUpload($request->file('avatar'));
-        }
+        $this->syncBusinessAvatar($request, $user, $profile);
 
         if ($profile->services()->count() === 0) {
             $customTitle = trim((string) $request->input('first_item_title', ''));
@@ -314,7 +310,7 @@ class ArtisanController extends Controller
             return redirect()->route('dashboard');
         }
 
-        $profile = $user->artisanProfile;
+        $profile = $user->activeArtisanProfile();
         if (! $profile) {
             return redirect()->route('artisan.onboarding');
         }
@@ -351,7 +347,7 @@ class ArtisanController extends Controller
                 'years_active' => (int) ($profile->years_active ?? 1),
                 'languages' => $profile->languages ?? ['English'],
                 'cover_image' => $profile->cover_image,
-                'avatar_url' => $user->avatar_url,
+                'avatar_url' => $profile->displayAvatarUrl(),
                 'kyc_status' => $profile->kyc_status,
                 'is_active' => (bool) $profile->is_active,
             ],
@@ -364,11 +360,10 @@ class ArtisanController extends Controller
     public function updateBusiness(Request $request): RedirectResponse
     {
         $user = Auth::user();
-        if (! $user?->isArtisan() || ! $user->artisanProfile) {
+        $profile = $user?->activeArtisanProfile();
+        if (! $user?->isArtisan() || ! $profile) {
             return redirect()->route('dashboard');
         }
-
-        $profile = $user->artisanProfile;
 
         $isPhysicalInput = in_array($request->input('business_type'), ['PHYSICAL_STORE', 'HYBRID'], true);
 
@@ -456,11 +451,7 @@ class ArtisanController extends Controller
             'cover_image' => $coverPath,
         ]);
 
-        if ($request->boolean('remove_avatar')) {
-            $user->removeAvatar();
-        } elseif ($request->hasFile('avatar')) {
-            $user->updateAvatarFromUpload($request->file('avatar'));
-        }
+        $this->syncBusinessAvatar($request, $user, $profile);
 
         if (! empty($validated['category_id'])) {
             $newCategoryId = (int) $validated['category_id'];
@@ -524,7 +515,7 @@ class ArtisanController extends Controller
             return redirect()->route('dashboard');
         }
 
-        $profile = $user->artisanProfile ?? ArtisanProfile::create([
+        $profile = $user->activeArtisanProfile() ?? ArtisanProfile::create([
             'user_id' => $user->id,
             'business_name' => $user->name . ' Services',
             'slug' => \Illuminate\Support\Str::slug($user->name . '-services') . '-' . \Illuminate\Support\Str::random(5),
@@ -595,6 +586,87 @@ class ArtisanController extends Controller
     }
 
     /**
+     * Switch the active business profile in session for multi-profile Pro owners.
+     */
+    public function switchProfile(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'profile_id' => 'required|integer',
+        ]);
+
+        $user = Auth::user();
+        if (! $user?->isArtisan() || ! $user->ownsArtisanProfile((int) $validated['profile_id'])) {
+            abort(403, 'Unauthorized business profile switch.');
+        }
+
+        $request->session()->put('active_artisan_profile_id', (int) $validated['profile_id']);
+
+        return redirect()->back();
+    }
+
+    /**
+     * Create a second business profile under a Pro Business account (inherits identity verification).
+     */
+    public function storeSecondProfile(Request $request): RedirectResponse
+    {
+        $user = Auth::user();
+        if (! $user?->canCreateSecondProfile()) {
+            abort(403, 'An active Pro Business subscription is required to add a second business profile.');
+        }
+
+        $primary = $user->artisanProfiles()->orderBy('id')->firstOrFail();
+        $request->validate($this->onboardingProfileRules($request, $primary, false));
+
+        $slugBase = \Illuminate\Support\Str::slug((string) $request->business_name) ?: 'business';
+
+        $second = ArtisanProfile::create([
+            'user_id' => $user->id,
+            'business_name' => trim((string) $request->business_name),
+            'slug' => $slugBase . '-' . \Illuminate\Support\Str::random(5),
+            'city' => trim((string) $request->city),
+            'country' => $primary->country ?? 'France',
+            'country_code' => $primary->country_code ?? 'FR',
+            'currency' => 'EUR',
+            'kyc_status' => $primary->kyc_status ?? 'NOT_SUBMITTED',
+            'kyc_id_doc_path' => $primary->kyc_id_doc_path,
+            'kyc_address_doc_path' => $primary->kyc_address_doc_path,
+            'is_featured' => true,
+            'is_active' => (bool) ($primary->isApproved() && $primary->is_active),
+        ]);
+
+        $this->persistOnboardingProfile($request, $user, $second);
+        $request->session()->put('active_artisan_profile_id', $second->id);
+
+        return redirect()->route('artisan.dashboard')->with(
+            'status',
+            __('Second business profile created! Switch between your profiles anytime.')
+        );
+    }
+
+    /**
+     * Save or remove a profile's own business logo; sync user avatar only for single-profile accounts.
+     */
+    protected function syncBusinessAvatar(Request $request, $user, ArtisanProfile $profile): void
+    {
+        $isSingleProfile = $user->artisanProfiles()->count() <= 1;
+
+        if ($request->boolean('remove_avatar')) {
+            $profile->removeAvatar();
+            if ($isSingleProfile) {
+                $user->removeAvatar();
+            }
+            return;
+        }
+
+        if ($request->hasFile('avatar')) {
+            $url = $profile->updateAvatarFromUpload($request->file('avatar'));
+            if ($isSingleProfile) {
+                $user->forceFill(['avatar_url' => $url])->save();
+            }
+        }
+    }
+
+    /**
      * Order Management Dashboard.
      */
     public function orders(): Response|RedirectResponse
@@ -604,7 +676,7 @@ class ArtisanController extends Controller
             return redirect()->route('dashboard');
         }
 
-        $profile = $user->artisanProfile;
+        $profile = $user->activeArtisanProfile();
 
         $orders = Booking::with(['client', 'service', 'review', 'dispute'])
             ->where('artisan_profile_id', $profile->id)
@@ -652,10 +724,11 @@ class ArtisanController extends Controller
      */
     public function respondToOrder(Request $request, string $reference): RedirectResponse
     {
-        $profile = Auth::user()->artisanProfile;
+        $user = Auth::user();
+        $profileIds = $user->artisanProfiles()->pluck('id');
 
         $booking = Booking::where('booking_reference', $reference)
-            ->where('artisan_profile_id', $profile->id)
+            ->whereIn('artisan_profile_id', $profileIds)
             ->firstOrFail();
 
         $validated = $request->validate([
@@ -688,7 +761,7 @@ class ArtisanController extends Controller
             return redirect()->route('dashboard');
         }
 
-        $profile = $user->artisanProfile;
+        $profile = $user->activeArtisanProfile();
         if (! $profile || ! $profile->isApproved()) {
             return redirect()->route('artisan.dashboard')->withErrors([
                 'kyc' => __('KYC verification approval is required before managing payouts.'),
@@ -765,11 +838,10 @@ class ArtisanController extends Controller
     public function connectStripeExpress(): SymfonyResponse
     {
         $user = Auth::user();
-        if (! $user->isArtisan() || ! $user->artisanProfile) {
+        $profile = $user?->activeArtisanProfile();
+        if (! $user->isArtisan() || ! $profile) {
             return redirect()->route('dashboard');
         }
-
-        $profile = $user->artisanProfile;
         if (! $profile->isApproved()) {
             return redirect()->route('artisan.dashboard')->withErrors([
                 'kyc' => __('KYC verification approval is required before managing payouts.'),
@@ -810,7 +882,7 @@ class ArtisanController extends Controller
     public function stripeConnectReturn(): RedirectResponse
     {
         $user = Auth::user();
-        $profile = $user?->artisanProfile;
+        $profile = $user?->activeArtisanProfile();
         if (! $user || ! $user->isArtisan() || ! $profile || empty($profile->stripe_connect_id)) {
             return redirect()->route('artisan.earnings')->withErrors([
                 'stripe_connect_id' => __('Stripe Connect onboarding session could not be verified.'),
@@ -850,7 +922,7 @@ class ArtisanController extends Controller
     public function listPayoutBanks(Request $request): JsonResponse
     {
         $user = Auth::user();
-        if (! $user?->isArtisan() || ! $user->artisanProfile) {
+        if (! $user?->isArtisan() || ! $user->activeArtisanProfile()) {
             return response()->json(['banks' => [], 'error' => 'Unauthorized'], 403);
         }
 
@@ -863,11 +935,10 @@ class ArtisanController extends Controller
     public function updatePayoutSettings(Request $request): RedirectResponse
     {
         $user = Auth::user();
-        if (! $user->isArtisan() || ! $user->artisanProfile) {
+        $profile = $user?->activeArtisanProfile();
+        if (! $user->isArtisan() || ! $profile) {
             return redirect()->route('dashboard');
         }
-
-        $profile = $user->artisanProfile;
         if (! $profile->isApproved()) {
             return redirect()->route('artisan.dashboard')->withErrors([
                 'kyc' => __('KYC verification approval is required before managing payouts.'),
@@ -942,11 +1013,10 @@ class ArtisanController extends Controller
     public function services(): Response|RedirectResponse
     {
         $user = Auth::user();
-        if (! $user->isArtisan() || ! $user->artisanProfile) {
+        $profile = $user?->activeArtisanProfile();
+        if (! $user->isArtisan() || ! $profile) {
             return redirect()->route('dashboard');
         }
-
-        $profile = $user->artisanProfile;
 
         $services = $profile->services()
             ->with('category')
@@ -997,7 +1067,7 @@ class ArtisanController extends Controller
     public function updateCoverImage(Request $request): RedirectResponse
     {
         $user = Auth::user();
-        $profile = $user?->artisanProfile;
+        $profile = $user?->activeArtisanProfile();
         if (! $user?->isArtisan() || ! $profile) {
             return redirect()->route('artisan.dashboard');
         }
@@ -1018,7 +1088,7 @@ class ArtisanController extends Controller
      */
     public function deleteCoverImage(): RedirectResponse
     {
-        $profile = Auth::user()?->artisanProfile;
+        $profile = Auth::user()?->activeArtisanProfile();
         if (! $profile) {
             return redirect()->route('dashboard');
         }
@@ -1035,7 +1105,7 @@ class ArtisanController extends Controller
     public function storePortfolioItem(Request $request): RedirectResponse
     {
         $user = Auth::user();
-        $profile = $user?->artisanProfile;
+        $profile = $user?->activeArtisanProfile();
         if (! $user?->isArtisan() || ! $profile) {
             return redirect()->route('artisan.dashboard');
         }
@@ -1067,7 +1137,7 @@ class ArtisanController extends Controller
      */
     public function deletePortfolioItem(PortfolioItem $portfolioItem): RedirectResponse
     {
-        $profile = Auth::user()?->artisanProfile;
+        $profile = Auth::user()?->activeArtisanProfile();
         if (! $profile || (int) $portfolioItem->artisan_profile_id !== (int) $profile->id) {
             abort(403);
         }
@@ -1084,7 +1154,7 @@ class ArtisanController extends Controller
 
     public function storeService(Request $request): RedirectResponse
     {
-        $profile = Auth::user()->artisanProfile;
+        $profile = Auth::user()->activeArtisanProfile();
         if (! $profile) {
             return redirect()->route('dashboard');
         }
@@ -1121,7 +1191,7 @@ class ArtisanController extends Controller
 
     public function updateService(Request $request, Service $service): RedirectResponse
     {
-        $profile = Auth::user()->artisanProfile;
+        $profile = Auth::user()->activeArtisanProfile();
         if (! $profile || (int) $service->artisan_profile_id !== (int) $profile->id) {
             abort(403);
         }
@@ -1162,7 +1232,7 @@ class ArtisanController extends Controller
 
     public function deleteService(Service $service): RedirectResponse
     {
-        $profile = Auth::user()->artisanProfile;
+        $profile = Auth::user()->activeArtisanProfile();
         if (! $profile || (int) $service->artisan_profile_id !== (int) $profile->id) {
             abort(403);
         }
@@ -1183,11 +1253,10 @@ class ArtisanController extends Controller
     public function schedule(): Response|RedirectResponse
     {
         $user = Auth::user();
-        if (! $user->isArtisan() || ! $user->artisanProfile) {
+        $profile = $user?->activeArtisanProfile();
+        if (! $user->isArtisan() || ! $profile) {
             return redirect()->route('dashboard');
         }
-
-        $profile = $user->artisanProfile;
 
         $schedules = $profile->availabilitySchedules()
             ->orderBy('day_of_week')
@@ -1212,7 +1281,7 @@ class ArtisanController extends Controller
 
     public function saveSchedule(Request $request): RedirectResponse
     {
-        $profile = Auth::user()->artisanProfile;
+        $profile = Auth::user()->activeArtisanProfile();
         if (! $profile) {
             return redirect()->route('dashboard');
         }
@@ -1259,7 +1328,7 @@ class ArtisanController extends Controller
 
     public function deleteSchedule(AvailabilitySchedule $schedule): RedirectResponse
     {
-        $profile = Auth::user()->artisanProfile;
+        $profile = Auth::user()->activeArtisanProfile();
         if (! $profile || (int) $schedule->artisan_profile_id !== (int) $profile->id) {
             abort(403);
         }
@@ -1274,7 +1343,7 @@ class ArtisanController extends Controller
      */
     public function requestPayout(Request $request): RedirectResponse
     {
-        $profile = Auth::user()->artisanProfile;
+        $profile = Auth::user()->activeArtisanProfile();
 
         $released = (float) Transaction::where('artisan_profile_id', $profile->id)
             ->where('type', 'ESCROW_RELEASE')

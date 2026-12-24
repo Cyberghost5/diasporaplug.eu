@@ -77,8 +77,8 @@ class ReviewController extends Controller
     {
         $user = Auth::user();
 
-        // Check if user is owner of the artisan profile
-        if (! $user->artisanProfile || $user->artisanProfile->id !== $review->artisan_profile_id) {
+        // Check if user is owner of the reviewed business profile
+        if (! $user->ownsArtisanProfile((int) $review->artisan_profile_id)) {
             abort(403, 'Unauthorized. Only the service provider can reply to this review.');
         }
 

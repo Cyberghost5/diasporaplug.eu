@@ -109,8 +109,8 @@ class SubscriptionBillingService
                 'stripe_subscription_id' => $result['gateway_reference'] ?: $locked->stripe_subscription_id,
             ]);
 
-            if ($locked->user?->artisanProfile && $locked->tier === Subscription::TIER_PRO_BUSINESS) {
-                $locked->user->artisanProfile->update(['is_featured' => true]);
+            if ($locked->user && $locked->tier === Subscription::TIER_PRO_BUSINESS) {
+                $locked->user->syncSubscriptionProfiles(Subscription::TIER_PRO_BUSINESS);
             }
 
             return true;
@@ -121,8 +121,8 @@ class SubscriptionBillingService
     {
         $subscription->update(['status' => 'PAST_DUE']);
 
-        if ($subscription->user?->artisanProfile) {
-            $subscription->user->artisanProfile->update(['is_featured' => false]);
+        if ($subscription->user) {
+            $subscription->user->syncSubscriptionProfiles(Subscription::TIER_FREE_ACCESS);
         }
     }
 }

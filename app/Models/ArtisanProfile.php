@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
+use App\Models\Concerns\HasAvatarUpload;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,7 +13,7 @@ use Illuminate\Support\Str;
 
 class ArtisanProfile extends Model
 {
-    use HasFactory;
+    use HasFactory, HasAvatarUpload;
 
     protected $fillable = [
         'user_id',
@@ -37,6 +38,7 @@ class ArtisanProfile extends Model
         'years_active',
         'languages',
         'cover_image',
+        'avatar_url',
         'kyc_status',
         'kyc_id_doc_path',
         'kyc_address_doc_path',
@@ -91,6 +93,14 @@ class ArtisanProfile extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Resolve this business profile's own logo, falling back to the owner account avatar.
+     */
+    public function displayAvatarUrl(): ?string
+    {
+        return $this->avatar_url ?: $this->user?->avatar_url;
     }
 
     public function services(): HasMany

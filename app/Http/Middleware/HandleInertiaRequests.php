@@ -43,10 +43,31 @@ class HandleInertiaRequests extends Middleware
             $user->loadMissing('affiliate');
         }
 
+        $artisanProfilesList = [];
+        $activeArtisanProfile = null;
+        if ($user && $user->isArtisan()) {
+            $user->loadMissing('artisanProfiles');
+            $activeArtisanProfile = $user->activeArtisanProfile();
+            $artisanProfilesList = $user->artisanProfiles->map(fn ($p) => [
+                'id' => $p->id,
+                'business_name' => $p->business_name,
+                'slug' => $p->slug,
+                'business_type' => $p->business_type ?? 'MOBILE_ARTISAN',
+                'is_physical_store' => $p->isPhysicalStore(),
+                'city' => $p->city,
+                'kyc_status' => $p->kyc_status,
+                'is_active' => (bool) $p->is_active,
+                'avatar_url' => $p->displayAvatarUrl(),
+            ])->values()->all();
+        }
+
         return [
             ...parent::share($request),
             'auth' => [
                 'user' => $user,
+                'artisan_profiles' => $artisanProfilesList,
+                'active_artisan_profile_id' => $activeArtisanProfile?->id,
+                'can_create_second_profile' => $user ? $user->canCreateSecondProfile() : false,
                 'needs_phone_update' => $user ? $user->needsPhoneUpdate() : false,
                 'is_affiliate' => $user ? $user->isAffiliate() : false,
                 'permissions' => $user && $user->isAdmin() ? $user->getPermissionsList() : [],

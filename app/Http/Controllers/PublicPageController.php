@@ -294,8 +294,8 @@ class PublicPageController extends Controller
         $user = $request->user();
         $artisanSummary = null;
 
-        if ($user && $user->isArtisan() && $user->artisanProfile) {
-            $profile = $user->artisanProfile;
+        if ($user && $user->isArtisan() && $user->activeArtisanProfile()) {
+            $profile = $user->activeArtisanProfile();
             $artisanSummary = [
                 'business_name' => $profile->business_name,
                 'kyc_status' => $profile->kyc_status,
@@ -413,7 +413,7 @@ class PublicPageController extends Controller
             'kyc_verified' => $p->isApproved(),
             'years_active' => $p->years_active,
             'response_time' => $p->response_time,
-            'avatar' => $p->user?->avatar_url,
+            'avatar' => $p->displayAvatarUrl(),
             'cover_image' => $p->cover_image,
             'starting_price' => $p->resolveStartingPrice(),
             'hourly_rate' => $p->hourly_rate,

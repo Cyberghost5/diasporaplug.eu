@@ -138,6 +138,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/artisan/onboarding/draft', [ArtisanController::class, 'saveOnboardingDraft'])->name('artisan.onboarding.draft');
     Route::post('/artisan/kyc', [ArtisanController::class, 'submitKyc'])->name('artisan.kyc.submit');
     Route::get('/artisan/dashboard', [ArtisanController::class, 'dashboard'])->name('artisan.dashboard');
+    Route::post('/artisan/profiles/switch', [ArtisanController::class, 'switchProfile'])->name('artisan.profiles.switch');
+    Route::post('/artisan/profiles', [ArtisanController::class, 'storeSecondProfile'])->name('artisan.profiles.store');
     Route::get('/artisan/business', [ArtisanController::class, 'editBusiness'])->name('artisan.business.edit');
     Route::post('/artisan/business', [ArtisanController::class, 'updateBusiness'])->name('artisan.business.update');
 

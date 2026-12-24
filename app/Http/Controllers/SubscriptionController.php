@@ -123,9 +123,7 @@ class SubscriptionController extends Controller
                 'canceled_at' => now(),
             ]);
 
-            if ($user->artisanProfile) {
-                $user->artisanProfile->update(['is_featured' => false]);
-            }
+            $user->syncSubscriptionProfiles(Subscription::TIER_FREE_ACCESS);
 
             return redirect()->back()->with('status', 'Switched to Free Access plan.');
         }
@@ -308,9 +306,7 @@ class SubscriptionController extends Controller
             ]);
         }
 
-        if ($user->artisanProfile) {
-            $user->artisanProfile->update(['is_featured' => false]);
-        }
+        $user->syncSubscriptionProfiles(Subscription::TIER_FREE_ACCESS);
 
         return redirect()->back()->with('status', 'Membership canceled. You will retain plan benefits until the end of your billing period.');
     }
