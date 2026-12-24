@@ -202,7 +202,7 @@ const openBooking = (service) => {
 const contactArtisan = () => {
     const user = page.props.auth?.user;
     if (!user) {
-        router.visit(route('login'));
+        router.visit(route('login', { redirect: `/artisans/${props.artisan.slug}` }));
         return;
     }
 
@@ -547,7 +547,7 @@ const isOwnStorefront = computed(() => Boolean(page.props.auth?.user?.id && page
 
                                 <Link
                                     v-if="!$page.props.auth?.user"
-                                    :href="route('register')"
+                                    :href="route('register', { redirect: `/artisans/${artisan.slug}` })"
                                     class="w-full py-3 rounded-2xl font-semibold text-xs text-slate-300 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition-colors flex items-center justify-center gap-1.5"
                                 >
                                     <span>{{ t('ap_sign_up_member') }}</span>

@@ -406,4 +406,42 @@ class AuthAndOnboardingTest extends TestCase
             ->get(route('dashboard'))
             ->assertRedirect(route('artisan.dashboard'));
     }
+
+    public function test_guest_return_redirect_persists_from_login_through_client_registration(): void
+    {
+        $this->get('/login?redirect=/artisans/jollof-palace')->assertOk();
+        $this->get('/register')->assertOk();
+
+        $response = $this->post('/register', [
+            'role' => 'CLIENT',
+            'name' => 'Kofi Buyer',
+            'email' => 'kofi.return@example.com',
+            'phone' => '+33698765432',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+            'preferred_currency' => 'EUR',
+        ]);
+
+        $this->assertAuthenticated();
+        $response->assertRedirect('/artisans/jollof-palace');
+    }
+
+    public function test_external_redirect_query_is_ignored_for_open_redirect_safety(): void
+    {
+        $client = User::factory()->create([
+            'role' => 'CLIENT',
+            'email' => 'safe.login@example.com',
+            'password' => bcrypt('Password123!'),
+        ]);
+
+        $this->get('/login?redirect=https://evil.example/phish')->assertOk();
+
+        $response = $this->post('/login', [
+            'email' => 'safe.login@example.com',
+            'password' => 'Password123!',
+        ]);
+
+        $this->assertAuthenticated();
+        $response->assertRedirect(route('dashboard', absolute: false));
+    }
 }

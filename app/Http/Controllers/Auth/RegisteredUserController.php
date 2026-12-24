@@ -24,8 +24,10 @@ class RegisteredUserController extends Controller
     /**
      * Display the registration view.
      */
-    public function create(): Response
+    public function create(Request $request): Response
     {
+        $this->storeSafeIntendedRedirect($request);
+
         return Inertia::render('Auth/Register');
     }
 
