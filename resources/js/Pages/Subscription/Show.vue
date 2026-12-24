@@ -137,6 +137,16 @@ const handleSubscribe = () => {
     subscribeForm.post(route('subscription.subscribe'));
 };
 
+const gatewayDisplayName = (gw) => {
+    const id = typeof gw === 'string' ? gw : gw?.id;
+    const map = {
+        STRIPE: t('chk_gw_stripe_name'),
+        PAYSTACK: t('chk_gw_paystack_name'),
+        FLUTTERWAVE: t('chk_gw_flutterwave_name'),
+    };
+    return map[id] || (typeof gw === 'object' ? gw?.name : id);
+};
+
 const gatewayDescription = (gw) => {
     const map = {
         STRIPE: t('sub_gw_stripe_desc'),
@@ -409,7 +419,7 @@ const handleCancel = () => {
                             ]"
                         >
                             <div class="flex items-center justify-between">
-                                <span class="text-xs font-bold">{{ gw.name }}</span>
+                                <span class="text-xs font-bold">{{ gatewayDisplayName(gw) }}</span>
                                 <div :class="['w-4 h-4 rounded-full border flex items-center justify-center', selectedGateway === gw.id ? 'border-brand-orange-500 bg-brand-orange-500' : 'border-white/30']">
                                     <div v-if="selectedGateway === gw.id" class="w-1.5 h-1.5 rounded-full bg-white"></div>
                                 </div>

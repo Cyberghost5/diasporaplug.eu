@@ -1,7 +1,7 @@
 <script setup>
 import { ref, watch } from 'vue';
 import { useLocale } from '@/composables/useLocale';
-import { AlertTriangle, ShieldCheck, X, ArrowRight } from 'lucide-vue-next';
+import { Briefcase, ShieldCheck, X, ArrowRight } from 'lucide-vue-next';
 
 const { t } = useLocale();
 
@@ -50,11 +50,11 @@ const handleConfirm = () => {
         <div class="w-full max-w-lg rounded-3xl bg-[#0B1117] border border-white/15 shadow-2xl p-6 sm:p-8 space-y-5">
             <div class="flex items-start justify-between gap-4">
                 <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-500/35 flex items-center justify-center text-amber-400 flex-shrink-0">
-                        <AlertTriangle class="w-5 h-5" />
+                    <div class="w-11 h-11 rounded-2xl bg-brand-teal-500/15 border border-brand-teal-500/35 flex items-center justify-center text-brand-teal-300 flex-shrink-0">
+                        <Briefcase class="w-5 h-5" />
                     </div>
                     <div>
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400 block">{{ t('confirm_artisan_eyebrow') }}</span>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-brand-teal-300 block">{{ t('confirm_artisan_eyebrow') }}</span>
                         <h3 class="text-lg font-extrabold text-white font-display">{{ t('confirm_artisan_title') }}</h3>
                     </div>
                 </div>
@@ -69,11 +69,11 @@ const handleConfirm = () => {
                 </button>
             </div>
 
-            <div class="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/35 space-y-2">
-                <p class="text-xs sm:text-sm font-bold text-rose-200">
+            <div class="p-4 rounded-2xl bg-brand-teal-500/10 border border-brand-teal-500/30 space-y-2">
+                <p class="text-xs sm:text-sm font-bold text-white">
                     {{ t('confirm_artisan_warning_title') }}
                 </p>
-                <p class="text-xs text-rose-100/90 leading-relaxed">
+                <p class="text-xs text-slate-200 leading-relaxed">
                     {{ t('confirm_artisan_warning_desc') }}
                 </p>
             </div>

@@ -9,7 +9,6 @@ import {
     X, 
     Sparkles, 
     Compass, 
-    CreditCard, 
     HelpCircle, 
     ArrowRight,
     ShieldCheck
@@ -71,19 +70,6 @@ onUnmounted(() => {
                 >
                     <Compass class="w-3.5 h-3.5 text-brand-teal-400 shrink-0" />
                     <span>{{ t('explore_directory') }}</span>
-                </Link>
-
-                <Link 
-                    :href="route('pricing')" 
-                    :class="[
-                        'px-3 py-1.5 text-xs font-semibold rounded-xl transition-all inline-flex items-center gap-1.5 whitespace-nowrap shrink-0',
-                        route().current('pricing') 
-                            ? 'bg-white/10 text-white shadow-sm' 
-                            : 'text-slate-300 hover:text-white hover:bg-white/[0.05]'
-                    ]"
-                >
-                    <CreditCard class="w-3.5 h-3.5 text-brand-orange-400 shrink-0" />
-                    <span>{{ t('membership_pricing') }}</span>
                 </Link>
 
                 <Link 
@@ -203,15 +189,6 @@ onUnmounted(() => {
             </Link>
 
             <Link 
-                :href="route('pricing')" 
-                @click="mobileMenuOpen = false"
-                class="px-3.5 py-2.5 rounded-xl text-slate-200 hover:bg-white/[0.06] flex items-center gap-3 text-xs font-semibold"
-            >
-                <CreditCard class="w-4 h-4 text-brand-orange-400" />
-                <span>{{ t('membership_pricing') }}</span>
-            </Link>
-
-            <Link 
                 :href="route('how-it-works')" 
                 @click="mobileMenuOpen = false"
                 class="px-3.5 py-2.5 rounded-xl text-slate-200 hover:bg-white/[0.06] flex items-center gap-3 text-xs font-semibold"
@@ -226,7 +203,7 @@ onUnmounted(() => {
                 class="px-3.5 py-2.5 rounded-xl text-brand-teal-300 hover:bg-white/[0.06] flex items-center gap-3 text-xs font-semibold"
             >
                 <ShieldCheck class="w-4 h-4 text-brand-teal-400" />
-                <span>{{ t('become_an_artisan_kyc') }}</span>
+                <span>{{ t('become_an_artisan') }}</span>
             </Link>
 
             <Link 

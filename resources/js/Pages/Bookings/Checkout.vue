@@ -142,6 +142,16 @@ const livePricing = computed(() => {
     };
 });
 
+const gatewayDisplayName = (gw) => {
+    const id = typeof gw === 'string' ? gw : gw?.id;
+    const map = {
+        STRIPE: t('chk_gw_stripe_name'),
+        PAYSTACK: t('chk_gw_paystack_name'),
+        FLUTTERWAVE: t('chk_gw_flutterwave_name'),
+    };
+    return map[id] || (typeof gw === 'object' ? gw?.name : id);
+};
+
 const gatewayDescription = (gw) => {
     const map = {
         STRIPE: t('chk_gw_stripe_desc'),
@@ -396,7 +406,7 @@ const formatAmount = (val) => {
                                             <div class="flex items-center gap-2">
                                                 <CreditCard v-if="gw.id === 'STRIPE'" class="w-4 h-4 text-[#635BFF]" />
                                                 <Globe v-else class="w-4 h-4 text-[#F5A623]" />
-                                                <span class="text-xs font-bold text-white">{{ gw.name }}</span>
+                                                <span class="text-xs font-bold text-white">{{ gatewayDisplayName(gw) }}</span>
                                             </div>
                                         </div>
 
@@ -415,7 +425,7 @@ const formatAmount = (val) => {
                             </div>
 
                             <p class="text-[10px] text-slate-400 italic">
-                                {{ t('chk_gateway_protection_note', { gateway: form.gateway }) }}
+                                {{ t('chk_gateway_protection_note', { gateway: gatewayDisplayName(form.gateway) }) }}
                             </p>
                         </div>
 
