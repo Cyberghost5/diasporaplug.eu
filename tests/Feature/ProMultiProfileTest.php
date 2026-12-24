@@ -94,6 +94,8 @@ class ProMultiProfileTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('auth.can_create_second_profile', true)
+                ->where('profile.is_primary', true)
+                ->has('categories', 1)
                 ->has('auth.artisan_profiles', 1)
             );
 

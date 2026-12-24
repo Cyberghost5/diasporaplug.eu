@@ -554,9 +554,15 @@ class ArtisanController extends Controller
         $availableBalance = max(0, round($released - $payouts, 2));
 
         $activeSub = $user->activeSubscription();
+        $primaryProfileId = $user->artisanProfiles()->orderBy('id')->value('id');
+        $categories = Category::where('is_active', true)
+            ->orderBy('sort_order')
+            ->get(['id', 'name', 'slug']);
 
         return Inertia::render('Artisan/Dashboard', [
             'profile' => [
+                'id' => $profile->id,
+                'is_primary' => (int) $profile->id === (int) $primaryProfileId,
                 'business_name' => $profile->business_name,
                 'business_type' => $profile->business_type ?? 'MOBILE_ARTISAN',
                 'is_physical_store' => $profile->isPhysicalStore(),
@@ -571,6 +577,7 @@ class ArtisanController extends Controller
                 'hourly_rate' => $profile->hourly_rate,
                 'currency' => $profile->currency,
             ],
+            'categories' => $categories,
             'subscription' => $activeSub ? [
                 'tier' => $activeSub->tier,
                 'plan_interval' => $activeSub->plan_interval,

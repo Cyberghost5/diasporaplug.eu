@@ -1,7 +1,8 @@
 <script setup>
-import { computed } from 'vue';
-import { Head, Link } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import AddSecondProfileModal from '@/Components/AddSecondProfileModal.vue';
 import { useLocale } from '@/composables/useLocale';
 import { useCurrency } from '@/composables/useCurrency';
 import { 
@@ -16,7 +17,10 @@ import {
     Building2,
     Star, 
     ArrowRight,
-    Eye
+    Eye,
+    Plus,
+    Crown,
+    ArrowLeftRight
 } from 'lucide-vue-next';
 
 const { t, tStatus } = useLocale();
@@ -67,7 +71,22 @@ const props = defineProps({
         type: Number,
         default: 0,
     },
+    categories: {
+        type: Array,
+        default: () => [],
+    },
 });
+
+const page = usePage();
+const showAddProfileModal = ref(false);
+const artisanProfiles = computed(() => page.props.auth?.artisan_profiles || []);
+const activeProfileId = computed(() => page.props.auth?.active_artisan_profile_id || props.profile?.id);
+const canCreateSecondProfile = computed(() => Boolean(page.props.auth?.can_create_second_profile));
+
+const switchBusinessProfile = (profileId) => {
+    if (Number(profileId) === Number(activeProfileId.value)) return;
+    router.post(route('artisan.profiles.switch'), { profile_id: profileId }, { preserveScroll: true });
+};
 
 const isKycActive = computed(() => props.profile?.kyc_status === 'APPROVED');
 const isIdSubmitted = computed(() => ['PENDING', 'PENDING_REVIEW', 'APPROVED'].includes(props.profile?.kyc_status));
@@ -86,9 +105,38 @@ const isIdSubmitted = computed(() => ['PENDING', 'PENDING_REVIEW', 'APPROVED'].i
                     <p class="text-xs text-slate-400 mt-0.5">
                         {{ t('art_operating_in', { city: profile.city, country: profile.country }) }}
                     </p>
+                    <div v-if="artisanProfiles.length > 1" class="flex flex-wrap items-center gap-1.5 mt-2.5">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 inline-flex items-center gap-1 mr-1">
+                            <ArrowLeftRight class="w-3 h-3 text-brand-orange-400" />
+                            <span>{{ t('mp_switch_label') }}</span>
+                        </span>
+                        <button
+                            v-for="bp in artisanProfiles"
+                            :key="bp.id"
+                            type="button"
+                            @click="switchBusinessProfile(bp.id)"
+                            :class="[
+                                'px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all',
+                                Number(bp.id) === Number(activeProfileId)
+                                    ? 'bg-brand-orange-500 border-brand-orange-400 text-white shadow-sm'
+                                    : 'bg-white/[0.04] border-white/10 text-slate-300 hover:bg-white/[0.09] hover:text-white'
+                            ]"
+                        >
+                            {{ bp.business_name }}
+                        </button>
+                    </div>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
+                    <button
+                        v-if="canCreateSecondProfile"
+                        type="button"
+                        @click="showAddProfileModal = true"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold bg-gradient-to-r from-amber-500 to-brand-orange-500 hover:from-amber-600 text-white shadow-md shadow-amber-500/20 transition-all"
+                    >
+                        <Plus class="w-3.5 h-3.5" />
+                        <span>{{ t('mp_add_second_btn') }}</span>
+                    </button>
                     <Link
                         :href="route('subscription.show')"
                         :class="[
@@ -238,6 +286,28 @@ const isIdSubmitted = computed(() => ['PENDING', 'PENDING_REVIEW', 'APPROVED'].i
                         {{ t('art_kyc_pending_desc') }}
                     </p>
                 </div>
+            </div>
+            <div
+                v-else-if="isKycActive && !profile.is_active && !profile.is_primary"
+                class="p-5 rounded-3xl bg-amber-500/15 border border-amber-500/35 text-amber-100 mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+            >
+                <div class="flex items-start gap-3">
+                    <div class="p-2 rounded-xl bg-amber-500/20 text-amber-300 flex-shrink-0">
+                        <Crown class="w-5 h-5" />
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-sm text-white">{{ t('mp_paused_title') }}</h3>
+                        <p class="text-xs text-amber-100/80 mt-1 leading-relaxed">
+                            {{ t('mp_paused_desc') }}
+                        </p>
+                    </div>
+                </div>
+                <Link
+                    :href="route('subscription.show', { tier: 'PRO_BUSINESS' })"
+                    class="px-4 py-2 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors shrink-0 w-max"
+                >
+                    {{ t('mp_paused_cta') }}
+                </Link>
             </div>
             <div
                 v-else-if="isKycActive && !profile.is_active"
@@ -405,5 +475,12 @@ const isIdSubmitted = computed(() => ['PENDING', 'PENDING_REVIEW', 'APPROVED'].i
                 </component>
             </div>
         </div>
+
+        <AddSecondProfileModal
+            :open="showAddProfileModal"
+            :categories="categories"
+            :default-city="profile.city"
+            @close="showAddProfileModal = false"
+        />
     </AuthenticatedLayout>
 </template>

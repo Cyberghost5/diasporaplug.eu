@@ -21,7 +21,8 @@ import {
     ClipboardList,
     MailCheck,
     MessageCircle,
-    CheckCircle2
+    CheckCircle2,
+    Store
 } from 'lucide-vue-next';
 
 const showingNavigationDropdown = ref(false);
@@ -29,6 +30,14 @@ const { t } = useLocale();
 const page = usePage();
 
 const user = computed(() => page.props.auth?.user || null);
+const artisanProfiles = computed(() => page.props.auth?.artisan_profiles || []);
+const activeProfileId = computed(() => page.props.auth?.active_artisan_profile_id || null);
+
+const switchBusinessProfile = (profileId) => {
+    if (Number(profileId) === Number(activeProfileId.value)) return;
+    showingNavigationDropdown.value = false;
+    router.post(route('artisan.profiles.switch'), { profile_id: profileId }, { preserveScroll: true });
+};
 const verificationSent = ref(false);
 const resendingVerification = ref(false);
 
@@ -205,6 +214,32 @@ const dashboardHref = computed(() => {
 
                                 <template #content>
                                     <div class="p-1 bg-[#0B1117] border border-white/10 rounded-2xl shadow-2xl">
+                                        <div
+                                            v-if="user.role === 'ARTISAN' && artisanProfiles.length > 1"
+                                            class="px-2.5 py-2 mb-1 border-b border-white/[0.08] space-y-1"
+                                        >
+                                            <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                                {{ t('mp_switch_label') }}
+                                            </span>
+                                            <button
+                                                v-for="bp in artisanProfiles"
+                                                :key="bp.id"
+                                                type="button"
+                                                @click="switchBusinessProfile(bp.id)"
+                                                :class="[
+                                                    'w-full text-left px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 transition-colors',
+                                                    Number(bp.id) === Number(activeProfileId)
+                                                        ? 'bg-brand-orange-500/20 text-brand-orange-300'
+                                                        : 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
+                                                ]"
+                                            >
+                                                <span class="truncate inline-flex items-center gap-1.5">
+                                                    <Store class="w-3.5 h-3.5 shrink-0" />
+                                                    <span class="truncate">{{ bp.business_name }}</span>
+                                                </span>
+                                                <CheckCircle2 v-if="Number(bp.id) === Number(activeProfileId)" class="w-3.5 h-3.5 shrink-0 text-brand-orange-400" />
+                                            </button>
+                                        </div>
                                         <DropdownLink
                                             v-if="user.role === 'ARTISAN'"
                                             :href="route('artisan.business.edit')"
@@ -305,6 +340,29 @@ const dashboardHref = computed(() => {
                 >
                     {{ t('contact_support_nav') }}
                 </Link>
+                <div
+                    v-if="user.role === 'ARTISAN' && artisanProfiles.length > 1"
+                    class="px-3 py-2 mb-1 rounded-xl bg-white/[0.03] border border-white/[0.08] space-y-1.5"
+                >
+                    <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        {{ t('mp_switch_label') }}
+                    </span>
+                    <button
+                        v-for="bp in artisanProfiles"
+                        :key="`mob-${bp.id}`"
+                        type="button"
+                        @click="switchBusinessProfile(bp.id)"
+                        :class="[
+                            'w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-between gap-2',
+                            Number(bp.id) === Number(activeProfileId)
+                                ? 'bg-brand-orange-500/20 text-brand-orange-300'
+                                : 'text-slate-300 hover:bg-white/[0.05]'
+                        ]"
+                    >
+                        <span class="truncate">{{ bp.business_name }}</span>
+                        <CheckCircle2 v-if="Number(bp.id) === Number(activeProfileId)" class="w-3.5 h-3.5 shrink-0 text-brand-orange-400" />
+                    </button>
+                </div>
                 <Link
                     v-if="user.role === 'ARTISAN'"
                     :href="route('artisan.business.edit')"
