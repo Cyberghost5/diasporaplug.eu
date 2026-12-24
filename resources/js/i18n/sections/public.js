@@ -152,6 +152,7 @@ export const publicSection = {
         explore_map_label: 'Interactive Artisan Map',
         explore_map_fit_all: 'Fit All',
         explore_view_profile: 'View Profile',
+        explore_filters_btn: 'Filters',
 
         // ArtisanProfile.vue
         ap_head_title: '{name} - {category} in {city}',
@@ -576,6 +577,7 @@ export const publicSection = {
         explore_map_label: 'Carte interactive des artisans',
         explore_map_fit_all: 'Tout voir',
         explore_view_profile: 'Voir le profil',
+        explore_filters_btn: 'Filtres',
 
         ap_head_title: '{name} - {category} à {city}',
         ap_back_to_explore: 'Retour à l’annuaire',
@@ -994,6 +996,7 @@ export const publicSection = {
         explore_map_label: 'Interaktive Anbieterkarte',
         explore_map_fit_all: 'Alle zeigen',
         explore_view_profile: 'Profil ansehen',
+        explore_filters_btn: 'Filter',
 
         ap_head_title: '{name} - {category} in {city}',
         ap_back_to_explore: 'Zurück zum Verzeichnis',
@@ -1412,6 +1415,7 @@ export const publicSection = {
         explore_map_label: 'Interactieve vakmensenkaart',
         explore_map_fit_all: 'Alles tonen',
         explore_view_profile: 'Bekijk profiel',
+        explore_filters_btn: 'Filters',
 
         ap_head_title: '{name} - {category} in {city}',
         ap_back_to_explore: 'Terug naar de gids',
@@ -1830,6 +1834,7 @@ export const publicSection = {
         explore_map_label: 'Mapa interactivo de profesionales',
         explore_map_fit_all: 'Ver todo',
         explore_view_profile: 'Ver perfil',
+        explore_filters_btn: 'Filtros',
 
         ap_head_title: '{name} - {category} en {city}',
         ap_back_to_explore: 'Volver al directorio',
@@ -2248,6 +2253,7 @@ export const publicSection = {
         explore_map_label: 'Mapa interativo de prestadores',
         explore_map_fit_all: 'Ver todos',
         explore_view_profile: 'Ver perfil',
+        explore_filters_btn: 'Filtros',
 
         ap_head_title: '{name} - {category} em {city}',
         ap_back_to_explore: 'Voltar ao diretório',
@@ -2670,6 +2676,7 @@ export const publicSection = {
         explore_map_label: 'Mappa interattiva degli artigiani',
         explore_map_fit_all: 'Mostra tutti',
         explore_view_profile: 'Vedi profilo',
+        explore_filters_btn: 'Filtri',
 
         // ArtisanProfile.vue
         ap_head_title: '{name} - {category} a {city}',

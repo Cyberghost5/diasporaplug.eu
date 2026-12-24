@@ -1,6 +1,7 @@
 <script setup>
+import { ref } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { useLocale } from '@/composables/useLocale';
 import { useCurrency } from '@/composables/useCurrency';
 import {
@@ -10,7 +11,8 @@ import {
     ArrowRight,
     CheckCircle2,
     Lock,
-    MessageSquare
+    MessageSquare,
+    Search
 } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -35,6 +37,13 @@ const props = defineProps({
 
 const { t, tStatus, tCategory } = useLocale();
 const { formatExact } = useCurrency();
+
+const searchQuery = ref('');
+
+const searchServices = () => {
+    const q = searchQuery.value.trim();
+    router.visit(route('explore', q ? { city: q } : {}));
+};
 
 const formatCurrency = (amount, currency = 'EUR') => formatExact(amount, currency);
 
@@ -85,38 +94,99 @@ const statusBadgeClass = (status) => {
 
         <div class="py-8">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-                <!-- Live Client Activity Stats -->
-                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div class="p-5 rounded-2xl glass-panel border border-white/10">
-                        <div class="flex items-center justify-between text-slate-400 mb-2">
-                            <span class="text-[11px] font-bold uppercase tracking-wider">{{ t('cli_stat_bookings') }}</span>
-                            <Calendar class="w-4 h-4 text-brand-orange-400" />
+                <!-- Search-First Hero Card for Everyday Shoppers -->
+                <div class="p-6 sm:p-8 rounded-3xl glass-panel border border-white/10 bg-gradient-to-br from-[#0F202C] via-[#0B1117] to-[#1A1320] space-y-5 shadow-2xl">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="text-xl sm:text-2xl font-extrabold text-white font-display">
+                                {{ t('cli_search_heading') }}
+                            </h3>
+                            <p class="text-xs text-slate-300 mt-1">
+                                {{ t('cli_empty_desc') }}
+                            </p>
                         </div>
-                        <p class="text-2xl font-extrabold text-white font-display">{{ stats.total_bookings }}</p>
+
+                        <form @submit.prevent="searchServices" class="flex flex-col sm:flex-row gap-2.5 w-full lg:w-[460px] shrink-0">
+                            <div class="relative flex-1">
+                                <Search class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                                <input
+                                    v-model="searchQuery"
+                                    type="text"
+                                    :placeholder="t('cli_search_placeholder')"
+                                    class="w-full pl-10 pr-4 py-3 rounded-xl bg-black/30 border border-white/15 text-sm text-white placeholder-slate-400 focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500"
+                                />
+                            </div>
+                            <button
+                                type="submit"
+                                class="px-5 py-3 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-brand-orange-500 to-amber-500 hover:from-brand-orange-600 shadow-lg shadow-brand-orange-500/20 inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                            >
+                                <Search class="w-3.5 h-3.5" />
+                                <span>{{ t('cli_search_btn') }}</span>
+                            </button>
+                        </form>
                     </div>
-                    <div class="p-5 rounded-2xl glass-panel border border-white/10">
-                        <div class="flex items-center justify-between text-slate-400 mb-2">
-                            <span class="text-[11px] font-bold uppercase tracking-wider">{{ t('cli_stat_escrow') }}</span>
-                            <Lock class="w-4 h-4 text-amber-400" />
+
+                    <!-- Quick Category Chips -->
+                    <div v-if="categories.length > 0" class="flex flex-wrap items-center gap-2 pt-2 border-t border-white/[0.08]">
+                        <Link
+                            v-for="cat in categories"
+                            :key="cat.id"
+                            :href="route('explore', { category: cat.slug })"
+                            class="px-3.5 py-1.5 rounded-full bg-white/[0.05] hover:bg-brand-orange-500/20 border border-white/10 hover:border-brand-orange-400/50 text-xs font-semibold text-slate-200 hover:text-white transition-all"
+                        >
+                            {{ tCategory(cat.slug, cat.name) }}
+                        </Link>
+                        <Link
+                            :href="route('explore')"
+                            class="px-3.5 py-1.5 rounded-full bg-brand-teal-500/15 hover:bg-brand-teal-500/25 border border-brand-teal-500/30 text-xs font-semibold text-brand-teal-300 hover:text-white transition-all inline-flex items-center gap-1"
+                        >
+                            <span>{{ t('cli_explore_directory') }}</span>
+                            <ArrowRight class="w-3 h-3" />
+                        </Link>
+                    </div>
+                </div>
+
+                <!-- Calm Activity Strip -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <Link
+                        :href="route('bookings.index')"
+                        class="px-4 py-3.5 rounded-2xl glass-panel border border-white/10 hover:border-brand-orange-500/40 transition-colors flex items-center justify-between gap-3"
+                    >
+                        <div class="min-w-0">
+                            <span class="text-[11px] font-semibold text-slate-400 block truncate">{{ t('cli_stat_bookings') }}</span>
+                            <span class="text-lg font-extrabold text-white font-display">{{ stats.total_bookings }}</span>
                         </div>
-                        <p class="text-2xl font-extrabold text-white font-display">{{ stats.active_escrow_count }}</p>
-                    </div>
-                    <div class="p-5 rounded-2xl glass-panel border border-white/10">
-                        <div class="flex items-center justify-between text-slate-400 mb-2">
-                            <span class="text-[11px] font-bold uppercase tracking-wider">{{ t('cli_stat_completed') }}</span>
-                            <CheckCircle2 class="w-4 h-4 text-emerald-400" />
+                        <Calendar class="w-4 h-4 text-brand-orange-400 shrink-0" />
+                    </Link>
+                    <Link
+                        :href="route('bookings.index')"
+                        class="px-4 py-3.5 rounded-2xl glass-panel border border-white/10 hover:border-amber-500/40 transition-colors flex items-center justify-between gap-3"
+                    >
+                        <div class="min-w-0">
+                            <span class="text-[11px] font-semibold text-slate-400 block truncate">{{ t('cli_stat_escrow') }}</span>
+                            <span class="text-lg font-extrabold text-white font-display">{{ stats.active_escrow_count }}</span>
                         </div>
-                        <p class="text-2xl font-extrabold text-white font-display">{{ stats.completed_bookings }}</p>
-                    </div>
+                        <Lock class="w-4 h-4 text-amber-400 shrink-0" />
+                    </Link>
+                    <Link
+                        :href="route('bookings.index')"
+                        class="px-4 py-3.5 rounded-2xl glass-panel border border-white/10 hover:border-emerald-500/40 transition-colors flex items-center justify-between gap-3"
+                    >
+                        <div class="min-w-0">
+                            <span class="text-[11px] font-semibold text-slate-400 block truncate">{{ t('cli_stat_completed') }}</span>
+                            <span class="text-lg font-extrabold text-white font-display">{{ stats.completed_bookings }}</span>
+                        </div>
+                        <CheckCircle2 class="w-4 h-4 text-emerald-400 shrink-0" />
+                    </Link>
                     <Link
                         :href="route('messages.index')"
-                        class="p-5 rounded-2xl glass-panel border border-white/10 hover:border-brand-teal-500/40 transition-colors"
+                        class="px-4 py-3.5 rounded-2xl glass-panel border border-white/10 hover:border-brand-teal-500/40 transition-colors flex items-center justify-between gap-3"
                     >
-                        <div class="flex items-center justify-between text-slate-400 mb-2">
-                            <span class="text-[11px] font-bold uppercase tracking-wider">{{ t('cli_stat_unread') }}</span>
-                            <MessageSquare class="w-4 h-4 text-brand-teal-400" />
+                        <div class="min-w-0">
+                            <span class="text-[11px] font-semibold text-slate-400 block truncate">{{ t('cli_stat_unread') }}</span>
+                            <span class="text-lg font-extrabold text-white font-display">{{ stats.unread_messages }}</span>
                         </div>
-                        <p class="text-2xl font-extrabold text-white font-display">{{ stats.unread_messages }}</p>
+                        <MessageSquare class="w-4 h-4 text-brand-teal-400 shrink-0" />
                     </Link>
                 </div>
 

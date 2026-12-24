@@ -68,6 +68,19 @@ const selectedTier = ref(props.currentFilter.tier || 'all');
 const sortBy = ref('rating_desc');
 const viewMode = ref('grid'); // 'grid' or 'map'
 const activeMapPin = ref(null);
+const showMoreFilters = ref(
+    props.currentFilter.fulfillment !== 'all' ||
+    props.currentFilter.tier !== 'all' ||
+    Number(props.currentFilter.min_rating || 0) > 0
+);
+
+const activeExtraFilterCount = computed(() => {
+    let count = 0;
+    if (selectedFulfillment.value !== 'all') count += 1;
+    if (selectedTier.value !== 'all') count += 1;
+    if (Number(minRating.value || 0) > 0) count += 1;
+    return count;
+});
 
 const availableCountries = computed(() => {
     const map = new Map();
@@ -250,7 +263,7 @@ const resetFilters = () => {
                             </button>
                         </div>
 
-                        <!-- Secondary Filters (Country, Fulfillment, Tier, Rating, Sort, View toggle) -->
+                        <!-- Primary Filters Strip (Country, Sort, More Filters, View toggle) -->
                         <div class="flex flex-wrap items-center gap-2.5 w-full xl:w-auto justify-between xl:justify-end">
                             <!-- Country filter -->
                             <select
@@ -264,40 +277,6 @@ const resetFilters = () => {
                                 </option>
                             </select>
 
-                            <!-- Service Mode / Fulfillment filter -->
-                            <select
-                                v-model="selectedFulfillment"
-                                @change="activeMapPin = null"
-                                class="py-2.5 px-3 rounded-xl bg-[#111A22] border border-white/10 text-white text-xs focus:ring-1 focus:ring-brand-orange-500"
-                            >
-                                <option value="all">{{ t('explore_all_fulfillment') }}</option>
-                                <option value="physical">{{ t('explore_mode_physical') }}</option>
-                                <option value="mobile">{{ t('explore_mode_mobile') }}</option>
-                                <option value="pickup">{{ t('explore_mode_pickup') }}</option>
-                                <option value="delivery">{{ t('explore_mode_delivery') }}</option>
-                            </select>
-
-                            <!-- Business Tier filter -->
-                            <select
-                                v-model="selectedTier"
-                                @change="activeMapPin = null"
-                                class="py-2.5 px-3 rounded-xl bg-[#111A22] border border-white/10 text-white text-xs focus:ring-1 focus:ring-brand-orange-500"
-                            >
-                                <option value="all">{{ t('explore_all_tiers') }}</option>
-                                <option value="pro">{{ t('explore_tier_pro') }}</option>
-                                <option value="standard">{{ t('explore_tier_standard') }}</option>
-                            </select>
-
-                            <!-- Rating filter -->
-                            <select 
-                                v-model="minRating"
-                                class="py-2.5 px-3 rounded-xl bg-[#111A22] border border-white/10 text-white text-xs focus:ring-1 focus:ring-brand-orange-500"
-                            >
-                                <option :value="0">{{ t('explore_all_ratings') }}</option>
-                                <option :value="4.5">{{ t('explore_stars_45') }}</option>
-                                <option :value="4.9">{{ t('explore_stars_49') }}</option>
-                            </select>
-
                             <!-- Sort dropdown -->
                             <select 
                                 v-model="sortBy"
@@ -308,6 +287,27 @@ const resetFilters = () => {
                                 <option value="price_asc">{{ t('explore_sort_price_asc') }}</option>
                                 <option value="price_desc">{{ t('explore_sort_price_desc') }}</option>
                             </select>
+
+                            <!-- More Filters Toggle -->
+                            <button
+                                type="button"
+                                @click="showMoreFilters = !showMoreFilters"
+                                :class="[
+                                    'py-2.5 px-3 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors',
+                                    showMoreFilters || activeExtraFilterCount > 0
+                                        ? 'bg-brand-orange-500/15 border-brand-orange-500/40 text-brand-orange-300'
+                                        : 'bg-[#111A22] border-white/10 text-slate-300 hover:text-white'
+                                ]"
+                            >
+                                <SlidersHorizontal class="w-3.5 h-3.5" />
+                                <span>{{ t('explore_filters_btn') }}</span>
+                                <span
+                                    v-if="activeExtraFilterCount > 0"
+                                    class="px-1.5 py-0.5 rounded-full bg-brand-orange-500 text-white text-[10px] font-extrabold leading-none"
+                                >
+                                    {{ activeExtraFilterCount }}
+                                </span>
+                            </button>
 
                             <!-- View Mode Toggle -->
                             <div class="flex items-center p-1 rounded-xl bg-black/40 border border-white/10">
@@ -335,6 +335,43 @@ const resetFilters = () => {
                                 </button>
                             </div>
                         </div>
+                    </div>
+
+                    <!-- Collapsible Secondary Filters (Service Mode, Tier, Rating) -->
+                    <div
+                        v-if="showMoreFilters"
+                        class="flex flex-wrap items-center gap-2.5 pt-3 border-t border-white/[0.06]"
+                    >
+                        <select
+                            v-model="selectedFulfillment"
+                            @change="activeMapPin = null"
+                            class="py-2 px-3 rounded-xl bg-[#111A22] border border-white/10 text-white text-xs focus:ring-1 focus:ring-brand-orange-500"
+                        >
+                            <option value="all">{{ t('explore_all_fulfillment') }}</option>
+                            <option value="physical">{{ t('explore_mode_physical') }}</option>
+                            <option value="mobile">{{ t('explore_mode_mobile') }}</option>
+                            <option value="pickup">{{ t('explore_mode_pickup') }}</option>
+                            <option value="delivery">{{ t('explore_mode_delivery') }}</option>
+                        </select>
+
+                        <select
+                            v-model="selectedTier"
+                            @change="activeMapPin = null"
+                            class="py-2 px-3 rounded-xl bg-[#111A22] border border-white/10 text-white text-xs focus:ring-1 focus:ring-brand-orange-500"
+                        >
+                            <option value="all">{{ t('explore_all_tiers') }}</option>
+                            <option value="pro">{{ t('explore_tier_pro') }}</option>
+                            <option value="standard">{{ t('explore_tier_standard') }}</option>
+                        </select>
+
+                        <select
+                            v-model="minRating"
+                            class="py-2 px-3 rounded-xl bg-[#111A22] border border-white/10 text-white text-xs focus:ring-1 focus:ring-brand-orange-500"
+                        >
+                            <option :value="0">{{ t('explore_all_ratings') }}</option>
+                            <option :value="4.5">{{ t('explore_stars_45') }}</option>
+                            <option :value="4.9">{{ t('explore_stars_49') }}</option>
+                        </select>
                     </div>
 
                     <!-- Category Pills Scrollable -->
@@ -408,11 +445,8 @@ const resetFilters = () => {
                                     />
                                     <div class="absolute inset-0 bg-gradient-to-t from-[#0B1117] via-transparent to-transparent"></div>
 
-                                    <!-- Category & Pro Business Badge -->
-                                    <div class="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
-                                        <span class="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-[11px] font-semibold text-white">
-                                            {{ tCategory(artisan.category_slug || artisan.category_name, artisan.category_name) }}
-                                        </span>
+                                    <!-- Featured Tier Badge (if Pro/Standard) -->
+                                    <div v-if="artisan.is_pro || artisan.is_standard" class="absolute top-3 left-3">
                                         <span
                                             v-if="artisan.is_pro"
                                             class="px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-[10px] font-black tracking-wide text-slate-950 shadow-lg shadow-amber-500/30 ring-1 ring-amber-200/70 inline-flex items-center gap-1"
@@ -456,45 +490,24 @@ const resetFilters = () => {
                                             {{ artisan.business_name }}
                                         </h3>
                                         <ShieldCheck class="w-4 h-4 text-emerald-400 flex-shrink-0" :title="t('explore_kyc_doc_verified')" />
-                                        <span
-                                            v-if="artisan.is_pro"
-                                            class="px-1.5 py-0.5 rounded-md bg-amber-400/15 border border-amber-400/40 text-amber-300 text-[9px] font-black uppercase tracking-wider inline-flex items-center gap-0.5 flex-shrink-0"
-                                            :title="t('explore_pro_subscriber')"
-                                        >
-                                            <Crown class="w-2.5 h-2.5" />
-                                            <span>{{ t('explore_pro_short') }}</span>
-                                        </span>
-                                        <span
-                                            v-else-if="artisan.is_standard"
-                                            class="px-1.5 py-0.5 rounded-md bg-blue-400/15 border border-blue-400/40 text-blue-300 text-[9px] font-black uppercase tracking-wider inline-flex items-center gap-0.5 flex-shrink-0"
-                                            :title="t('explore_standard_subscriber')"
-                                        >
-                                            <Store class="w-2.5 h-2.5" />
-                                            <span>{{ t('explore_standard_short') }}</span>
-                                        </span>
                                     </div>
 
-                                    <p class="text-xs text-slate-400 flex items-center gap-1 mb-3">
-                                        <MapPin class="w-3.5 h-3.5 text-brand-orange-400" />
-                                        <span>{{ artisan.city }}, {{ artisan.country }}</span>
+                                    <p class="text-xs text-slate-400 flex items-center gap-1.5 mb-3 truncate">
+                                        <span class="text-brand-teal-300 font-semibold truncate">
+                                            {{ tCategory(artisan.category_slug || artisan.category_name, artisan.category_name) }}
+                                        </span>
                                         <span class="text-slate-600">•</span>
-                                        <span class="text-brand-teal-300">{{ artisan.response_time }}</span>
+                                        <MapPin class="w-3.5 h-3.5 text-brand-orange-400 shrink-0" />
+                                        <span class="truncate">{{ artisan.city }}, {{ artisan.country }}</span>
                                     </p>
 
-                                    <p class="text-xs text-slate-300 line-clamp-2 leading-relaxed mb-4">
+                                    <p class="text-xs text-slate-300 line-clamp-2 leading-relaxed mb-3">
                                         {{ artisan.bio }}
                                     </p>
 
-                                    <!-- Spoken languages -->
-                                    <div class="flex flex-wrap gap-1.5 mb-2">
-                                        <span 
-                                            v-for="lang in artisan.languages" 
-                                            :key="lang"
-                                            class="px-2 py-0.5 rounded-md bg-white/[0.04] text-[10px] text-slate-400"
-                                        >
-                                            {{ lang }}
-                                        </span>
-                                    </div>
+                                    <p v-if="artisan.languages && artisan.languages.length" class="text-[11px] text-slate-500 truncate">
+                                        {{ artisan.languages.join(' · ') }}
+                                    </p>
                                 </div>
 
                                 <!-- Price & Action -->
