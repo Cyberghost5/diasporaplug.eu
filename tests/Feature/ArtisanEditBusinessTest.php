@@ -308,6 +308,53 @@ class ArtisanEditBusinessTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('profile.category_id', $secondCategory->id)
+                ->has('portfolioItems')
             );
+    }
+
+    public function test_artisan_can_save_full_mon_sun_weekly_schedule_batch(): void
+    {
+        $artisanUser = User::factory()->create([
+            'role' => 'ARTISAN',
+            'email_verified_at' => now(),
+        ]);
+
+        $profile = ArtisanProfile::create([
+            'user_id' => $artisanUser->id,
+            'business_name' => 'Weekly Grid Kitchen',
+            'slug' => 'weekly-grid-kitchen',
+            'bio' => 'Fresh catering.',
+            'city' => 'Paris',
+            'country' => 'France',
+            'hourly_rate' => 40,
+            'member_discount_rate' => 40,
+            'currency' => 'EUR',
+            'kyc_status' => 'APPROVED',
+        ]);
+
+        $daysPayload = [
+            ['day_of_week' => 1, 'is_open' => true, 'start_time' => '09:00', 'end_time' => '18:00'],
+            ['day_of_week' => 2, 'is_open' => true, 'start_time' => '09:00', 'end_time' => '18:00'],
+            ['day_of_week' => 0, 'is_open' => false, 'start_time' => '09:00', 'end_time' => '18:00'],
+        ];
+
+        $this->actingAs($artisanUser)
+            ->post(route('artisan.schedule.save'), [
+                'mode' => 'weekly_batch',
+                'days' => $daysPayload,
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('availability_schedules', [
+            'artisan_profile_id' => $profile->id,
+            'day_of_week' => 1,
+            'is_blocked' => false,
+        ]);
+
+        $this->assertDatabaseHas('availability_schedules', [
+            'artisan_profile_id' => $profile->id,
+            'day_of_week' => 0,
+            'is_blocked' => true,
+        ]);
     }
 }

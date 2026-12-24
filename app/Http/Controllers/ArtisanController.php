@@ -351,6 +351,15 @@ class ArtisanController extends Controller
                 'kyc_status' => $profile->kyc_status,
                 'is_active' => (bool) $profile->is_active,
             ],
+            'portfolioItems' => $profile->portfolioItems()
+                ->orderBy('sort_order')
+                ->latest()
+                ->get()
+                ->map(fn ($item) => [
+                    'id' => $item->id,
+                    'media_url' => $item->media_url,
+                    'caption' => $item->caption,
+                ]),
         ]);
     }
 
@@ -1294,15 +1303,45 @@ class ArtisanController extends Controller
         }
 
         $validated = $request->validate([
-            'mode' => 'required|in:weekly,block_date',
+            'mode' => 'required|in:weekly,weekly_batch,block_date',
             'day_of_week' => 'required_if:mode,weekly|nullable|integer|min:0|max:6',
             'specific_date' => 'required_if:mode,block_date|nullable|date|after_or_equal:today',
             'start_time' => 'required_if:mode,weekly|nullable|date_format:H:i',
             'end_time' => 'required_if:mode,weekly|nullable|date_format:H:i|after:start_time',
             'is_blocked' => 'sometimes|boolean',
+            'days' => 'required_if:mode,weekly_batch|array',
+            'days.*.day_of_week' => 'required_with:days|integer|min:0|max:6',
+            'days.*.is_open' => 'required_with:days|boolean',
+            'days.*.start_time' => 'nullable|date_format:H:i',
+            'days.*.end_time' => 'nullable|date_format:H:i',
         ]);
 
-        if ($validated['mode'] === 'weekly') {
+        if ($validated['mode'] === 'weekly_batch') {
+            foreach ($validated['days'] as $day) {
+                $isOpen = (bool) $day['is_open'];
+                $startTime = $day['start_time'] ?: '09:00';
+                $endTime = $day['end_time'] ?: '18:00';
+
+                if ($isOpen && $endTime <= $startTime) {
+                    return redirect()->back()->withErrors([
+                        'days' => __('Closing time must be after opening time for all open days.'),
+                    ]);
+                }
+
+                AvailabilitySchedule::updateOrCreate(
+                    [
+                        'artisan_profile_id' => $profile->id,
+                        'day_of_week' => (int) $day['day_of_week'],
+                        'specific_date' => null,
+                    ],
+                    [
+                        'start_time' => $startTime,
+                        'end_time' => $endTime,
+                        'is_blocked' => ! $isOpen,
+                    ]
+                );
+            }
+        } elseif ($validated['mode'] === 'weekly') {
             AvailabilitySchedule::updateOrCreate(
                 [
                     'artisan_profile_id' => $profile->id,

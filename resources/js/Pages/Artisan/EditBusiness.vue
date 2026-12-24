@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import UserAvatar from '@/Components/UserAvatar.vue';
 import { useLocale } from '@/composables/useLocale';
@@ -11,9 +11,11 @@ import {
     Building2,
     Eye,
     ImagePlus,
+    Images,
     MapPin,
     Sparkles,
     Store,
+    Trash2,
     Truck,
     Globe,
     Clock,
@@ -26,6 +28,10 @@ const props = defineProps({
         required: true,
     },
     categories: {
+        type: Array,
+        default: () => [],
+    },
+    portfolioItems: {
         type: Array,
         default: () => [],
     },
@@ -160,6 +166,30 @@ const submitBusiness = () => {
                 form.remove_cover = false;
             },
         });
+};
+
+const portfolioInput = ref(null);
+const portfolioForm = useForm({
+    image: null,
+    caption: '',
+});
+
+const uploadPortfolioItem = () => {
+    if (!portfolioForm.image) return;
+    portfolioForm.post(route('artisan.portfolio.store'), {
+        forceFormData: true,
+        preserveScroll: true,
+        onSuccess: () => {
+            portfolioForm.reset();
+            if (portfolioInput.value) {
+                portfolioInput.value.value = '';
+            }
+        },
+    });
+};
+
+const removePortfolioItem = (item) => {
+    router.delete(route('artisan.portfolio.delete', item.id), { preserveScroll: true });
 };
 </script>
 
@@ -613,6 +643,69 @@ const submitBusiness = () => {
                     </button>
                 </div>
             </form>
+
+            <!-- 5. Work Samples / Portfolio Gallery (Independent from Business Form) -->
+            <div class="p-6 sm:p-8 rounded-3xl glass-panel border border-white/10 space-y-5">
+                <div>
+                    <h2 class="text-base font-extrabold text-white font-display flex items-center gap-2">
+                        <Images class="w-4 h-4 text-brand-teal-400" />
+                        <span>{{ t('srv_portfolio_title') }}</span>
+                    </h2>
+                    <p class="text-xs text-slate-400 mt-0.5">{{ t('srv_portfolio_desc') }}</p>
+                </div>
+
+                <form @submit.prevent="uploadPortfolioItem" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                    <div class="sm:col-span-5">
+                        <input
+                            ref="portfolioInput"
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp"
+                            @change="(e) => portfolioForm.image = e.target.files?.[0] || null"
+                            class="block w-full text-xs text-slate-300 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-white/10 file:text-white hover:file:bg-white/20"
+                        />
+                    </div>
+                    <div class="sm:col-span-4">
+                        <input
+                            v-model="portfolioForm.caption"
+                            type="text"
+                            :placeholder="t('srv_portfolio_caption_placeholder')"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white text-xs"
+                        />
+                    </div>
+                    <div class="sm:col-span-3">
+                        <button
+                            type="submit"
+                            :disabled="!portfolioForm.image || portfolioForm.processing"
+                            class="w-full py-2.5 rounded-xl text-xs font-bold text-white bg-brand-teal-600 hover:bg-brand-teal-700 disabled:opacity-40 transition-colors"
+                        >
+                            {{ t('srv_portfolio_add_btn') }}
+                        </button>
+                    </div>
+                </form>
+                <p v-if="portfolioForm.errors.image" class="text-[11px] text-rose-400">{{ portfolioForm.errors.image }}</p>
+
+                <div v-if="portfolioItems.length > 0" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 pt-1">
+                    <div
+                        v-for="item in portfolioItems"
+                        :key="item.id"
+                        class="relative group h-32 rounded-2xl overflow-hidden border border-white/10 bg-[#0B1117]"
+                    >
+                        <img :src="item.media_url" :alt="item.caption || profile.business_name" class="w-full h-full object-cover" />
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent flex items-end justify-between p-2.5">
+                            <span class="text-[11px] text-white truncate pr-2">{{ item.caption }}</span>
+                            <button
+                                type="button"
+                                @click="removePortfolioItem(item)"
+                                class="p-1.5 rounded-lg bg-rose-500/80 hover:bg-rose-600 text-white transition-colors"
+                                :title="t('srv_delete')"
+                            >
+                                <Trash2 class="w-3.5 h-3.5" />
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <p v-else class="text-xs text-slate-400 py-4 text-center">{{ t('srv_portfolio_empty') }}</p>
+            </div>
         </div>
     </AuthenticatedLayout>
 </template>

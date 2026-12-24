@@ -12,8 +12,8 @@ import {
     CheckCircle2,
     PauseCircle,
     ArrowLeft,
+    ArrowRight,
     X,
-    ImagePlus,
     Images
 } from 'lucide-vue-next';
 
@@ -98,43 +98,6 @@ const toggleActive = (service) => {
 const removeService = (service) => {
     if (!confirm(t('srv_delete_confirm', { title: service.title }))) return;
     router.delete(route('artisan.services.delete', service.id));
-};
-
-const coverForm = useForm({
-    cover_image: null,
-});
-
-const uploadCover = () => {
-    if (!coverForm.cover_image) return;
-    coverForm.post(route('artisan.storefront.cover'), {
-        forceFormData: true,
-        onSuccess: () => {
-            coverForm.reset();
-        },
-    });
-};
-
-const removeCover = () => {
-    router.delete(route('artisan.storefront.cover.delete'));
-};
-
-const portfolioForm = useForm({
-    image: null,
-    caption: '',
-});
-
-const uploadPortfolioItem = () => {
-    if (!portfolioForm.image) return;
-    portfolioForm.post(route('artisan.portfolio.store'), {
-        forceFormData: true,
-        onSuccess: () => {
-            portfolioForm.reset();
-        },
-    });
-};
-
-const removePortfolioItem = (item) => {
-    router.delete(route('artisan.portfolio.delete', item.id));
 };
 </script>
 
@@ -235,117 +198,24 @@ const removePortfolioItem = (item) => {
                 <p class="text-xs text-slate-400 max-w-sm mx-auto">{{ t('srv_empty_desc') }}</p>
             </div>
 
-            <!-- Storefront Cover & Portfolio Gallery -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-4">
-                <!-- Cover Photo -->
-                <div class="lg:col-span-5 p-6 rounded-3xl glass-panel border border-white/10 space-y-4">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <h2 class="text-base font-bold text-white font-display flex items-center gap-2">
-                                <ImagePlus class="w-4 h-4 text-brand-orange-400" />
-                                <span>{{ t('srv_cover_title') }}</span>
-                            </h2>
-                            <p class="text-[11px] text-slate-400 mt-0.5">{{ t('srv_cover_desc') }}</p>
-                        </div>
-                        <button
-                            v-if="profile.cover_image"
-                            type="button"
-                            @click="removeCover"
-                            class="text-[11px] font-semibold text-rose-400 hover:text-rose-300"
-                        >
-                            {{ t('srv_cover_remove') }}
-                        </button>
+            <!-- Photos Shortcut Card (Managed inside Edit Business Page) -->
+            <div class="p-6 rounded-3xl glass-panel border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-brand-teal-500/15 border border-brand-teal-500/30 flex items-center justify-center text-brand-teal-300 shrink-0">
+                        <Images class="w-5 h-5" />
                     </div>
-
-                    <div class="h-36 rounded-2xl overflow-hidden border border-white/10 bg-gradient-to-br from-[#0F2430] via-[#0B1520] to-[#1D1422] flex items-center justify-center">
-                        <img
-                            v-if="profile.cover_image"
-                            :src="profile.cover_image"
-                            :alt="profile.business_name"
-                            class="w-full h-full object-cover"
-                        />
-                        <span v-else class="text-xs text-slate-400">{{ t('srv_cover_none') }}</span>
-                    </div>
-
-                    <form @submit.prevent="uploadCover" class="space-y-3">
-                        <input
-                            type="file"
-                            accept="image/png,image/jpeg,image/webp"
-                            @change="(e) => coverForm.cover_image = e.target.files?.[0] || null"
-                            class="block w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-white/10 file:text-white hover:file:bg-white/20"
-                        />
-                        <p v-if="coverForm.errors.cover_image" class="text-[11px] text-rose-400">{{ coverForm.errors.cover_image }}</p>
-                        <button
-                            type="submit"
-                            :disabled="!coverForm.cover_image || coverForm.processing"
-                            class="w-full py-2.5 rounded-xl text-xs font-bold text-white bg-brand-teal-600 hover:bg-brand-teal-700 disabled:opacity-40 transition-colors"
-                        >
-                            {{ t('srv_cover_upload_btn') }}
-                        </button>
-                    </form>
-                </div>
-
-                <!-- Portfolio Gallery -->
-                <div class="lg:col-span-7 p-6 rounded-3xl glass-panel border border-white/10 space-y-4">
                     <div>
-                        <h2 class="text-base font-bold text-white font-display flex items-center gap-2">
-                            <Images class="w-4 h-4 text-brand-teal-400" />
-                            <span>{{ t('srv_portfolio_title') }}</span>
-                        </h2>
-                        <p class="text-[11px] text-slate-400 mt-0.5">{{ t('srv_portfolio_desc') }}</p>
+                        <h2 class="text-sm font-bold text-white">{{ t('srv_photos_moved_title') }}</h2>
+                        <p class="text-xs text-slate-400 mt-0.5">{{ t('srv_photos_moved_desc') }}</p>
                     </div>
-
-                    <form @submit.prevent="uploadPortfolioItem" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-                        <div class="sm:col-span-5">
-                            <input
-                                type="file"
-                                accept="image/png,image/jpeg,image/webp"
-                                @change="(e) => portfolioForm.image = e.target.files?.[0] || null"
-                                class="block w-full text-xs text-slate-300 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-white/10 file:text-white hover:file:bg-white/20"
-                            />
-                        </div>
-                        <div class="sm:col-span-4">
-                            <input
-                                v-model="portfolioForm.caption"
-                                type="text"
-                                :placeholder="t('srv_portfolio_caption_placeholder')"
-                                class="w-full px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-white text-xs"
-                            />
-                        </div>
-                        <div class="sm:col-span-3">
-                            <button
-                                type="submit"
-                                :disabled="!portfolioForm.image || portfolioForm.processing"
-                                class="w-full py-2 rounded-xl text-xs font-bold text-white bg-brand-orange-500 hover:bg-brand-orange-600 disabled:opacity-40 transition-colors"
-                            >
-                                {{ t('srv_portfolio_add_btn') }}
-                            </button>
-                        </div>
-                    </form>
-                    <p v-if="portfolioForm.errors.image" class="text-[11px] text-rose-400">{{ portfolioForm.errors.image }}</p>
-
-                    <div v-if="portfolioItems.length > 0" class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1">
-                        <div
-                            v-for="item in portfolioItems"
-                            :key="item.id"
-                            class="relative group h-28 rounded-2xl overflow-hidden border border-white/10 bg-[#0B1117]"
-                        >
-                            <img :src="item.media_url" :alt="item.caption || profile.business_name" class="w-full h-full object-cover" />
-                            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent flex items-end justify-between p-2">
-                                <span class="text-[10px] text-white truncate pr-2">{{ item.caption }}</span>
-                                <button
-                                    type="button"
-                                    @click="removePortfolioItem(item)"
-                                    class="p-1.5 rounded-lg bg-rose-500/80 hover:bg-rose-600 text-white transition-colors"
-                                    :title="t('srv_delete')"
-                                >
-                                    <Trash2 class="w-3 h-3" />
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                    <p v-else class="text-xs text-slate-400 py-4 text-center">{{ t('srv_portfolio_empty') }}</p>
                 </div>
+                <Link
+                    :href="route('artisan.business.edit')"
+                    class="px-4 py-2.5 rounded-xl text-xs font-bold text-brand-teal-300 hover:text-white bg-brand-teal-600/20 hover:bg-brand-teal-600/30 border border-brand-teal-500/30 inline-flex items-center gap-1.5 whitespace-nowrap self-start sm:self-auto transition-colors"
+                >
+                    <span>{{ t('edit_business_page') }}</span>
+                    <ArrowRight class="w-3.5 h-3.5" />
+                </Link>
             </div>
         </div>
 
