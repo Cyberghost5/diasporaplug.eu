@@ -116,13 +116,13 @@ const onLocalInput = (event) => {
 
 const selectClasses = computed(() => {
     if (props.variant === 'profile') {
-        return 'w-40 sm:w-44 shrink-0 rounded-md border-gray-300 shadow-sm text-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:focus:border-indigo-600 dark:focus:ring-indigo-600';
+        return 'w-40 sm:w-48 shrink-0 rounded-md border-gray-300 shadow-sm text-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:focus:border-indigo-600 dark:focus:ring-indigo-600';
     }
     const focusRing =
         props.accent === 'teal'
             ? 'focus:border-brand-teal-500 focus:ring-1 focus:ring-brand-teal-500'
             : 'focus:border-brand-orange-500 focus:ring-1 focus:ring-brand-orange-500';
-    return `w-36 sm:w-44 shrink-0 px-3 py-2.5 rounded-xl bg-[#111A22] border border-white/10 text-white text-sm ${focusRing}`;
+    return `w-40 sm:w-48 shrink-0 pl-2.5 pr-7 py-2.5 rounded-xl bg-[#111A22] border border-white/10 text-white text-sm ${focusRing}`;
 });
 
 const inputClasses = computed(() => {

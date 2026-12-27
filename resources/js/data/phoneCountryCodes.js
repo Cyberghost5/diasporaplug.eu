@@ -8,7 +8,7 @@ export const DEFAULT_COUNTRY_ISO_BY_LOCALE = {
     it: 'IT',
 };
 
-// Comprehensive list covering Europe, Africa, the Caribbean, Americas, Asia, and Oceania
+// Comprehensive list covering Europe, Africa, the Caribbean, Americas, Asia, and Oceania (sorted A–Z)
 export const PHONE_COUNTRIES = [
     // Primary European & Diaspora hubs
     { iso: 'FR', name: 'France', dialCode: '+33', flag: '🇫🇷', aliases: ['france', 'frankreich', 'frankrijk', 'francia', 'frança'] },
@@ -104,7 +104,7 @@ export const PHONE_COUNTRIES = [
     { iso: 'JP', name: 'Japan', dialCode: '+81', flag: '🇯🇵', aliases: ['japan'] },
     { iso: 'AU', name: 'Australia', dialCode: '+61', flag: '🇦🇺', aliases: ['australia'] },
     { iso: 'NZ', name: 'New Zealand', dialCode: '+64', flag: '🇳🇿', aliases: ['new zealand'] },
-];
+].sort((a, b) => a.name.localeCompare(b.name, 'en'));
 
 const COUNTRIES_BY_DIAL_DESC = [...PHONE_COUNTRIES].sort(
     (a, b) => b.dialCode.length - a.dialCode.length
