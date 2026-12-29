@@ -37,6 +37,7 @@ class ArtisanProfile extends Model
         'response_time',
         'years_active',
         'languages',
+        'social_links',
         'cover_image',
         'avatar_url',
         'kyc_status',
@@ -65,6 +66,7 @@ class ArtisanProfile extends Model
 
     protected $casts = [
         'languages' => 'array',
+        'social_links' => 'array',
         'latitude' => 'decimal:8',
         'longitude' => 'decimal:8',
         'average_rating' => 'decimal:2',
@@ -308,5 +310,74 @@ class ArtisanProfile extends Model
         }
 
         return now()->addDay()->setTime(10, 0);
+    }
+
+    /**
+     * Normalize a single URL string for safe http(s) storage and rendering.
+     */
+    public static function normalizeSocialUrl(?string $raw): ?string
+    {
+        $url = trim((string) $raw);
+        if ($url === '') {
+            return null;
+        }
+
+        if (! preg_match('#^https?://#i', $url)) {
+            if (preg_match('#^[a-z][a-z0-9+.-]*:#i', $url)) {
+                return null;
+            }
+            $url = 'https://' . ltrim($url, '/');
+        }
+
+        if (! filter_var($url, FILTER_VALIDATE_URL)) {
+            return null;
+        }
+
+        $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+        $host = (string) parse_url($url, PHP_URL_HOST);
+
+        if (! in_array($scheme, ['http', 'https'], true) || $host === '' || ! str_contains($host, '.')) {
+            return null;
+        }
+
+        return $url;
+    }
+
+    /**
+     * Stored social media & website links stripped of blanks/invalid entries.
+     *
+     * @return array<int, string>
+     */
+    public function normalizedSocialLinks(): array
+    {
+        $raw = $this->social_links;
+        if (! is_array($raw)) {
+            return [];
+        }
+
+        $links = [];
+        foreach ($raw as $item) {
+            $url = is_string($item) ? self::normalizeSocialUrl($item) : null;
+            if ($url !== null && ! in_array($url, $links, true)) {
+                $links[] = $url;
+            }
+        }
+
+        return $links;
+    }
+
+    /**
+     * Social media & website links visible for the owner's active subscription tier.
+     *
+     * @return array<int, string>
+     */
+    public function visibleSocialLinks(): array
+    {
+        $max = (int) ($this->user?->maxSocialLinks() ?? 0);
+        if ($max <= 0) {
+            return [];
+        }
+
+        return array_slice($this->normalizedSocialLinks(), 0, $max);
     }
 }

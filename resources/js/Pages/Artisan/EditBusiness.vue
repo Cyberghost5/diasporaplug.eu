@@ -19,7 +19,11 @@ import {
     Truck,
     Globe,
     Clock,
-    CheckCircle2
+    CheckCircle2,
+    Crown,
+    Link2,
+    Lock,
+    Plus
 } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -67,6 +71,18 @@ const initialCountryMatch = countryOptions.find(
 
 const selectedCountryOption = ref(initialCountryMatch ? initialCountryMatch.name : 'OTHER');
 
+const maxSocialLinks = computed(() => Number(props.profile?.max_social_links ?? 0));
+
+const buildSocialSlots = (savedLinks, limit) => {
+    const clean = Array.isArray(savedLinks) ? savedLinks.filter(Boolean).slice(0, limit) : [];
+    if (limit <= 0) return [];
+    const targetCount = limit >= 3 ? Math.max(3, clean.length) : 1;
+    while (clean.length < targetCount && clean.length < limit) {
+        clean.push('');
+    }
+    return clean;
+};
+
 const form = useForm({
     business_name: props.profile.business_name || '',
     business_type: props.profile.business_type || 'MOBILE_ARTISAN',
@@ -84,11 +100,26 @@ const form = useForm({
     years_active: Number(props.profile.years_active ?? 1),
     response_time: props.profile.response_time || '< 30 mins',
     languages: Array.isArray(props.profile.languages) ? props.profile.languages.join(', ') : 'English',
+    social_links: buildSocialSlots(props.profile.social_links, Number(props.profile?.max_social_links ?? 0)),
     avatar: null,
     remove_avatar: false,
     cover_image: null,
     remove_cover: false,
 });
+
+const addSocialSlot = () => {
+    if (form.social_links.length < maxSocialLinks.value) {
+        form.social_links.push('');
+    }
+};
+
+const removeSocialSlot = (index) => {
+    if (form.social_links.length > 1) {
+        form.social_links.splice(index, 1);
+    } else if (form.social_links.length === 1) {
+        form.social_links[0] = '';
+    }
+};
 
 const avatarInput = ref(null);
 const coverInput = ref(null);
@@ -152,10 +183,16 @@ const clearCover = () => {
 
 const submitBusiness = () => {
     form
-        .transform((data) => ({
-            ...data,
-            hourly_rate: isPhysicalStoreMode.value ? null : data.hourly_rate,
-        }))
+        .transform((data) => {
+            const payload = {
+                ...data,
+                hourly_rate: isPhysicalStoreMode.value ? null : data.hourly_rate,
+            };
+            if (maxSocialLinks.value <= 0) {
+                delete payload.social_links;
+            }
+            return payload;
+        })
         .post(route('artisan.business.update'), {
             forceFormData: true,
             preserveScroll: true,
@@ -164,6 +201,9 @@ const submitBusiness = () => {
                 form.cover_image = null;
                 form.remove_avatar = false;
                 form.remove_cover = false;
+                if (maxSocialLinks.value > 0) {
+                    form.social_links = buildSocialSlots(props.profile.social_links, maxSocialLinks.value);
+                }
             },
         });
 };
@@ -629,6 +669,115 @@ const removePortfolioItem = (item) => {
                                 class="w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white text-sm"
                             />
                         </div>
+                    </div>
+                </div>
+
+                <!-- 4b. Website & Social Media Links (Tier-Gated) -->
+                <div class="p-6 sm:p-8 rounded-3xl glass-panel border border-white/10 space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-base font-extrabold text-white font-display flex items-center gap-2">
+                                <Link2 class="w-4 h-4 text-brand-teal-400" />
+                                <span>{{ t('ebiz_social_heading') }}</span>
+                            </h2>
+                            <p class="text-xs text-slate-400 mt-0.5">{{ t('ebiz_social_subtitle') }}</p>
+                        </div>
+
+                        <span
+                            v-if="maxSocialLinks >= 3"
+                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30"
+                        >
+                            <Crown class="w-3.5 h-3.5" />
+                            <span>{{ t('ebiz_social_badge_pro', { max: maxSocialLinks }) }}</span>
+                        </span>
+                        <span
+                            v-else-if="maxSocialLinks === 1"
+                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30"
+                        >
+                            <Link2 class="w-3.5 h-3.5" />
+                            <span>{{ t('ebiz_social_badge_std') }}</span>
+                        </span>
+                        <span
+                            v-else
+                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-white/[0.06] text-slate-400 border border-white/10"
+                        >
+                            <Lock class="w-3.5 h-3.5" />
+                            <span>{{ t('ebiz_social_badge_free') }}</span>
+                        </span>
+                    </div>
+
+                    <!-- Normal / Free Tier Locked Notice -->
+                    <div
+                        v-if="maxSocialLinks <= 0"
+                        class="p-4 sm:p-5 rounded-2xl bg-white/[0.02] border border-dashed border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    >
+                        <div class="flex items-start gap-3">
+                            <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center flex-shrink-0">
+                                <Lock class="w-4 h-4" />
+                            </div>
+                            <div>
+                                <p class="text-sm font-bold text-white">{{ t('ebiz_social_locked_title') }}</p>
+                                <p class="text-xs text-slate-400 mt-0.5 leading-relaxed">{{ t('ebiz_social_locked_desc') }}</p>
+                            </div>
+                        </div>
+                        <Link
+                            :href="route('subscription.show')"
+                            class="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-brand-orange-500 to-amber-500 hover:from-brand-orange-600 shadow-lg shadow-brand-orange-500/20 inline-flex items-center justify-center gap-1.5 whitespace-nowrap flex-shrink-0"
+                        >
+                            <Crown class="w-3.5 h-3.5" />
+                            <span>{{ t('ebiz_social_upgrade_btn') }}</span>
+                        </Link>
+                    </div>
+
+                    <!-- Standard / Pro Editable Inputs -->
+                    <div v-else class="space-y-3">
+                        <div
+                            v-for="(linkValue, idx) in form.social_links"
+                            :key="idx"
+                            class="flex items-center gap-2.5"
+                        >
+                            <div class="relative flex-1">
+                                <Globe class="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                <input
+                                    v-model="form.social_links[idx]"
+                                    type="text"
+                                    :placeholder="t('ebiz_social_ph', { num: idx + 1 })"
+                                    class="w-full pl-10 pr-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-slate-500 text-sm focus:border-brand-teal-500 focus:ring-brand-teal-500"
+                                />
+                            </div>
+                            <button
+                                v-if="form.social_links.length > 1 || form.social_links[idx]"
+                                type="button"
+                                @click="removeSocialSlot(idx)"
+                                class="p-3 rounded-xl bg-white/[0.04] hover:bg-rose-500/15 border border-white/10 hover:border-rose-500/30 text-slate-400 hover:text-rose-300 transition-colors"
+                                :title="t('ebiz_social_remove')"
+                            >
+                                <Trash2 class="w-4 h-4" />
+                            </button>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                            <button
+                                v-if="maxSocialLinks > 1 && form.social_links.length < maxSocialLinks"
+                                type="button"
+                                @click="addSocialSlot"
+                                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-brand-teal-300 bg-brand-teal-500/10 hover:bg-brand-teal-500/20 border border-brand-teal-500/30 transition-colors"
+                            >
+                                <Plus class="w-3.5 h-3.5" />
+                                <span>{{ t('ebiz_social_add_btn', { current: form.social_links.length, max: maxSocialLinks }) }}</span>
+                            </button>
+                            <p v-else-if="maxSocialLinks === 1" class="text-[11px] text-slate-400">
+                                {{ t('ebiz_social_std_hint') }}
+                                <Link :href="route('subscription.show')" class="text-brand-orange-400 hover:text-brand-orange-300 font-semibold ml-1 underline">
+                                    {{ t('ebiz_social_upgrade_pro_inline') }}
+                                </Link>
+                            </p>
+                            <p v-else class="text-[11px] text-slate-400">
+                                {{ t('ebiz_social_pro_hint', { max: maxSocialLinks }) }}
+                            </p>
+                        </div>
+
+                        <p v-if="form.errors.social_links" class="text-xs text-rose-400 font-medium">{{ form.errors.social_links }}</p>
                     </div>
                 </div>
 

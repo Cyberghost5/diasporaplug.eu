@@ -192,6 +192,12 @@ const getVendorLink = (tierId) => {
                                     </div>
                                     <span>{{ t('price_tier2_f3') }}</span>
                                 </li>
+                                <li class="flex items-start gap-3">
+                                    <div class="w-4 h-4 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 flex-shrink-0 mt-0.5">
+                                        <Check class="w-3 h-3" />
+                                    </div>
+                                    <span><strong class="text-white">{{ t('price_tier2_f4_bold') }}</strong> {{ t('price_tier2_f4_suffix') }}</span>
+                                </li>
                             </ul>
                         </div>
 
@@ -259,6 +265,12 @@ const getVendorLink = (tierId) => {
                                         <Check class="w-3 h-3" />
                                     </div>
                                     <span><strong class="text-white">{{ t('price_tier3_f3_bold') }}</strong> {{ t('price_tier3_f3_suffix') }}</span>
+                                </li>
+                                <li class="flex items-start gap-3">
+                                    <div class="w-4 h-4 rounded-full bg-brand-orange-500/25 flex items-center justify-center text-brand-orange-400 flex-shrink-0 mt-0.5">
+                                        <Check class="w-3 h-3" />
+                                    </div>
+                                    <span><strong class="text-white">{{ t('price_tier3_f4_bold') }}</strong> {{ t('price_tier3_f4_suffix') }}</span>
                                 </li>
                             </ul>
                         </div>

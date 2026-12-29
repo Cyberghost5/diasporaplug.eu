@@ -361,6 +361,7 @@ const handleCancel = () => {
                             <li class="flex items-center gap-2"><Check class="w-3.5 h-3.5 text-emerald-400" /><span>{{ t('sub_std_perk_1') }}</span></li>
                             <li class="flex items-center gap-2"><Check class="w-3.5 h-3.5 text-emerald-400" /><span>{{ t('sub_std_perk_2') }}</span></li>
                             <li class="flex items-center gap-2"><Check class="w-3.5 h-3.5 text-emerald-400" /><span>{{ t('sub_std_perk_3') }}</span></li>
+                            <li class="flex items-center gap-2"><Check class="w-3.5 h-3.5 text-emerald-400" /><span>{{ t('sub_std_perk_4') }}</span></li>
                         </ul>
                     </div>
 
@@ -396,6 +397,7 @@ const handleCancel = () => {
                             <li class="flex items-center gap-2"><Check class="w-3.5 h-3.5 text-brand-orange-400" /><span>{{ t('sub_pro_perk_1') }}</span></li>
                             <li class="flex items-center gap-2"><Check class="w-3.5 h-3.5 text-brand-orange-400" /><span>{{ t('sub_pro_perk_2') }}</span></li>
                             <li class="flex items-center gap-2"><Check class="w-3.5 h-3.5 text-brand-orange-400" /><span>{{ t('sub_pro_perk_3') }}</span></li>
+                            <li class="flex items-center gap-2"><Check class="w-3.5 h-3.5 text-brand-orange-400" /><span>{{ t('sub_pro_perk_4') }}</span></li>
                         </ul>
                     </div>
                 </div>

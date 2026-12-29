@@ -25,6 +25,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -346,6 +347,8 @@ class ArtisanController extends Controller
                 'response_time' => $profile->response_time ?? '< 30 mins',
                 'years_active' => (int) ($profile->years_active ?? 1),
                 'languages' => $profile->languages ?? ['English'],
+                'social_links' => $profile->normalizedSocialLinks(),
+                'max_social_links' => $user->maxSocialLinks(),
                 'cover_image' => $profile->cover_image,
                 'avatar_url' => $profile->displayAvatarUrl(),
                 'kyc_status' => $profile->kyc_status,
@@ -404,6 +407,7 @@ class ArtisanController extends Controller
             'years_active' => 'nullable|integer|min:0|max:80',
             'response_time' => 'nullable|string|max:50',
             'languages' => 'nullable',
+            'social_links' => 'nullable',
             'avatar' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:4096',
             'remove_avatar' => 'nullable|boolean',
             'cover_image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
@@ -422,6 +426,56 @@ class ArtisanController extends Controller
             ->values()
             ->all();
 
+        $maxSocialLinks = $user->maxSocialLinks();
+        $socialLinksToSave = null;
+        if ($request->exists('social_links')) {
+            $rawLinks = $request->input('social_links');
+            if (is_string($rawLinks)) {
+                $decoded = json_decode($rawLinks, true);
+                $rawLinks = is_array($decoded) ? $decoded : (trim($rawLinks) !== '' ? [$rawLinks] : []);
+            }
+            if (! is_array($rawLinks)) {
+                throw ValidationException::withMessages([
+                    'social_links' => 'Invalid website or social links format.',
+                ]);
+            }
+
+            $normalizedLinks = [];
+            foreach ($rawLinks as $rawItem) {
+                if (! is_string($rawItem)) {
+                    throw ValidationException::withMessages([
+                        'social_links' => 'Please enter valid website or social media URLs.',
+                    ]);
+                }
+                $trimmed = trim($rawItem);
+                if ($trimmed === '') {
+                    continue;
+                }
+                $normalized = ArtisanProfile::normalizeSocialUrl($trimmed);
+                if ($normalized === null) {
+                    throw ValidationException::withMessages([
+                        'social_links' => 'Please enter valid website or social media URLs (for example: https://instagram.com/yourbusiness).',
+                    ]);
+                }
+                if (! in_array($normalized, $normalizedLinks, true)) {
+                    $normalizedLinks[] = $normalized;
+                }
+            }
+
+            if (count($normalizedLinks) > $maxSocialLinks) {
+                $message = $maxSocialLinks === 0
+                    ? 'Upgrade to Standard (1 link) or Pro Business (up to 5 links) to add website or social media links.'
+                    : "Your current plan allows up to {$maxSocialLinks} website or social media link(s). Upgrade to Pro Business for up to 5 links.";
+                throw ValidationException::withMessages([
+                    'social_links' => $message,
+                ]);
+            }
+
+            if ($maxSocialLinks > 0) {
+                $socialLinksToSave = $normalizedLinks;
+            }
+        }
+
         $businessType = $validated['business_type'];
         $isPhysical = in_array($businessType, ['PHYSICAL_STORE', 'HYBRID'], true);
         $countryCode = strtoupper(trim((string) ($validated['country_code'] ?? '')));
@@ -438,7 +492,7 @@ class ArtisanController extends Controller
             ? (int) $validated['hourly_rate']
             : ($isPhysical ? 0 : (int) ($profile->hourly_rate ?? 35));
 
-        $profile->update([
+        $updateData = [
             'business_name' => trim($validated['business_name']),
             'business_type' => $businessType,
             'bio' => trim($validated['bio']),
@@ -458,7 +512,13 @@ class ArtisanController extends Controller
             'response_time' => trim((string) ($validated['response_time'] ?? $profile->response_time ?? '< 30 mins')),
             'languages' => ! empty($languages) ? $languages : ['English'],
             'cover_image' => $coverPath,
-        ]);
+        ];
+
+        if ($socialLinksToSave !== null) {
+            $updateData['social_links'] = $socialLinksToSave;
+        }
+
+        $profile->update($updateData);
 
         $this->syncBusinessAvatar($request, $user, $profile);
 

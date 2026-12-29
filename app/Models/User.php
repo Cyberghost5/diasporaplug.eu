@@ -134,6 +134,19 @@ class User extends Authenticatable implements MustVerifyEmail, HasLocalePreferen
         return $sub && $sub->tier === Subscription::TIER_STANDARD_VENDOR;
     }
 
+    public function maxSocialLinks(): int
+    {
+        if ($this->hasProSubscription()) {
+            return 5;
+        }
+
+        if ($this->hasStandardSubscription()) {
+            return 1;
+        }
+
+        return 0;
+    }
+
     protected static function booted(): void
     {
         static::creating(function (User $user) {

@@ -201,7 +201,7 @@ class PublicPageController extends Controller
      */
     public function artisan(string $slug): Response
     {
-        $profile = ArtisanProfile::with(['user', 'services.category', 'portfolioItems', 'reviews.client'])
+        $profile = ArtisanProfile::with(['user.subscriptions', 'services.category', 'portfolioItems', 'reviews.client'])
             ->where('slug', $slug)
             ->firstOrFail();
 
@@ -422,6 +422,7 @@ class PublicPageController extends Controller
             'currency_symbol' => '€',
             'bio' => $p->bio,
             'languages' => $p->languages ?? ['English'],
+            'social_links' => $includeDetails ? $p->visibleSocialLinks() : [],
             'featured' => $p->is_featured,
             'is_pro' => (bool) $p->user?->hasProSubscription(),
             'is_standard' => (bool) $p->user?->hasStandardSubscription(),
